@@ -22,6 +22,7 @@ import { useToast } from "../components/Toast";
 import {
   LiquidButton,
   LiquidCheckbox,
+  LiquidCombobox,
   LiquidDropdown,
   LiquidFileButton,
   LiquidIconButton,
@@ -45,13 +46,18 @@ import {
 } from "../services/easyInvoiceDrafts";
 import { editorText, timeAgo } from "../utils/easyDrafts";
 import { useSpeechInput } from "../hooks/useSpeechInput";
-import { invoicesService, productsService } from "../services/apiService";
+import {
+  invoicesService,
+  productsService,
+  stockService,
+} from "../services/apiService";
 import {
   DOCUMENT_ACCEPT,
   QUICK_DRAFT_MAX_CHARS,
   readInvoiceDocument,
   requestQuickDraft,
   type DocumentReading,
+  type QuickDraftProduct,
 } from "../services/invoiceAI";
 import {
   docFromText,
@@ -60,6 +66,7 @@ import {
   findEasyGst,
   productLines,
   mobileOrEmpty,
+  readyToFormat,
   mergeQuickDraft,
   newEasyLine,
   toInvoiceForm,
@@ -75,10 +82,18 @@ import {
   normalizeCatalogProducts,
 } from "../utils/invoicePayload";
 import {
+  catalogOptions,
   chosenProduct,
   lineValue,
   lineWarnings,
+  applyItemText,
+  hasItemNumbers,
+  itemTextLines,
+  pickProduct,
   reviewTotal,
+  searchProducts,
+  splitItemText,
+  stockQuantities,
   type QuickReviewLine,
 } from "../utils/quickInvoice";
 import {
@@ -113,6 +128,9 @@ bathroom softener 14950
 pressure pump 2 8500
 
 It turns into an invoice you can edit as soon as you paste.`;
+
+/** Quiet time after the last keystroke before typed text formats on its own. */
+const AUTO_FORMAT_MS = 2000;
 
 const PAID_OPTIONS = [
   { value: "unpaid", label: "Unpaid" },
@@ -159,6 +177,12 @@ export default function EasyInvoicePage() {
   const [catalogState, setCatalogState] = React.useState<
     "loading" | "ready" | "failed"
   >("loading");
+  // Quantity per productId; null = stock didn't load.
+  const [stock, setStock] = React.useState<Map<string, number> | null>(null);
+  const products = React.useMemo(
+    () => catalogOptions(catalog, stock),
+    [catalog, stock],
+  );
   // Product lines of the text being read, shown while AI matches them.
   const [pending, setPending] = React.useState<string[]>([]);
   const [confirming, setConfirming] = React.useState(false);
@@ -202,6 +226,9 @@ export default function EasyInvoicePage() {
   /** Content from the server (opening a draft, or following another editor). */
   const applyContent = React.useCallback((next: EasyContent) => {
     requestId.current += 1;
+    // A pending "format when you stop typing" would overwrite what arrived.
+    window.clearTimeout(autoTimer.current);
+    setAutoPending(false);
     textRef.current = next.rawText || "";
     setRawText(next.rawText || "");
     setDoc(next.doc || null);
@@ -295,10 +322,14 @@ export default function EasyInvoicePage() {
 
   React.useEffect(() => {
     let alive = true;
-    void productsService.getAll().then(({ data, error }) => {
+    void Promise.all([
+      productsService.getAll(),
+      stockService.getAllStock(),
+    ]).then(([products, stock]) => {
       if (!alive) return;
-      if (!error && data) {
-        setCatalog(normalizeCatalogProducts(data));
+      setStock(!stock.error && stock.data ? stockQuantities(stock.data) : null);
+      if (!products.error && products.data) {
+        setCatalog(normalizeCatalogProducts(products.data));
         setCatalogState("ready");
       } else {
         setCatalogState("failed");
@@ -318,8 +349,18 @@ export default function EasyInvoicePage() {
     setRawText(next);
   };
 
+  // Typing formats on its own after a pause (pasting formats at once).
+  const autoTimer = React.useRef<number | undefined>(undefined);
+  const [autoPending, setAutoPending] = React.useState(false);
+  const cancelAutoFormat = () => {
+    window.clearTimeout(autoTimer.current);
+    setAutoPending(false);
+  };
+  React.useEffect(() => () => window.clearTimeout(autoTimer.current), []);
+
   /** Text → document: contact details instantly, products when AI answers. */
   const format = async (source = textRef.current, hint?: DocumentReading) => {
+    cancelAutoFormat();
     const text = source.trim();
     if (!text || readOnly) return;
     const id = ++requestId.current;
@@ -487,6 +528,7 @@ export default function EasyInvoicePage() {
     const pasted = event.clipboardData.getData("text");
     if (!pasted.trim()) return;
     event.preventDefault();
+    cancelAutoFormat();
     const box = event.currentTarget;
     const next = (
       rawText.slice(0, box.selectionStart) +
@@ -495,6 +537,24 @@ export default function EasyInvoicePage() {
     ).slice(0, QUICK_DRAFT_MAX_CHARS);
     setText(next);
     void format(next);
+  };
+
+  /**
+   * Typing: once the text holds a product line, a mobile number or a GSTIN,
+   * it formats by itself after a short pause. Never over hand edits made in
+   * the invoice (that would replace them): then Format is pressed by hand.
+   */
+  const onType = (next: string) => {
+    setText(next);
+    window.clearTimeout(autoTimer.current);
+    const auto =
+      !busy && !speech.listening && !(doc && docEdited) && readyToFormat(next);
+    setAutoPending(auto);
+    if (auto)
+      autoTimer.current = window.setTimeout(() => {
+        setAutoPending(false);
+        void format(textRef.current);
+      }, AUTO_FORMAT_MS);
   };
 
   /* ---------- document edits ---------- */
@@ -534,6 +594,20 @@ export default function EasyInvoicePage() {
       ...current,
       lines: [...current.lines, newEasyLine(current.lines)],
     }));
+
+  /** A multi-line paste on an item: each extra line becomes an item below it. */
+  const addLinesAfter = (after: number, texts: string[]) =>
+    edit((current) => {
+      const lines = [...current.lines];
+      const at = lines.findIndex((entry) => entry.line === after) + 1;
+      const added: QuickReviewLine[] = [];
+      for (const text of texts)
+        added.push(
+          applyItemText(newEasyLine([...lines, ...added]), text, products),
+        );
+      lines.splice(at, 0, ...added);
+      return { ...current, lines };
+    });
 
   const reset = async () => {
     // A saved draft is kept for later; unsaved text is simply cleared.
@@ -966,7 +1040,7 @@ export default function EasyInvoicePage() {
                   disabled={busy || speech.listening}
                   autoFocus
                   onPaste={onPaste}
-                  onChange={(event) => setText(event.target.value)}
+                  onChange={(event) => onType(event.target.value)}
                   onKeyDown={(event) => {
                     if (
                       event.key === "Enter" &&
@@ -977,12 +1051,31 @@ export default function EasyInvoicePage() {
                     }
                   }}
                 />
+                <p
+                  className="easy-hint easy-auto-status"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {autoPending ? (
+                    <>
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                      Formatting when you stop typing… keep typing to add more.
+                    </>
+                  ) : doc && docEdited ? (
+                    "Press Format (or Ctrl+Enter) when you're done typing."
+                  ) : (
+                    ""
+                  )}
+                </p>
                 <p className="easy-hint">
                   Any order works. Write products as "name qty price" (no qty =
-                  1). Pasting formats at once; after typing, press Format or
-                  Ctrl+Enter. For a photo or PDF, use Photo / PDF, paste a
-                  screenshot, or drop the file here. It is read, then discarded:
-                  only the text is kept.
+                  1). Pasting formats at once; typing formats by itself a moment
+                  after you stop (or press Format / Ctrl+Enter). For a photo or
+                  PDF, use Photo / PDF, paste a screenshot, or drop the file
+                  here. It is read, then discarded: only the text is kept.
                 </p>
               </section>
             ) : (
@@ -993,12 +1086,15 @@ export default function EasyInvoicePage() {
                 problems={problems}
                 total={total}
                 catalogState={catalogState}
+                stockLoaded={stock !== null}
+                products={products}
                 pending={pending}
                 setCustomer={setCustomer}
                 edit={edit}
                 updateLine={updateLine}
                 removeLine={removeLine}
                 addLine={addLine}
+                addLinesAfter={addLinesAfter}
               />
             )}
 
@@ -1121,12 +1217,15 @@ function InvoiceDocument({
   problems,
   total,
   catalogState,
+  stockLoaded,
+  products,
   pending,
   setCustomer,
   edit,
   updateLine,
   removeLine,
   addLine,
+  addLinesAfter,
 }: {
   readOnly: boolean;
   doc: EasyDoc;
@@ -1134,12 +1233,15 @@ function InvoiceDocument({
   problems: ReturnType<typeof easyProblems>;
   total: number;
   catalogState: "loading" | "ready" | "failed";
+  stockLoaded: boolean;
+  products: QuickDraftProduct[];
   pending: string[];
   setCustomer: (field: EasyCustomerField, value: string) => void;
   edit: (update: (current: EasyDoc) => EasyDoc) => void;
   updateLine: (line: number, patch: Partial<QuickReviewLine>) => void;
   removeLine: (line: number) => void;
   addLine: () => void;
+  addLinesAfter: (line: number, texts: string[]) => void;
 }) {
   const general = problems.filter((problem) => !problem.line);
   const phoneOk = Boolean(mobileOrEmpty(doc.customer.phone));
@@ -1327,11 +1429,13 @@ function InvoiceDocument({
                 <EasyLine
                   key={line.line}
                   line={line}
+                  products={products}
                   problems={problems
                     .filter((problem) => problem.line === line.line)
                     .map((problem) => problem.message)}
                   onChange={(patch) => updateLine(line.line, patch)}
                   onRemove={() => removeLine(line.line)}
+                  onAddLines={(texts) => addLinesAfter(line.line, texts)}
                 />
               ))}
             </ul>
@@ -1361,6 +1465,12 @@ function InvoiceDocument({
             <p className="easy-warn easy-small">
               The product catalog didn't load; product links may be missing on
               the invoice.
+            </p>
+          )}
+          {catalogState === "ready" && !stockLoaded && (
+            <p className="easy-warn easy-small">
+              Stock didn't load, so products picked from the list show no stock.
+              Reload the page to try again.
             </p>
           )}
           <div className="easy-total">
@@ -1459,52 +1569,150 @@ function ProductsLoading({ pending }: { pending: string[] }) {
   );
 }
 
+/** Suggestion value for "use what I typed as a custom item". */
+const CUSTOM_ITEM = "__custom__";
+
+const productHint = (option: QuickDraftProduct, suggested: boolean) =>
+  [
+    suggested ? "Suggested" : "",
+    formatINR(option.catalogPrice),
+    option.stock === null ? "no stock record" : `${option.stock} in stock`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 function EasyLine({
   line,
+  products,
   problems,
   onChange,
   onRemove,
+  onAddLines,
 }: {
   line: QuickReviewLine;
+  products: QuickDraftProduct[];
   problems: string[];
   onChange: (patch: Partial<QuickReviewLine>) => void;
   onRemove: () => void;
+  /** Extra lines from a multi-line paste, added under this one. */
+  onAddLines: (texts: string[]) => void;
 }) {
   const product = chosenProduct(line);
   const value = lineValue(line);
   const warnings = lineWarnings(line);
   const badge = product ? CONFIDENCE_LABEL[line.confidence] : "";
   const priceMissing = !line.price.trim();
+  // Linked: the box shows the product name and lists everything on focus.
+  // Custom: the box holds what staff typed, and filters the list by it.
+  // "pump 2 8500" searches for "pump"; qty and price are taken out on pick/leave.
+  const text = product ? product.name : line.rawName;
+  const typedItem = product ? null : splitItemText(line.rawName);
+  const query = product ? "" : (typedItem?.name ?? line.rawName);
+
+  /** Typed qty/price go to their fields; the name stays custom. */
+  const keepAsCustom = () => {
+    if (!typedItem) return;
+    onChange({
+      choice: "",
+      rawName: typedItem.name,
+      ...(typedItem.quantity !== null && {
+        quantity: typedItem.quantity,
+        quantityAssumed: false,
+      }),
+      ...(typedItem.price !== null && { price: String(typedItem.price) }),
+    });
+  };
+
+  const onPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData("text");
+    const parts = itemTextLines(pasted);
+    // Plain names paste as usual and just filter the list.
+    if (parts.length === 0 || (parts.length === 1 && !hasItemNumbers(pasted)))
+      return;
+    event.preventDefault();
+    const box = event.currentTarget;
+    const first =
+      parts.length === 1
+        ? box.value.slice(0, box.selectionStart ?? 0) +
+          parts[0] +
+          box.value.slice(box.selectionEnd ?? box.value.length)
+        : parts[0];
+    onChange(applyItemText(line, first, products));
+    if (parts.length > 1) onAddLines(parts.slice(1));
+  };
+
+  const suggestions = React.useMemo(() => {
+    const suggested = new Set(line.options.map((option) => option.productId));
+    const typed = query.trim();
+    return [
+      ...searchProducts(line.options, query).map((option) => ({
+        value: option.productId,
+        label: option.name,
+        hint: productHint(option, true),
+      })),
+      ...searchProducts(
+        products.filter((option) => !suggested.has(option.productId)),
+        query,
+      ).map((option) => ({
+        value: option.productId,
+        label: option.name,
+        hint: productHint(option, false),
+      })),
+      ...(typed
+        ? [
+            {
+              value: CUSTOM_ITEM,
+              label: `Use "${typed}" as a custom item`,
+              hint: "Not linked to the catalog",
+            },
+          ]
+        : []),
+    ];
+  }, [line.options, products, query]);
 
   return (
     <li className="easy-line">
       <div className="easy-line-main">
-        {line.options.length > 0 ? (
-          <LiquidDropdown
-            ariaLabel="Product"
-            value={line.choice}
-            options={[
-              ...line.options.map((option) => ({
-                label: `${option.name} · ${formatINR(option.catalogPrice)}`,
-                value: option.productId,
-              })),
-              { label: `Custom item: ${line.rawName}`, value: "" },
-            ]}
-            onChange={(choice) => onChange({ choice })}
-          />
-        ) : (
-          <LiquidInput
-            aria-label="Item name"
-            className="easy-inline easy-strong"
-            placeholder="Item name"
-            value={line.rawName}
-            aria-invalid={!line.rawName.trim()}
-            onChange={(event) => onChange({ rawName: event.target.value })}
-          />
-        )}
+        <LiquidCombobox
+          ariaLabel="Product: type a name or pick from the catalog"
+          className="easy-inline easy-strong"
+          placeholder="Type or search a product…"
+          value={text}
+          invalid={!text.trim()}
+          selectedValue={line.choice || undefined}
+          options={suggestions}
+          emptyText="No products match. Keep typing for a custom item."
+          // Typing unlinks the product: the text becomes a custom item name.
+          onValueChange={(typed) => onChange({ choice: "", rawName: typed })}
+          onPaste={onPaste}
+          // Leaving "pump 2 8500" moves 2 and 8500 into qty and price.
+          onBlur={() => {
+            if (typedItem && hasItemNumbers(line.rawName)) keepAsCustom();
+          }}
+          onPick={(option) => {
+            if (option.value === CUSTOM_ITEM) return keepAsCustom();
+            // What was typed was only a search, so the product name replaces it.
+            // A hand-picked product's name isn't "what you wrote" either.
+            const keep = product && line.rawName !== product.name;
+            const base: QuickReviewLine = {
+              ...line,
+              rawName: keep ? line.rawName : "",
+              ...(typedItem?.quantity != null && {
+                quantity: typedItem.quantity,
+                quantityAssumed: false,
+              }),
+              ...(typedItem?.price != null && {
+                price: String(typedItem.price),
+              }),
+            };
+            onChange({ ...base, ...pickProduct(base, option.value, products) });
+          }}
+        />
         <p className="easy-muted easy-small">
           {badge && <span className="easy-chip easy-warn">{badge}</span>}
-          {line.options.length > 0 && <>You wrote "{line.rawName}"</>}
+          {product && line.rawName.trim() && line.rawName !== product.name && (
+            <>You wrote "{line.rawName}"</>
+          )}
           {product &&
             ` · catalog ${formatINR(product.catalogPrice)} · stock ${product.stock ?? "none"}`}
           {!product &&
