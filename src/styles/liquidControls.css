@@ -822,6 +822,14 @@ select option:checked {
   overflow-wrap: anywhere;
 }
 
+.liquid-combobox-hint {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.85);
+}
+
 .liquid-dropdown-option-active {
   transform: translateX(2px);
   color: #ffffff;

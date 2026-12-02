@@ -892,3 +892,14 @@
     transition: none;
   }
 }
+
+/* "Formatting when you stop typing…" under the writing box. */
+.easy-auto-status {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+.easy-auto-status:empty {
+  display: none;
+}

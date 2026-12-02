@@ -42,7 +42,7 @@ const openDb = () =>
 
 const fallbackKey = (key: string) => `aquacrm:form-draft:${key}`;
 
-const loadFallback = <T,>(key: string): DraftEnvelope<T> | null => {
+const loadFallback = <T>(key: string): DraftEnvelope<T> | null => {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(fallbackKey(key));
@@ -52,7 +52,7 @@ const loadFallback = <T,>(key: string): DraftEnvelope<T> | null => {
   }
 };
 
-const saveFallback = <T,>(key: string, envelope: DraftEnvelope<T>) => {
+const saveFallback = <T>(key: string, envelope: DraftEnvelope<T>) => {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(fallbackKey(key), JSON.stringify(envelope));
@@ -70,7 +70,7 @@ const clearFallback = (key: string) => {
   }
 };
 
-const listFallback = <T,>(prefix = ""): FormDraftRecord<T>[] => {
+const listFallback = <T>(prefix = ""): FormDraftRecord<T>[] => {
   if (typeof window === "undefined") return [];
 
   const results: FormDraftRecord<T>[] = [];
@@ -148,10 +148,8 @@ export async function listFormDrafts<T>(
         cursor.continue();
       };
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error || new Error("Unable to list drafts"));
-      tx.onabort = () =>
-        reject(tx.error || new Error("Unable to list drafts"));
+      tx.onerror = () => reject(tx.error || new Error("Unable to list drafts"));
+      tx.onabort = () => reject(tx.error || new Error("Unable to list drafts"));
     });
     db.close();
   } catch {
@@ -176,10 +174,8 @@ export async function saveFormDraft<T>(key: string, value: T) {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).put(envelope, key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error || new Error("Unable to save draft"));
-      tx.onabort = () =>
-        reject(tx.error || new Error("Unable to save draft"));
+      tx.onerror = () => reject(tx.error || new Error("Unable to save draft"));
+      tx.onabort = () => reject(tx.error || new Error("Unable to save draft"));
     });
     db.close();
   } catch {
@@ -197,10 +193,8 @@ export async function clearFormDraft(key: string) {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).delete(key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error || new Error("Unable to clear draft"));
-      tx.onabort = () =>
-        reject(tx.error || new Error("Unable to clear draft"));
+      tx.onerror = () => reject(tx.error || new Error("Unable to clear draft"));
+      tx.onabort = () => reject(tx.error || new Error("Unable to clear draft"));
     });
     db.close();
   } catch {
@@ -219,6 +213,13 @@ export function usePersistentFormDraft<T>({
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generationRef = useRef(0);
+  // Latest callback without re-running the restore: callers often pass an
+  // inline function, and re-restoring on every render put the saved value
+  // back over each keystroke (Easy invoice text box couldn't be typed in).
+  const onRestoreRef = useRef(onRestore);
+  useEffect(() => {
+    onRestoreRef.current = onRestore;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -228,7 +229,7 @@ export function usePersistentFormDraft<T>({
     void loadFormDraft<T>(key).then((draft) => {
       if (cancelled || generation !== generationRef.current) return;
       if (draft) {
-        onRestore(draft.value);
+        onRestoreRef.current(draft.value);
         setSavedAt(draft.savedAt);
       } else {
         setSavedAt(null);
@@ -239,7 +240,7 @@ export function usePersistentFormDraft<T>({
     return () => {
       cancelled = true;
     };
-  }, [key, onRestore]);
+  }, [key]);
 
   useEffect(() => {
     if (!enabled || !restored) return;

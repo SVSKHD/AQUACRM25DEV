@@ -138,6 +138,25 @@ export const findEasyGst = (
   };
 };
 
+/** "98765 432": spaced digit groups starting 6–9 with 6–9 digits, a mobile still being typed. */
+const partialMobile = (line: string) =>
+  (line.match(/(?<!\d)[6-9]\d{0,4}(?:[\s-]\d{1,5})+(?!\d)/g) || []).some(
+    (run) => {
+      const digits = run.replace(/\D/g, "").length;
+      return digits >= 6 && digits <= 9;
+    },
+  );
+
+/**
+ * Typed text worth formatting on its own once staff stop typing: a product
+ * line ("pump 2 8500"), a 10-digit mobile, or a valid GSTIN. A bare name or a
+ * half-typed number waits (or Format / Ctrl+Enter).
+ */
+export const readyToFormat = (text: string) =>
+  productLines(text).some((line) => !partialMobile(line)) ||
+  /(?<!\d)(?:\+?91[\s-]*|0)?[6-9](?:[\s-]*\d){9}(?![\s-]*\d)/.test(text) ||
+  Boolean(findGstinInText(text));
+
 /** Instant, offline first pass: contact details and GSTIN. Products come from AI. */
 export const docFromText = (
   text: string,

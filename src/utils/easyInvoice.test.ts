@@ -261,3 +261,17 @@ describe("productLines", () => {
     ]);
   });
 });
+
+describe("readyToFormat (typing formats on its own)", () => {
+  it("waits for a product line, a mobile number or a GSTIN", async () => {
+    const { readyToFormat } = await import("./easyInvoice");
+    expect(readyToFormat("Ravi")).toBe(false);
+    expect(readyToFormat("Ravi 98765 432")).toBe(false);
+    expect(readyToFormat("Ravi 98765 432\nkent 25l 65000")).toBe(true);
+    expect(readyToFormat("Flat 12, Miyapur 500049")).toBe(false);
+    expect(readyToFormat("Ravi 98765 43210")).toBe(true);
+    expect(readyToFormat("Ravi\n+91 9876543210")).toBe(true);
+    expect(readyToFormat("pressure pump 2 8500")).toBe(true);
+    expect(readyToFormat("36AABCU9603R1ZJ")).toBe(true);
+  });
+});

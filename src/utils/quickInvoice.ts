@@ -139,6 +139,227 @@ export const lineWarnings = (line: QuickReviewLine): string[] => {
   return warnings;
 };
 
+type RawRecord = Record<string, unknown>;
+
+const idOf = (value: unknown): string => {
+  if (typeof value === "string" || typeof value === "number")
+    return String(value);
+  if (value && typeof value === "object") {
+    const record = value as RawRecord;
+    return idOf(record._id ?? record.id ?? record.$oid ?? "");
+  }
+  return "";
+};
+
+/** `/all-stock` reply → quantity per productId (same id rules as the Stock tab). */
+export const stockQuantities = (payload: unknown): Map<string, number> => {
+  const root = payload as RawRecord | null;
+  const list = [root?.data, payload, root?.stocks].find(Array.isArray) as
+    RawRecord[] | undefined;
+  const map = new Map<string, number>();
+  for (const item of list || []) {
+    const product = item.product as RawRecord | undefined;
+    const id = idOf(item.productId) || idOf(product?._id ?? product?.id);
+    const quantity = Number(item.quantity ?? 0);
+    if (id) map.set(id, Number.isFinite(quantity) ? quantity : 0);
+  }
+  return map;
+};
+
+/**
+ * The whole catalog as line options, for staff to pick from by hand.
+ * `stock` null = stock didn't load; every product then reads "no stock record".
+ */
+export const catalogOptions = (
+  catalog: CatalogProduct[],
+  stock: Map<string, number> | null,
+): QuickDraftProduct[] =>
+  catalog
+    .filter((product) => product.name.trim())
+    .map((product) => ({
+      productId: String(product.id),
+      name: product.name.trim(),
+      brand: "",
+      slug: product.slug || "",
+      catalogPrice: product.price || 0,
+      stock: stock?.get(String(product.id)) ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+/**
+ * Products whose name/brand contain every typed word (any order, any case).
+ * Names starting with the text come first. Empty text = everything.
+ */
+export const searchProducts = (
+  products: QuickDraftProduct[],
+  text: string,
+  limit = 60,
+): QuickDraftProduct[] => {
+  const query = text.trim().toLowerCase();
+  if (!query) return products.slice(0, limit);
+  const words = query.split(/\s+/);
+  const hits = products.filter((product) => {
+    const haystack = `${product.name} ${product.brand}`.toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+  const starts = (product: QuickDraftProduct) =>
+    product.name.toLowerCase().startsWith(query) ? 0 : 1;
+  return hits.sort((a, b) => starts(a) - starts(b)).slice(0, limit);
+};
+
+/**
+ * Patch for a line when staff pick a product (productId) or a custom item ("").
+ * A hand pick counts as checked. The price is never touched: it always comes from staff.
+ */
+export const pickProduct = (
+  line: QuickReviewLine,
+  productId: string,
+  all: QuickDraftProduct[],
+): Partial<QuickReviewLine> => {
+  if (!productId) return { choice: "" };
+  const product =
+    line.options.find((option) => option.productId === productId) ||
+    all.find((option) => option.productId === productId);
+  if (!product) return {};
+  return {
+    choice: product.productId,
+    confidence: "high",
+    rawName: line.rawName.trim() ? line.rawName : product.name,
+    options: line.options.some((option) => option.productId === productId)
+      ? line.options
+      : [...line.options, product],
+  };
+};
+
+export interface ItemText {
+  name: string;
+  quantity: number | null;
+  price: number | null;
+}
+
+const MONEY =
+  /^(?:₹|rs\.?|inr)?(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d{1,2})?)(k)?(?:\/-)?$/i;
+
+const moneyValue = (token: string): number | null => {
+  const match = token.match(MONEY);
+  if (!match) return null;
+  const value = Number(match[1].replace(/,/g, "")) * (match[2] ? 1000 : 1);
+  return Number.isFinite(value) && value > 0 ? value : null;
+};
+
+/**
+ * What staff type or paste on an item line → name, qty, price.
+ * "pump 2 8500", "kent 25l ₹65,000", "softener x2 @ 14950", "filter 3 nos 450",
+ * "salt 2pcs 1.5k". One trailing number is the price (no qty = 1), except a
+ * bare number under 100 ("pump 2"), which is the qty; two are qty then price.
+ * Units like "25l" stay in the name. Null without letters.
+ */
+export const splitItemText = (text: string): ItemText | null => {
+  let rest = ` ${text.replace(/\s+/g, " ").trim()} `;
+  let quantity: number | null = null;
+  const qty = rest.match(
+    /\s(?:(?:x|×|qty:?)\s?(\d{1,4})|(\d{1,4})\s?(?:x|×|nos?\.?|pcs?\.?|pieces?|units?|qty))(?=\s)/i,
+  );
+  if (qty) {
+    quantity = Number(qty[1] || qty[2]);
+    rest = rest.replace(qty[0], " ");
+  }
+  const tokens = rest
+    // Alternation on purpose: Tailwind scans this file and reads a bracketed
+    // character class of these symbols as an arbitrary CSS property.
+    .replace(/\s(?:-|:|@|=)\s/g, " ")
+    .replace(/(?:^|\s)(?:rs\.?|inr|₹)\s(?=\d)/gi, " ₹")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
+  let price: number | null = null;
+  const last = tokens.length ? moneyValue(tokens[tokens.length - 1]) : null;
+  if (last !== null && tokens.length > 1) {
+    price = last;
+    tokens.pop();
+    const before = tokens[tokens.length - 1];
+    if (
+      quantity === null &&
+      tokens.length > 1 &&
+      /^\d{1,4}$/.test(before) &&
+      Number(before) >= 1 &&
+      Number(before) <= 1000
+    ) {
+      quantity = Number(before);
+      tokens.pop();
+    } else if (
+      quantity === null &&
+      Number.isInteger(price) &&
+      price < 100 &&
+      /^\d+$/.test(text.trim().split(/\s+/).pop() || "")
+    ) {
+      // "pump 2": a lone small number is a quantity, not a ₹2 price.
+      quantity = price;
+      price = null;
+    }
+  }
+  const name = tokens.join(" ").replace(/^[\s,;:@-]+|[\s,;:@-]+$/g, "");
+  if (!/\p{L}/u.test(name)) return null;
+  return { name, quantity, price };
+};
+
+/** True when the text carries a qty or price to take out of the name. */
+export const hasItemNumbers = (text: string) => {
+  const parsed = splitItemText(text);
+  return Boolean(parsed && (parsed.quantity !== null || parsed.price !== null));
+};
+
+/**
+ * A line after staff type/paste `text` on it. The name links to a catalog
+ * product only when exactly one product matches it (marked "Best guess" to
+ * check); otherwise it stays a custom item. A typed price/qty always wins.
+ */
+export const applyItemText = (
+  line: QuickReviewLine,
+  text: string,
+  products: QuickDraftProduct[],
+): QuickReviewLine => {
+  const parsed = splitItemText(text);
+  if (!parsed) return { ...line, choice: "", rawName: text.trim() };
+  const next: QuickReviewLine = {
+    ...line,
+    rawName: parsed.name,
+    choice: "",
+    confidence: "none",
+    ...(parsed.quantity !== null && {
+      quantity: parsed.quantity,
+      quantityAssumed: false,
+    }),
+    ...(parsed.price !== null && { price: String(parsed.price) }),
+  };
+  const hits = searchProducts(
+    [
+      ...line.options,
+      ...products.filter(
+        (product) =>
+          !line.options.some(
+            (option) => option.productId === product.productId,
+          ),
+      ),
+    ],
+    parsed.name,
+    2,
+  );
+  if (hits.length !== 1) return next;
+  return {
+    ...next,
+    ...pickProduct(next, hits[0].productId, products),
+    confidence: "low",
+  };
+};
+
+/** Pasted text → one entry per non-empty line (or ";" part). */
+export const itemTextLines = (text: string) =>
+  text
+    .split(/\r?\n|;/)
+    .map((part) => part.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim())
+    .filter(Boolean);
+
 /** Review lines → form lines. Prefers the CRM catalog entry for slug/link. */
 export const toInvoiceLines = (
   lines: QuickReviewLine[],

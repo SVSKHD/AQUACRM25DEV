@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import type {
   ButtonHTMLAttributes,
+  ClipboardEvent,
   CSSProperties,
   InputHTMLAttributes,
   KeyboardEvent,
@@ -909,6 +910,283 @@ export function LiquidDropdown({
         />
       )}
     </div>
+  );
+}
+
+export type LiquidComboboxOption = {
+  value: string;
+  label: string;
+  /** Smaller second line, e.g. price and stock. */
+  hint?: string;
+};
+
+/**
+ * A text field you can type in freely, with a suggestion list under it.
+ * The caller filters `options` from `value`; picking one calls `onPick`.
+ * Arrow keys move, Enter picks, Escape closes the list (not the host drawer).
+ */
+export function LiquidCombobox({
+  value,
+  onValueChange,
+  options,
+  onPick,
+  selectedValue,
+  label,
+  ariaLabel,
+  placeholder,
+  className = "",
+  wrapperClassName = "",
+  disabled = false,
+  invalid = false,
+  emptyText = "No matches",
+  onPaste,
+  onBlur,
+}: {
+  value: string;
+  onValueChange: (text: string) => void;
+  options: LiquidComboboxOption[];
+  onPick: (option: LiquidComboboxOption) => void;
+  /** Option shown with a tick (the current pick). */
+  selectedValue?: string;
+  label?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  className?: string;
+  wrapperClassName?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  emptyText?: string;
+  /** Call `event.preventDefault()` to handle the paste yourself; the list opens either way. */
+  onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void;
+  /** Leaving the field without picking (typed text is final). */
+  onBlur?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [position, setPosition] = useState<DropdownPosition | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const listboxId = useId();
+  const accessibleLabel = ariaLabel || label || placeholder || "Search";
+  const optionCount = options.length;
+
+  const updatePosition = useCallback(() => {
+    const anchor = inputRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const width = Math.min(
+      Math.max(rect.width, 260),
+      window.innerWidth - DROPDOWN_VIEWPORT_MARGIN * 2,
+    );
+    const left = Math.min(
+      Math.max(rect.left, DROPDOWN_VIEWPORT_MARGIN),
+      window.innerWidth - DROPDOWN_VIEWPORT_MARGIN - width,
+    );
+    const below =
+      window.innerHeight -
+      rect.bottom -
+      DROPDOWN_GAP -
+      DROPDOWN_VIEWPORT_MARGIN;
+    const above = rect.top - DROPDOWN_GAP - DROPDOWN_VIEWPORT_MARGIN;
+    const openUp = below < DROPDOWN_LIST_MIN * 1.5 && above > below;
+    const listMax = Math.max(
+      DROPDOWN_LIST_MIN,
+      Math.min(DROPDOWN_LIST_MAX, (openUp ? above : below) - 12),
+    );
+    setPosition({
+      left,
+      width,
+      listMax,
+      openUp,
+      // Options are ~44px tall (+12px menu padding) when opening upwards.
+      top: openUp
+        ? Math.max(
+            DROPDOWN_VIEWPORT_MARGIN,
+            rect.top -
+              DROPDOWN_GAP -
+              Math.min(Math.max(optionCount, 1) * 44, listMax) -
+              12,
+          )
+        : rect.bottom + DROPDOWN_GAP,
+    });
+  }, [optionCount]);
+
+  useLayoutEffect(() => {
+    if (open) updatePosition();
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleReposition = (event: Event) => {
+      if (listRef.current?.contains(event.target as Node)) return;
+      updatePosition();
+    };
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    return () => {
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
+
+  const pick = (option: LiquidComboboxOption) => {
+    onPick(option);
+    setOpen(false);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        setOpen(true);
+        setActiveIndex((index) => Math.min(index + 1, options.length - 1));
+        return;
+      case "ArrowUp":
+        event.preventDefault();
+        setActiveIndex((index) => Math.max(index - 1, 0));
+        return;
+      case "Enter":
+        if (open && options[activeIndex]) {
+          event.preventDefault();
+          pick(options[activeIndex]);
+        }
+        return;
+      case "Escape":
+        if (open) {
+          event.preventDefault();
+          event.nativeEvent.stopPropagation();
+          setOpen(false);
+        }
+        return;
+      case "Tab":
+        setOpen(false);
+        return;
+    }
+  };
+
+  const activeId =
+    open && options[activeIndex]
+      ? `${listboxId}-option-${activeIndex}`
+      : undefined;
+
+  return (
+    <label className={joinClasses("block", wrapperClassName)}>
+      {label && <span className="liquid-label">{label}</span>}
+      <input
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-label={label ? undefined : accessibleLabel}
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeId}
+        aria-autocomplete="list"
+        aria-invalid={invalid || undefined}
+        autoComplete="off"
+        spellCheck={false}
+        disabled={disabled}
+        placeholder={placeholder}
+        value={value}
+        onFocus={(event) => {
+          event.currentTarget.select();
+          setOpen(true);
+        }}
+        onClick={() => setOpen(true)}
+        onBlur={() => {
+          setOpen(false);
+          onBlur?.();
+        }}
+        onPaste={(event) => {
+          onPaste?.(event);
+          setOpen(true);
+          setActiveIndex(0);
+        }}
+        onChange={(event) => {
+          onValueChange(event.target.value);
+          setOpen(true);
+          setActiveIndex(event.target.value.trim() ? 0 : -1);
+        }}
+        onKeyDown={handleKeyDown}
+        className={joinClasses("liquid-field", className)}
+      />
+      {open &&
+        createPortal(
+          <div
+            className={joinClasses(
+              "liquid-dropdown-menu liquid-dropdown-menu-portal",
+              position?.openUp && "liquid-dropdown-menu-up",
+            )}
+            style={
+              {
+                position: "fixed",
+                top: position?.top ?? 0,
+                left: position?.left ?? 0,
+                width: position?.width,
+                opacity: position ? undefined : 0,
+                "--liquid-dropdown-list-max": `${position?.listMax ?? DROPDOWN_LIST_MAX}px`,
+              } as CSSProperties
+            }
+          >
+            <div
+              ref={listRef}
+              id={listboxId}
+              role="listbox"
+              aria-label={accessibleLabel}
+              className="liquid-dropdown-list"
+            >
+              {options.map((option, index) => (
+                <div
+                  key={option.value}
+                  id={`${listboxId}-option-${index}`}
+                  data-index={index}
+                  role="option"
+                  aria-selected={option.value === selectedValue}
+                  // Keep focus in the input so blur doesn't close before the click.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseMove={() =>
+                    index !== activeIndex && setActiveIndex(index)
+                  }
+                  onClick={() => pick(option)}
+                  className={joinClasses(
+                    "liquid-dropdown-option",
+                    option.value === selectedValue &&
+                      "liquid-dropdown-option-selected",
+                    index === activeIndex && "liquid-dropdown-option-active",
+                  )}
+                >
+                  <span className="liquid-dropdown-option-label">
+                    {highlightMatch(option.label, value)}
+                    {option.hint && (
+                      <span className="liquid-combobox-hint">
+                        {option.hint}
+                      </span>
+                    )}
+                  </span>
+                  {option.value === selectedValue && (
+                    <Check
+                      className="liquid-dropdown-option-tick"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              ))}
+              {options.length === 0 && (
+                <div className="liquid-dropdown-empty" role="status">
+                  {emptyText}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </label>
   );
 }
 
