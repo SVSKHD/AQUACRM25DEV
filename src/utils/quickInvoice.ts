@@ -265,7 +265,9 @@ export const splitItemText = (text: string): ItemText | null => {
     rest = rest.replace(qty[0], " ");
   }
   const tokens = rest
-    .replace(/\s[-:@=]\s/g, " ")
+    // Alternation on purpose: Tailwind scans this file and reads a bracketed
+    // character class of these symbols as an arbitrary CSS property.
+    .replace(/\s(?:-|:|@|=)\s/g, " ")
     .replace(/(?:^|\s)(?:rs\.?|inr|₹)\s(?=\d)/gi, " ₹")
     .trim()
     .split(" ")
