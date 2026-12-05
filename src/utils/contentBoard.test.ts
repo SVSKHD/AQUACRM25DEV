@@ -98,4 +98,36 @@ describe("slot board helpers", () => {
       describeJob({ ...job, status: "drafted" }, "Asia/Kolkata", now),
     ).toMatch(/Review and publish it in Products → Blogs/);
   });
+
+  it("reads the health strip and tolerates a missing one", () => {
+    const board = normalizeSlotBoard({
+      date: "2026-12-05",
+      jobs: [],
+      buffer: {},
+      health: {
+        dispatcher: {
+          enabled: true,
+          lastRunAt: "2026-12-05T06:05:00.000Z",
+          lastStatus: "success",
+        },
+        watchdog: {
+          checkedAt: "2026-12-05T06:10:00.000Z",
+          findings: [
+            { key: "at_risk:x", level: "warning", message: "x is at risk" },
+            { key: "odd", level: "weird", message: "kept as a warning" },
+            { key: "broken" },
+          ],
+        },
+      },
+    });
+    expect(board?.health.dispatcher?.lastStatus).toBe("success");
+    expect(board?.health.watchdog?.findings.map((f) => f.level)).toEqual([
+      "warning",
+      "warning",
+    ]);
+    expect(normalizeSlotBoard({ date: "2026-12-05" })?.health).toEqual({
+      dispatcher: null,
+      watchdog: null,
+    });
+  });
 });

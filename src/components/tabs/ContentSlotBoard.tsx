@@ -87,6 +87,72 @@ function StepBar({ job }: { job: BoardJob }) {
   );
 }
 
+const LEVEL_CLASSES = {
+  critical:
+    "border-rose-400/40 bg-rose-500/10 text-rose-800 dark:text-rose-100",
+  warning:
+    "border-amber-400/40 bg-amber-500/10 text-amber-800 dark:text-amber-100",
+  info: "border-slate-300 bg-slate-500/5 text-slate-700 dark:border-white/10 dark:text-white/70",
+} as const;
+
+// Blog job status and the watchdog's latest findings.
+function HealthStrip({ board }: { board: SlotBoard }) {
+  const { dispatcher, watchdog } = board.health;
+  const timeZone = board.timezone;
+  if (!board.enabled) return null;
+  const findings = watchdog?.findings || [];
+  return (
+    <LiquidPanel className="mb-4 p-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-700 dark:text-white/75">
+        <span className="font-semibold text-neutral-950 dark:text-white">
+          Health
+        </span>
+        <span>
+          Blog job:{" "}
+          {dispatcher
+            ? dispatcher.enabled
+              ? `last run ${formatDateTime(dispatcher.lastRunAt, timeZone)} (${dispatcher.lastStatus || "not yet"}), next ${formatTime(dispatcher.nextRunAt, timeZone)}`
+              : "switched off in Jobs"
+            : "not created yet"}
+        </span>
+        <span>
+          Watchdog:{" "}
+          {watchdog?.checkedAt
+            ? `checked ${formatTime(watchdog.checkedAt, timeZone)}`
+            : "no check yet"}
+        </span>
+      </div>
+      {findings.length > 0 ? (
+        <ul className="mt-3 space-y-2">
+          {findings.map((finding) => (
+            <li
+              key={finding.key}
+              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm ${LEVEL_CLASSES[finding.level]}`}
+            >
+              {finding.level === "info" ? (
+                <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="min-w-0 break-words">{finding.message}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        watchdog?.checkedAt && (
+          <p className="mt-2 inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-200">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            No problems found.
+          </p>
+        )
+      )}
+    </LiquidPanel>
+  );
+}
+
 function JobCard({ job, timeZone }: { job: BoardJob; timeZone: string }) {
   const tone = statusTone(job);
   const [showHistory, setShowHistory] = useState(false);
@@ -312,6 +378,7 @@ export default function ContentSlotBoard() {
 
         {board && (
           <>
+            <HealthStrip board={board} />
             <div className="grid gap-4 lg:grid-cols-2">
               {board.jobs.map((job) => (
                 <JobCard key={job.id} job={job} timeZone={timeZone} />

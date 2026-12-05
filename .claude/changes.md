@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-05 — Slot board: health strip (blog job status + watchdog findings)
+
+- What: when automation is on, the Slot board shows a Health panel above the cards: the blog job's last run/status and next run, when the watchdog last checked, and its findings (critical red, warning amber, info grey) or "No problems found". Data from `health` in `GET /content-automation/jobs` (backend phase 5, AQUAKARTBACKEND feat/content-watchdog).
+- Files: src/components/tabs/ContentSlotBoard.tsx (`HealthStrip`), src/utils/contentBoard.ts (`normalizeHealth`, types) + test (+1)
+- Why: user asked for the watchdog; its findings need a place in the CRM.
+- Watch: older backends send no `health`; the panel then shows "not created yet" / "no check yet".
+
 ### 2026-12-05 — Content Automation: read-only Slot board
 
 - What: new first view "Slot board" under Content Automation (default view). Shows one day (date picker, default today) of blog slots from `GET /content-automation/jobs`: status badge, 6-step bar (Planned → Written → Image → Banner → Checked → Draft), what it is doing now (next start, retry N of 3 with time and reason, failure reason, spare post used), title/topic, word count, image provider, warnings, banner thumbnail (opens full size), Open draft (when the backend gives an admin URL) and a History toggle. Spare posts listed below with ready/target. Refreshes every 30 s while the page is visible; nothing on it changes a job. Warns when automation is off.
