@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEasyDraftsService } from "./easyInvoiceDrafts";
+import {
+  closeDraftAfterInvoice,
+  createEasyDraftsService,
+} from "./easyInvoiceDrafts";
 
 // Mocked transport only: nothing here reaches a real backend.
 const api = {
@@ -72,5 +75,50 @@ describe("easyDraftsService", () => {
     const result = await easyDraftsService.get("d1");
     expect(result.code).toBe("NOT_FOUND");
     expect(result.error).toBe("Draft not found");
+  });
+});
+
+describe("closeDraftAfterInvoice", () => {
+  const closer = (replies: Record<string, unknown>[], claim: unknown = {}) => ({
+    complete: vi.fn(async () => replies.shift() ?? {}),
+    claim: vi.fn(async () => claim),
+  });
+
+  it("closes the draft", async () => {
+    const service = closer([{ data: { status: "done" } }]);
+    expect(
+      await closeDraftAfterInvoice(service as never, "d1", "inv1"),
+    ).toEqual({});
+    expect(service.complete).toHaveBeenCalledWith("d1", "inv1");
+  });
+
+  it("takes a lapsed lock back, then closes", async () => {
+    const service = closer(
+      [{ error: "lapsed", code: "LOCK_EXPIRED" }, { data: { status: "done" } }],
+      { data: { lock: { mine: true } } },
+    );
+    expect(
+      await closeDraftAfterInvoice(service as never, "d1", "inv1"),
+    ).toEqual({});
+    expect(service.claim).toHaveBeenCalledWith("d1");
+    expect(service.complete).toHaveBeenCalledTimes(2);
+  });
+
+  it("treats an already closed draft as closed", async () => {
+    const service = closer([{ error: "closed", code: "DRAFT_CLOSED" }]);
+    expect(
+      await closeDraftAfterInvoice(service as never, "d1", "inv1"),
+    ).toEqual({});
+  });
+
+  it("reports a draft that stays open", async () => {
+    const service = closer([
+      { error: "Sita is editing this draft", code: "DRAFT_LOCKED" },
+    ]);
+    expect(
+      await closeDraftAfterInvoice(service as never, "d1", "inv1"),
+    ).toEqual({
+      error: "Sita is editing this draft",
+    });
   });
 });

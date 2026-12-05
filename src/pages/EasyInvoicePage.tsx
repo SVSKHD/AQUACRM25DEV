@@ -240,6 +240,8 @@ export default function EasyInvoicePage() {
     setSaved(null);
   }, []);
 
+  // Set below (needs the device backup); called when the open draft closes.
+  const closedRef = React.useRef<() => void>(() => {});
   const shared = useSharedEasyDraft<EasyContent>({
     content,
     hasContent: !saved && Boolean(rawText.trim() || doc),
@@ -247,6 +249,8 @@ export default function EasyInvoicePage() {
     notify,
     onDraftChange: (id) =>
       setSearchParams(id ? { draft: id } : {}, { replace: true }),
+    // Finished or discarded elsewhere: clear the page so it can't come back.
+    onClosed: () => closedRef.current(),
   });
   const readOnly = shared.mode === "viewing";
   const draftsList = useEasyDraftsList(shared.draftId, notify);
@@ -275,6 +279,8 @@ export default function EasyInvoicePage() {
     },
   });
 
+  const clearBackup = draft.clearDraft;
+
   // ?draft=<id> (a link, a restored backup, or Continue) opens that draft.
   const openFromUrl = shared.open;
   const openingNow = shared.opening;
@@ -282,9 +288,20 @@ export default function EasyInvoicePage() {
   React.useEffect(() => {
     if (!urlDraftId || urlDraftId === currentDraftId || openingNow) return;
     void openFromUrl(urlDraftId).then((ok) => {
-      if (!ok) setSearchParams({}, { replace: true });
+      if (!ok) {
+        setSearchParams({}, { replace: true });
+        // A backup pointing at a closed draft must not bring it back.
+        void clearBackup();
+      }
     });
-  }, [urlDraftId, currentDraftId, openingNow, openFromUrl, setSearchParams]);
+  }, [
+    urlDraftId,
+    currentDraftId,
+    openingNow,
+    openFromUrl,
+    setSearchParams,
+    clearBackup,
+  ]);
 
   // Refresh the "2 min ago" labels.
   React.useEffect(() => {
@@ -307,10 +324,18 @@ export default function EasyInvoicePage() {
 
   const discardDraft = async (entry: EasyDraft) => {
     setDraftBusyId(entry.id);
-    const { error } = await easyDraftsService.discard(entry.id);
+    // The draft open on this page: close it here too and clear the page and
+    // the device backup, so it doesn't come back (autosave or reload).
+    const isOpenHere = entry.id === shared.draftId;
+    const { error } = isOpenHere
+      ? await shared.discardCurrent()
+      : await easyDraftsService.discard(entry.id);
     setDraftBusyId("");
     if (error) notify(error, "error");
-    else notify(`Discarded “${entry.title}”.`, "info");
+    else {
+      if (isOpenHere) clearPage();
+      notify(`Discarded “${entry.title}”.`, "info");
+    }
     void draftsList.refresh();
   };
 
@@ -613,6 +638,11 @@ export default function EasyInvoicePage() {
     // A saved draft is kept for later; unsaved text is simply cleared.
     if (shared.draftId) await shared.releaseCurrent();
     else shared.forget();
+    clearPage();
+  };
+
+  /** Empties the editor and the device backup (the draft is already detached). */
+  function clearPage() {
     void draft.clearDraft();
     void draftsList.refresh();
     setConfirmTakeover(false);
@@ -630,7 +660,8 @@ export default function EasyInvoicePage() {
     setSaved(null);
     setView("write");
     requestAnimationFrame(() => document.getElementById(editorId)?.focus());
-  };
+  }
+  closedRef.current = clearPage;
 
   const problems = doc ? easyProblems(doc) : [];
   const total = doc ? reviewTotal(doc.lines) : 0;
@@ -690,7 +721,12 @@ export default function EasyInvoicePage() {
       result = { id, tone: "ok", message: "Invoice created." };
     }
     showToast(result.message, result.tone === "ok" ? "success" : "error");
-    await shared.complete(id);
+    const closed = await shared.complete(id);
+    if (closed.error)
+      notify(
+        `Invoice created, but its draft is still open: ${closed.error} Discard it from Drafts so it isn't invoiced twice.`,
+        "error",
+      );
     void draft.clearDraft();
     void draftsList.refresh();
     setSaved(result);

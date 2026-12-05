@@ -212,6 +212,8 @@ export function usePersistentFormDraft<T>({
   const [restored, setRestored] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A save already writing when clearDraft() runs must not bring it back.
+  const savingRef = useRef<Promise<unknown>>(Promise.resolve());
   const generationRef = useRef(0);
   // Latest callback without re-running the restore: callers often pass an
   // inline function, and re-restoring on every render put the saved value
@@ -250,7 +252,7 @@ export function usePersistentFormDraft<T>({
     }
 
     saveTimerRef.current = setTimeout(() => {
-      void saveFormDraft(key, value).then(setSavedAt);
+      savingRef.current = saveFormDraft(key, value).then(setSavedAt);
     }, debounceMs);
 
     return () => {
@@ -266,6 +268,7 @@ export function usePersistentFormDraft<T>({
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
     }
+    await savingRef.current.catch(() => {});
     await clearFormDraft(key);
     setSavedAt(null);
   }, [key]);
