@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-05 — Slot board: health strip (blog job status + watchdog findings)
+
+- What: when automation is on, the Slot board shows a Health panel above the cards: the blog job's last run/status and next run, when the watchdog last checked, and its findings (critical red, warning amber, info grey) or "No problems found". Data from `health` in `GET /content-automation/jobs` (backend phase 5, AQUAKARTBACKEND feat/content-watchdog).
+- Files: src/components/tabs/ContentSlotBoard.tsx (`HealthStrip`), src/utils/contentBoard.ts (`normalizeHealth`, types) + test (+1)
+- Why: user asked for the watchdog; its findings need a place in the CRM.
+- Watch: older backends send no `health`; the panel then shows "not created yet" / "no check yet".
+
 ### 2026-12-05 — Easy invoice: created/discarded drafts no longer come back
 
 - What: (1) After "Create & send", the draft is now always closed: the page waits for a save still in flight, then closes the draft even if this tab's lock lapsed (`closeDraftAfterInvoice`: LOCK_EXPIRED → claim → complete; DRAFT_CLOSED counts as closed); if it really stays open (someone else is editing) a notice says to discard it. (2) Discarding the draft that is open on the page (`discardCurrent`) now detaches it and clears the page and the device backup, so it isn't re-created or restored on reload. Root cause of both: `forget()` reset the "last saved" marker while the text was still on screen, so autosave created a NEW draft ~1.2 s later. `forget()` now marks the on-screen content as saved; a draft closed on another device (heartbeat/DRAFT_CLOSED) calls `onClosed` and the page clears itself. A backup pointing at a closed draft is cleared when it fails to open; `usePersistentFormDraft.clearDraft` waits for a save already writing.

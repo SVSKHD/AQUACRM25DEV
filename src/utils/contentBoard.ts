@@ -46,8 +46,26 @@ export type BoardJob = {
   }[];
 };
 
+export type WatchdogFinding = {
+  key: string;
+  level: "critical" | "warning" | "info";
+  message: string;
+};
+
+export type BoardHealth = {
+  dispatcher: {
+    enabled: boolean;
+    lastRunAt: string | null;
+    lastStatus: string | null;
+    lastError: string | null;
+    nextRunAt: string | null;
+  } | null;
+  watchdog: { checkedAt: string | null; findings: WatchdogFinding[] } | null;
+};
+
 export type SlotBoard = {
   date: string;
+  health: BoardHealth;
   timezone: string;
   enabled: boolean;
   slots: { name: string; prepareAt: string; draftBy: string }[];
@@ -126,11 +144,46 @@ const jobs = (value: unknown) =>
     .map(normalizeBoardJob)
     .filter((job): job is BoardJob => job !== null);
 
+const LEVELS = ["critical", "warning", "info"] as const;
+
+export const normalizeHealth = (raw: unknown): BoardHealth => {
+  const health = isObject(raw) ? raw : {};
+  const dispatcher = isObject(health.dispatcher) ? health.dispatcher : null;
+  const watchdog = isObject(health.watchdog) ? health.watchdog : null;
+  return {
+    dispatcher: dispatcher
+      ? {
+          enabled: dispatcher.enabled === true,
+          lastRunAt: str(dispatcher.lastRunAt),
+          lastStatus: str(dispatcher.lastStatus),
+          lastError: str(dispatcher.lastError),
+          nextRunAt: str(dispatcher.nextRunAt),
+        }
+      : null,
+    watchdog: watchdog
+      ? {
+          checkedAt: str(watchdog.checkedAt),
+          findings: list(watchdog.findings)
+            .filter(isObject)
+            .filter((f) => str(f.key) && str(f.message))
+            .map((f) => ({
+              key: str(f.key)!,
+              level: (LEVELS as readonly string[]).includes(String(f.level))
+                ? (f.level as WatchdogFinding["level"])
+                : "warning",
+              message: str(f.message)!,
+            })),
+        }
+      : null,
+  };
+};
+
 export const normalizeSlotBoard = (raw: unknown): SlotBoard | null => {
   if (!isObject(raw) || !str(raw.date)) return null;
   const buffer = isObject(raw.buffer) ? raw.buffer : {};
   return {
     date: str(raw.date)!,
+    health: normalizeHealth(raw.health),
     timezone: str(raw.timezone) || "Asia/Kolkata",
     enabled: raw.enabled === true,
     slots: list(raw.slots)
