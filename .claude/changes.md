@@ -1,5 +1,19 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-05 — Content Automation: read-only Slot board
+
+- What: new first view "Slot board" under Content Automation (default view). Shows one day (date picker, default today) of blog slots from `GET /content-automation/jobs`: status badge, 6-step bar (Planned → Written → Image → Banner → Checked → Draft), what it is doing now (next start, retry N of 3 with time and reason, failure reason, spare post used), title/topic, word count, image provider, warnings, banner thumbnail (opens full size), Open draft (when the backend gives an admin URL) and a History toggle. Spare posts listed below with ready/target. Refreshes every 30 s while the page is visible; nothing on it changes a job. Warns when automation is off.
+- Files: src/components/tabs/ContentSlotBoard.tsx (new), src/utils/contentBoard.ts (new) + contentBoard.test.ts (new, 3), src/services/contentAutomationService.ts (`getBoard`) + test (+1), src/components/tabs/ContentAutomationTab.tsx (view id type), src/pages/Dashboard.tsx, docs.md
+- Why: user asked where to see automation progress in the CRM.
+- Watch: needs the backend branch (404 → "isn't available on the server yet"). Retry/skip actions and full job detail are Phase 6.
+
+### 2026-12-05 — Content Automation workspace: settings and provider keys (phase 1)
+
+- What: new "Content Automation" nav item (`content-automation`, gated by `settings.read`) with a Settings view: automation switch, slots (name, prepare-from, draft-by; 1–6), image mode + illustration provider order (tick + up/down), Cloudflare/Gemini model ids, logo URLs with previews on light and dark swatches, logo width/clear-space (brand rules), dedupe thresholds, buffer size, CRM draft link for alerts. Providers & keys: masked status (`••••last4`), write-only inputs (cleared after save), Remove, and Test per provider (Claude, Cloudflare, Gemini, Discord). Gemini uses the shared GEMINI_KEY (read-only here). Client checks mirror the backend and use its field paths; server `details` map to the same fields.
+- Files: src/components/tabs/ContentAutomationTab.tsx (new), src/services/contentAutomationService.ts (new) + test (5), src/utils/contentAutomation.ts (new) + test (7), src/pages/Dashboard.tsx, docs.md
+- Why: user wants an automated daily blog-draft pipeline configured from the CRM, with every key in the database. Backend AQUAKARTBACKEND feat/content-automation.
+- Watch: needs the backend branch deployed (404 → "isn't available on the server yet"). The automation switch does nothing until the backend scheduler phase. The Discord Test posts a real message. Provider tests can take up to ~90 s (Claude limit).
+
 ### 2026-12-02 — Easy invoice: type or search products on every item line
 
 - What: each item line on `/invoice/easy` has one product box you can type in (new `LiquidCombobox`). Typing filters the catalog word by word (any order/case; names starting with the text first, up to 60) with AI suggestions on top ("Suggested"), each with price and stock; Enter/click links the product (confidence "high"), and the typed text is replaced by the product name. Anything typed without picking stays as a custom item ("Use "…" as a custom item"). Typing into a linked line unlinks it. The price is never touched. The page loads `/all-stock` with the catalog so hand-picked products get the same stock checks; if stock fails, a note says so (those products then read "no stock record" and block, like the backend would).

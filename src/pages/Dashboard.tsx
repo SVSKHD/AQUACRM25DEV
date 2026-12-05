@@ -37,6 +37,9 @@ import {
   Wrench,
   Settings,
   KeyRound,
+  Newspaper,
+  SlidersHorizontal,
+  LayoutGrid,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import CrmShell from "../components/Layout/CrmShell";
@@ -73,6 +76,10 @@ import AIAssistantTab, {
 import JobsTab from "../components/tabs/JobsTab";
 import { useJobsAccess } from "../hooks/useJobsAccess";
 import SettingsTab, { type SettingsView } from "../components/tabs/SettingsTab";
+import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
+import ContentAutomationTab, {
+  type ContentAutomationViewId,
+} from "../components/tabs/ContentAutomationTab";
 import { useSettingsAccess } from "../hooks/useSettingsAccess";
 import PreInvoicesTab from "../components/tabs/PreInvoicesTab";
 import { usePreInvoiceAccess } from "../hooks/usePreInvoiceAccess";
@@ -98,6 +105,7 @@ type TabType =
   | "seo"
   | "ai"
   | "jobs"
+  | "content-automation"
   | "commerce-admin"
   | "settings";
 
@@ -123,6 +131,7 @@ const CRM_NAVIGATION_ITEMS: DashboardNavigationItem[] = [
   { id: "seo", label: "SEO", icon: SearchCheck },
   { id: "ai", label: "AI Assistant", icon: Sparkles },
   { id: "jobs", label: "Scheduled Jobs", icon: CalendarClock },
+  { id: "content-automation", label: "Content Automation", icon: Newspaper },
   { id: "commerce-admin", label: "Commerce Admin", icon: ShieldCheck },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -146,6 +155,11 @@ const COMMERCE_ADMIN_ITEMS: CrmNavigationItem[] = [
 
 const SETTINGS_ITEMS = [
   { id: "environment", label: "Environment", icon: KeyRound },
+];
+
+const CONTENT_AUTOMATION_ITEMS: CrmNavigationItem[] = [
+  { id: "slots", label: "Slot board", icon: LayoutGrid },
+  { id: "settings", label: "Settings", icon: SlidersHorizontal },
 ];
 
 const validTabs = CRM_NAVIGATION_ITEMS.map((item) => item.id);
@@ -209,11 +223,15 @@ export default function Dashboard() {
   const { canRead: canReadSettings } = useSettingsAccess();
   const { canRead: canReadPreInvoices } = usePreInvoiceAccess();
   const [settingsView, setSettingsView] = useState<SettingsView>("environment");
+  const [contentView, setContentView] =
+    useState<ContentAutomationViewId>("slots");
   const navigationItems = useMemo(
     () =>
       filterGatedItems(CRM_NAVIGATION_ITEMS, {
         jobs: canReadJobs,
         settings: canReadSettings,
+        // Same permission as Settings: it holds provider credentials.
+        "content-automation": canReadSettings,
         "pre-invoices": canReadPreInvoices,
       }),
     [canReadJobs, canReadSettings, canReadPreInvoices],
@@ -328,6 +346,16 @@ export default function Dashboard() {
       };
     }
 
+    if (activeTab === "content-automation") {
+      return {
+        label: "Content automation",
+        items: CONTENT_AUTOMATION_ITEMS,
+        activeItemId: contentView,
+        onItemSelect: (itemId) =>
+          setContentView(itemId as ContentAutomationViewId),
+      };
+    }
+
     if (activeTab === "ai") {
       return {
         label: "Assistant views",
@@ -342,6 +370,7 @@ export default function Dashboard() {
     activeTab,
     aiView,
     commerceAdminView,
+    contentView,
     customerSource,
     leadFilter,
     productView,
@@ -445,6 +474,12 @@ export default function Dashboard() {
       {activeTab === "seo" && <SeoTab />}
       {activeTab === "ai" && <AIAssistantTab view={aiView} />}
       {activeTab === "jobs" && <JobsTab />}
+      {activeTab === "content-automation" &&
+        (contentView === "slots" ? (
+          <ContentSlotBoard />
+        ) : (
+          <ContentAutomationTab view={contentView} />
+        ))}
       {activeTab === "commerce-admin" && (
         <CommerceAdminTab view={commerceAdminView} />
       )}
