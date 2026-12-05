@@ -7,6 +7,13 @@
 - Why: user asked for the watchdog; its findings need a place in the CRM.
 - Watch: older backends send no `health`; the panel then shows "not created yet" / "no check yet".
 
+### 2026-12-05 — Easy invoice: created/discarded drafts no longer come back
+
+- What: (1) After "Create & send", the draft is now always closed: the page waits for a save still in flight, then closes the draft even if this tab's lock lapsed (`closeDraftAfterInvoice`: LOCK_EXPIRED → claim → complete; DRAFT_CLOSED counts as closed); if it really stays open (someone else is editing) a notice says to discard it. (2) Discarding the draft that is open on the page (`discardCurrent`) now detaches it and clears the page and the device backup, so it isn't re-created or restored on reload. Root cause of both: `forget()` reset the "last saved" marker while the text was still on screen, so autosave created a NEW draft ~1.2 s later. `forget()` now marks the on-screen content as saved; a draft closed on another device (heartbeat/DRAFT_CLOSED) calls `onClosed` and the page clears itself. A backup pointing at a closed draft is cleared when it fails to open; `usePersistentFormDraft.clearDraft` waits for a save already writing.
+- Files: src/hooks/useSharedEasyDraft.ts, src/hooks/usePersistentFormDraft.ts, src/pages/EasyInvoicePage.tsx (`clearPage`), src/services/easyInvoiceDrafts.ts (`closeDraftAfterInvoice`) + test (+4)
+- Why: user reported that creating an invoice also left (or re-created) a draft, and that discarded drafts reloaded.
+- Watch: backend fix (AQUAKARTBACKEND fix/easy-draft-complete) lets complete work without a live lock; the CRM also handles older servers. Hook behaviour itself has no DOM tests.
+
 ### 2026-12-05 — Content Automation: read-only Slot board
 
 - What: new first view "Slot board" under Content Automation (default view). Shows one day (date picker, default today) of blog slots from `GET /content-automation/jobs`: status badge, 6-step bar (Planned → Written → Image → Banner → Checked → Draft), what it is doing now (next start, retry N of 3 with time and reason, failure reason, spare post used), title/topic, word count, image provider, warnings, banner thumbnail (opens full size), Open draft (when the backend gives an admin URL) and a History toggle. Spare posts listed below with ready/target. Refreshes every 30 s while the page is visible; nothing on it changes a job. Warns when automation is off.

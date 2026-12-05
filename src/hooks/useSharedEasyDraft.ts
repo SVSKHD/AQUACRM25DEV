@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  closeDraftAfterInvoice,
   easyDraftsService,
   type DraftEditor,
   type DraftEvent,
@@ -36,6 +37,7 @@ export function useSharedEasyDraft<C>({
   apply,
   notify,
   onDraftChange,
+  onClosed,
 }: {
   content: C;
   /** False for an empty page: nothing is created until there is something to keep. */
@@ -45,6 +47,11 @@ export function useSharedEasyDraft<C>({
   notify: Notify;
   /** The open draft id changed ("" = none), e.g. to update the URL. */
   onDraftChange?: (id: string) => void;
+  /**
+   * The open draft was closed by someone else (invoice created or discarded
+   * on another device). The page should clear itself and its device backup.
+   */
+  onClosed?: (reason: "done" | "discarded") => void;
 }) {
   const [draftId, setDraftIdState] = useState("");
   const [mode, setModeState] = useState<SharedDraftMode>("none");
@@ -66,8 +73,8 @@ export function useSharedEasyDraft<C>({
   const openedAtRef = useRef("");
   // While a draft opens, autosave must not create a second one.
   const openingRef = useRef(false);
-  const callbacks = useRef({ apply, notify, onDraftChange });
-  callbacks.current = { apply, notify, onDraftChange };
+  const callbacks = useRef({ apply, notify, onDraftChange, onClosed });
+  callbacks.current = { apply, notify, onDraftChange, onClosed };
   contentRef.current = content;
   const serialized = JSON.stringify(content);
 
@@ -104,7 +111,10 @@ export function useSharedEasyDraft<C>({
     setEditor(null);
     setTakenOver(null);
     setSaveState("idle");
-    lastSavedRef.current = "";
+    // What is on screen counts as saved, so autosave never re-creates a
+    // closed (finished/discarded) draft from the same content; only new
+    // typing starts a new draft.
+    lastSavedRef.current = JSON.stringify(contentRef.current);
     revRef.current = 0;
   }, []);
 
@@ -137,6 +147,7 @@ export function useSharedEasyDraft<C>({
           "error",
         );
         forget();
+        callbacks.current.onClosed?.("discarded");
         return false;
       }
       if (response.code && OFFLINE_CODES.includes(response.code)) {
@@ -218,6 +229,9 @@ export function useSharedEasyDraft<C>({
           "info",
         );
         forget();
+        callbacks.current.onClosed?.(
+          draft.status === "done" ? "done" : "discarded",
+        );
         return;
       }
       if (modeRef.current === "editing" && !draft.lock.mine) {
@@ -349,16 +363,37 @@ export function useSharedEasyDraft<C>({
     return true;
   }, [adopt]);
 
-  /** After the invoice is created: closes the draft for everyone. */
+  /**
+   * After the invoice is created: closes the draft for everyone. Waits for a
+   * save still in flight (it may be creating the draft), then closes it even
+   * if this tab's lock lapsed. Returns an error only if the draft is still
+   * open afterwards (e.g. someone else took it over).
+   */
   const complete = useCallback(
-    async (invoiceId: string) => {
+    async (invoiceId: string): Promise<{ error?: string }> => {
+      await queueRef.current;
       const id = idRef.current;
-      if (id && modeRef.current === "editing")
-        await easyDraftsService.complete(id, invoiceId);
+      const { error } = id
+        ? await closeDraftAfterInvoice(easyDraftsService, id, invoiceId)
+        : {};
       forget();
+      return { error };
     },
     [forget],
   );
+
+  /** Discards the open draft (for everyone) and detaches from it. */
+  const discardCurrent = useCallback(async (): Promise<{ error?: string }> => {
+    await queueRef.current;
+    const id = idRef.current;
+    if (id) {
+      const response = await easyDraftsService.discard(id);
+      if (response.error && response.code !== "DRAFT_CLOSED")
+        return { error: response.error };
+    }
+    forget();
+    return {};
+  }, [forget]);
 
   return {
     draftId,
@@ -372,6 +407,7 @@ export function useSharedEasyDraft<C>({
     takeOver,
     releaseCurrent,
     complete,
+    discardCurrent,
     flush,
     forget,
   };
