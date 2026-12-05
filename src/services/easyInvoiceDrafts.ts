@@ -193,3 +193,30 @@ export function createEasyDraftsService(
 }
 
 export const easyDraftsService = createEasyDraftsService();
+
+type DraftCloser = Pick<
+  ReturnType<typeof createEasyDraftsService>,
+  "complete" | "claim"
+>;
+
+/**
+ * Closes a draft after its invoice was created. Works even if this device's
+ * lock lapsed (older servers need the lock back first). An already closed
+ * draft counts as closed. Returns an error only when the draft stays open,
+ * e.g. someone else is editing it.
+ */
+export async function closeDraftAfterInvoice(
+  service: DraftCloser,
+  id: string,
+  invoiceId: string,
+): Promise<{ error?: string }> {
+  let response = await service.complete(id, invoiceId);
+  if (response.code === "LOCK_EXPIRED") {
+    const claimed = await service.claim(id);
+    if (claimed.data?.lock.mine)
+      response = await service.complete(id, invoiceId);
+  }
+  if (response.error && response.code !== "DRAFT_CLOSED")
+    return { error: response.error };
+  return {};
+}
