@@ -5,7 +5,8 @@
 export type BoardJob = {
   id: string;
   key: string;
-  kind: "slot" | "buffer";
+  /** banner: a Claude banner for an existing image-less draft. */
+  kind: "slot" | "buffer" | "banner";
   date: string | null;
   slot: string | null;
   status: string;
@@ -85,6 +86,8 @@ export type SlotBoard = {
   slots: { name: string; prepareAt: string; draftBy: string }[];
   jobs: BoardJob[];
   buffer: { target: number; ready: number; jobs: BoardJob[] };
+  /** Banner jobs for existing drafts (today's and any still running). */
+  banners: { jobs: BoardJob[] };
   generatedAt: string | null;
 };
 
@@ -104,7 +107,12 @@ export const normalizeBoardJob = (raw: unknown): BoardJob | null => {
   return {
     id: str(raw.id)!,
     key: str(raw.key)!,
-    kind: raw.kind === "buffer" ? "buffer" : "slot",
+    kind:
+      raw.kind === "buffer"
+        ? "buffer"
+        : raw.kind === "banner"
+          ? "banner"
+          : "slot",
     date: str(raw.date),
     slot: str(raw.slot),
     status: str(raw.status)!,
@@ -228,6 +236,9 @@ export const normalizeSlotBoard = (raw: unknown): SlotBoard | null => {
       ready: num(buffer.ready),
       jobs: jobs(buffer.jobs),
     },
+    banners: {
+      jobs: jobs(isObject(raw.banners) ? raw.banners.jobs : []),
+    },
     generatedAt: str(raw.generatedAt),
   };
 };
@@ -309,6 +320,10 @@ export const describeJob = (
   timeZone: string,
   now = Date.now(),
 ) => {
+  if (job.kind === "banner" && job.status === "drafted")
+    return "Banner added to the draft. Review it in Products → Blogs.";
+  if (job.kind === "banner" && job.status === "missed")
+    return "Ran out of time. Retry to try again.";
   if (job.status === "drafted")
     return job.fillsSlot
       ? `Draft saved (spare post for ${job.fillsSlot}). Review it in Products → Blogs.`
@@ -514,4 +529,79 @@ export const normalizeJobDetail = (raw: unknown): JobDetail | null => {
         }
       : null,
   };
+};
+
+// Banner card label: "Banner added" instead of "Draft ready".
+export const jobStatusLabel = (job: Pick<BoardJob, "kind" | "status">) =>
+  job.kind === "banner" && job.status === "drafted"
+    ? "Banner added"
+    : statusLabel(job.status);
+
+// GET /content-automation/banners/candidates
+export type BannerCandidate = {
+  blogId: string;
+  title: string;
+  slug: string | null;
+  createdAt: string | null;
+  bannerJob: { key: string; status: string } | null;
+};
+
+export type BannerCandidates = {
+  page: number;
+  limit: number;
+  total: number;
+  drafts: BannerCandidate[];
+};
+
+export const normalizeBannerCandidates = (raw: unknown): BannerCandidates => {
+  const value = isObject(raw) ? raw : {};
+  return {
+    page: num(value.page, 1),
+    limit: num(value.limit, 50),
+    total: num(value.total),
+    drafts: list(value.drafts)
+      .filter(isObject)
+      .filter((d) => str(d.blogId))
+      .map((d) => {
+        const job = isObject(d.bannerJob) ? d.bannerJob : null;
+        return {
+          blogId: str(d.blogId)!,
+          title: str(d.title) || "(untitled)",
+          slug: str(d.slug),
+          createdAt: str(d.createdAt),
+          bannerJob:
+            job && str(job.key)
+              ? { key: str(job.key)!, status: str(job.status) || "" }
+              : null,
+        };
+      }),
+  };
+};
+
+export type BannerRequestResult = {
+  queued: { blogId: string; key: string }[];
+  skipped: { blogId: string; reason: string }[];
+};
+
+export const normalizeBannerRequest = (raw: unknown): BannerRequestResult => {
+  const value = isObject(raw) ? raw : {};
+  return {
+    queued: list(value.queued)
+      .filter(isObject)
+      .map((q) => ({ blogId: str(q.blogId) || "", key: str(q.key) || "" })),
+    skipped: list(value.skipped)
+      .filter(isObject)
+      .map((q) => ({
+        blogId: str(q.blogId) || "",
+        reason: str(q.reason) || "",
+      })),
+  };
+};
+
+export const SKIP_REASONS: Record<string, string> = {
+  not_found: "no longer exists",
+  not_a_draft: "is live (only drafts get banners)",
+  has_image: "already has an image",
+  already_queued: "is already queued",
+  done_today: "already had a banner job today (retry it on the board)",
 };

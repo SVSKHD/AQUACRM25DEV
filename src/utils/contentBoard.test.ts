@@ -8,6 +8,9 @@ import {
   isDue,
   jobActions,
   normalizeJobDetail,
+  jobStatusLabel,
+  normalizeBannerCandidates,
+  normalizeBannerRequest,
 } from "./contentBoard";
 
 const JOB = {
@@ -201,5 +204,60 @@ describe("slot board helpers", () => {
     expect(detail?.checks?.checks).toHaveLength(1);
     expect(detail?.plan).toBeNull();
     expect(normalizeJobDetail({ id: "x" })).toBeNull();
+  });
+
+  it("handles banner jobs for existing drafts", () => {
+    const board = normalizeSlotBoard({
+      date: "2026-12-06",
+      jobs: [JOB],
+      banners: {
+        jobs: [
+          {
+            ...JOB,
+            id: "b1",
+            key: "2026-12-06:banner-x",
+            kind: "banner",
+            status: "drafted",
+          },
+        ],
+      },
+    });
+    const banner = board!.banners.jobs[0];
+    expect(banner.kind).toBe("banner");
+    expect(jobStatusLabel(banner)).toBe("Banner added");
+    expect(jobStatusLabel({ kind: "slot", status: "drafted" })).toBe(
+      "Draft ready",
+    );
+    expect(describeJob(banner, "Asia/Kolkata")).toMatch(/Banner added/);
+    expect(jobActions(banner).skip).toBe(false);
+    expect(normalizeSlotBoard({ date: "2026-12-06" })!.banners.jobs).toEqual(
+      [],
+    );
+  });
+
+  it("normalises banner candidates and request results", () => {
+    const list = normalizeBannerCandidates({
+      total: 2,
+      drafts: [
+        {
+          blogId: "a1",
+          title: "Hard water",
+          bannerJob: { key: "k", status: "planned" },
+        },
+        { title: "no id" },
+      ],
+    });
+    expect(list.total).toBe(2);
+    expect(list.drafts).toHaveLength(1);
+    expect(list.drafts[0].bannerJob).toEqual({ key: "k", status: "planned" });
+    expect(
+      normalizeBannerRequest({
+        queued: [{ blogId: "a1", key: "k" }],
+        skipped: [{ blogId: "b2", reason: "has_image" }],
+      }),
+    ).toEqual({
+      queued: [{ blogId: "a1", key: "k" }],
+      skipped: [{ blogId: "b2", reason: "has_image" }],
+    });
   });
 });

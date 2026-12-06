@@ -8,9 +8,13 @@ import {
   type ProviderTestResult,
 } from "../utils/contentAutomation";
 import {
+  normalizeBannerCandidates,
+  normalizeBannerRequest,
   normalizeBoardJob,
   normalizeJobDetail,
   normalizeSlotBoard,
+  type BannerCandidates,
+  type BannerRequestResult,
   type BoardJob,
   type JobDetail,
   type SlotBoard,
@@ -145,6 +149,27 @@ export const createContentAutomationService = (transport: Transport = api) => ({
     );
     if (response.error) return failure(response);
     return { data: actionResult(response.data?.data) };
+  },
+
+  // Drafts without a title image, newest first.
+  async getBannerCandidates(page = 1): Promise<Result<BannerCandidates>> {
+    const response = await transport.get<Envelope>(
+      `/content-automation/banners/candidates?page=${page}&limit=50`,
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeBannerCandidates(response.data?.data) };
+  },
+
+  // Queue a Claude banner for each chosen draft (at most 50).
+  async requestBanners(
+    blogIds: string[],
+  ): Promise<Result<BannerRequestResult>> {
+    const response = await transport.post<Envelope>(
+      "/content-automation/banners",
+      { blogIds },
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeBannerRequest(response.data?.data) };
   },
 
   // "Check now" (watchdog) or "Run blog job now" (dispatcher).

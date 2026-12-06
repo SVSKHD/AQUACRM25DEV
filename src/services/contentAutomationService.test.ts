@@ -189,4 +189,32 @@ describe("contentAutomationService", () => {
     expect(t.post).toHaveBeenCalledWith("/content-automation/run/watchdog");
     expect(run.data).toEqual({ started: true, reason: null });
   });
+
+  it("lists image-less drafts and queues banners", async () => {
+    const t1 = transport({
+      get: {
+        data: {
+          success: true,
+          data: { page: 2, limit: 50, total: 60, drafts: [] },
+        },
+      },
+      post: {
+        data: {
+          success: true,
+          data: { queued: [{ blogId: "a", key: "k" }], skipped: [] },
+        },
+      },
+    });
+    const service = createContentAutomationService(t1);
+    const list = await service.getBannerCandidates(2);
+    expect(t1.get).toHaveBeenCalledWith(
+      "/content-automation/banners/candidates?page=2&limit=50",
+    );
+    expect(list.data?.total).toBe(60);
+    const queued = await service.requestBanners(["a"]);
+    expect(t1.post).toHaveBeenCalledWith("/content-automation/banners", {
+      blogIds: ["a"],
+    });
+    expect(queued.data?.queued).toHaveLength(1);
+  });
 });

@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  ImagePlus,
   Loader2,
   Play,
   RefreshCw,
@@ -35,7 +36,7 @@ import {
   formatTime,
   isDue,
   jobActions,
-  statusLabel,
+  jobStatusLabel,
   statusTone,
   type BoardJob,
   type SlotBoard,
@@ -47,6 +48,7 @@ import ContentViewSwitch, {
   type ContentViewId,
 } from "../modular/content/ContentViewSwitch";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
+import BannerRequestDrawer from "../modular/content/BannerRequestDrawer";
 
 // Content Automation → Slot board: the blog pipeline for one day (default
 // today): each slot's step, retries, errors, banner and the draft once
@@ -135,7 +137,11 @@ function JobCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-base font-bold capitalize text-neutral-950 dark:text-white">
-            {job.kind === "buffer" ? `Spare post ${job.key}` : job.slot}
+            {job.kind === "buffer"
+              ? `Spare post ${job.key}`
+              : job.kind === "banner"
+                ? "Banner"
+                : job.slot}
           </h3>
           {job.kind === "slot" && (
             <p className="text-xs text-neutral-600 dark:text-white/60">
@@ -148,7 +154,7 @@ function JobCard({
           className={`inline-flex items-center gap-1 ${TONE_CLASSES[tone]}`}
         >
           <ToneIcon tone={tone} />
-          {job.running ? "Working…" : statusLabel(job.status)}
+          {job.running ? "Working…" : jobStatusLabel(job)}
         </LiquidBadge>
       </div>
 
@@ -290,7 +296,7 @@ function JobCard({
                 {formatDateTime(entry.at, timeZone)}
               </span>
               <span className="min-w-0 break-words text-neutral-800 dark:text-white/80">
-                {statusLabel(entry.status)}
+                {jobStatusLabel({ kind: job.kind, status: entry.status })}
                 {entry.note ? ` — ${entry.note}` : ""}
               </span>
             </li>
@@ -320,6 +326,7 @@ export default function ContentSlotBoard({
   const [state, setState] = useState<RequestState>("loading");
   const [error, setError] = useState<string | null>(null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [bannersOpen, setBannersOpen] = useState(false);
   const [confirm, setConfirm] = useState<PendingAction>(null);
   const [busy, setBusy] = useState<{
     key: string;
@@ -496,6 +503,36 @@ export default function ContentSlotBoard({
               ))}
             </div>
 
+            <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
+                Images for existing drafts
+              </h3>
+              {manage && (
+                <LiquidButton
+                  type="button"
+                  variant="primary"
+                  onClick={() => setBannersOpen(true)}
+                >
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  Add images to drafts
+                </LiquidButton>
+              )}
+            </div>
+            <p className="mb-3 text-sm text-neutral-600 dark:text-white/60">
+              Drafts saved without an image (for example by the older AI blog
+              drafts job) can get a Claude banner here. Only the image is added;
+              the article isn't changed.
+            </p>
+            {board.banners.jobs.length > 0 ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {board.banners.jobs.map(card)}
+              </div>
+            ) : (
+              <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
+                No banner jobs today.
+              </LiquidPanel>
+            )}
+
             <h3 className="mb-2 mt-8 text-lg font-bold text-neutral-950 dark:text-white">
               Spare posts
             </h3>
@@ -521,6 +558,14 @@ export default function ContentSlotBoard({
         jobKey={detailKey}
         timeZone={timeZone}
         onClose={() => setDetailKey(null)}
+      />
+      <BannerRequestDrawer
+        open={bannersOpen}
+        onClose={() => setBannersOpen(false)}
+        onQueued={() => {
+          void load(true);
+          window.setTimeout(() => void load(true), 5000);
+        }}
       />
       <JobConfirmDialog
         open={confirm !== null}
