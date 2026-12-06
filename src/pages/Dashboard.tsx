@@ -123,6 +123,7 @@ const CRM_NAVIGATION_ITEMS: DashboardNavigationItem[] = [
   { id: "pre-invoices", label: "Pre-invoices", icon: ClipboardList },
   { id: "stocks", label: "Stocks", icon: Package },
   { id: "products", label: "Products", icon: Package },
+  { id: "content-automation", label: "Blog Automation", icon: Newspaper },
   { id: "orders", label: "Orders", icon: ShoppingCart },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
@@ -131,7 +132,6 @@ const CRM_NAVIGATION_ITEMS: DashboardNavigationItem[] = [
   { id: "seo", label: "SEO", icon: SearchCheck },
   { id: "ai", label: "AI Assistant", icon: Sparkles },
   { id: "jobs", label: "Scheduled Jobs", icon: CalendarClock },
-  { id: "content-automation", label: "Content Automation", icon: Newspaper },
   { id: "commerce-admin", label: "Commerce Admin", icon: ShieldCheck },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -348,7 +348,7 @@ export default function Dashboard() {
 
     if (activeTab === "content-automation") {
       return {
-        label: "Content automation",
+        label: "Blog automation",
         items: CONTENT_AUTOMATION_ITEMS,
         activeItemId: contentView,
         onItemSelect: (itemId) =>
@@ -476,9 +476,12 @@ export default function Dashboard() {
       {activeTab === "jobs" && <JobsTab />}
       {activeTab === "content-automation" &&
         (contentView === "slots" ? (
-          <ContentSlotBoard />
+          <ContentSlotBoard onViewChange={setContentView} />
         ) : (
-          <ContentAutomationTab view={contentView} />
+          <ContentAutomationTab
+            view={contentView}
+            onViewChange={setContentView}
+          />
         ))}
       {activeTab === "commerce-admin" && (
         <CommerceAdminTab view={commerceAdminView} />

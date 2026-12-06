@@ -1,5 +1,6 @@
-// Content automation slot board (GET /v1/crm/content-automation/jobs):
-// types, a defensive response normaliser and display helpers. Read-only.
+// Content automation slot board (GET /v1/crm/content-automation/jobs) and
+// one job's detail (GET .../jobs/:key): types, defensive response
+// normalisers, display helpers, and which staff actions fit a job.
 
 export type BoardJob = {
   id: string;
@@ -52,15 +53,28 @@ export type WatchdogFinding = {
   message: string;
 };
 
+export type ScheduledJobHealth = {
+  enabled: boolean;
+  lastRunAt: string | null;
+  lastStatus: string | null;
+  lastError: string | null;
+  nextRunAt: string | null;
+};
+
 export type BoardHealth = {
-  dispatcher: {
-    enabled: boolean;
-    lastRunAt: string | null;
-    lastStatus: string | null;
-    lastError: string | null;
-    nextRunAt: string | null;
+  /** The blog job (dispatcher), every 5 minutes. */
+  dispatcher: ScheduledJobHealth | null;
+  /** The watchdog's own scheduled job, every 10 minutes. */
+  watchdogJob: ScheduledJobHealth | null;
+  watchdog: {
+    checkedAt: string | null;
+    findings: WatchdogFinding[];
+    storage: {
+      checkedAt: string | null;
+      cloudinaryPercent: number | null;
+      diskFreeBytes: number | null;
+    } | null;
   } | null;
-  watchdog: { checkedAt: string | null; findings: WatchdogFinding[] } | null;
 };
 
 export type SlotBoard = {
@@ -146,23 +160,38 @@ const jobs = (value: unknown) =>
 
 const LEVELS = ["critical", "warning", "info"] as const;
 
+const scheduledHealth = (raw: unknown): ScheduledJobHealth | null =>
+  isObject(raw)
+    ? {
+        enabled: raw.enabled === true,
+        lastRunAt: str(raw.lastRunAt),
+        lastStatus: str(raw.lastStatus),
+        lastError: str(raw.lastError),
+        nextRunAt: str(raw.nextRunAt),
+      }
+    : null;
+
+const optionalNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
 export const normalizeHealth = (raw: unknown): BoardHealth => {
   const health = isObject(raw) ? raw : {};
-  const dispatcher = isObject(health.dispatcher) ? health.dispatcher : null;
   const watchdog = isObject(health.watchdog) ? health.watchdog : null;
+  const storage =
+    watchdog && isObject(watchdog.storage) ? watchdog.storage : null;
   return {
-    dispatcher: dispatcher
-      ? {
-          enabled: dispatcher.enabled === true,
-          lastRunAt: str(dispatcher.lastRunAt),
-          lastStatus: str(dispatcher.lastStatus),
-          lastError: str(dispatcher.lastError),
-          nextRunAt: str(dispatcher.nextRunAt),
-        }
-      : null,
+    dispatcher: scheduledHealth(health.dispatcher),
+    watchdogJob: scheduledHealth(health.watchdogJob),
     watchdog: watchdog
       ? {
           checkedAt: str(watchdog.checkedAt),
+          storage: storage
+            ? {
+                checkedAt: str(storage.checkedAt),
+                cloudinaryPercent: optionalNumber(storage.cloudinaryPercent),
+                diskFreeBytes: optionalNumber(storage.diskFreeBytes),
+              }
+            : null,
           findings: list(watchdog.findings)
             .filter(isObject)
             .filter((f) => str(f.key) && str(f.message))
@@ -222,6 +251,7 @@ const STATUS_LABELS: Record<string, string> = {
   drafted: "Draft ready",
   buffer: "Spare post",
   missed: "Missed deadline",
+  skipped: "Skipped",
 };
 
 const STAGE_LABELS: Record<string, string> = {
@@ -247,6 +277,7 @@ export const statusTone = (
   if (job.status === "drafted") return "done";
   if (job.status.startsWith("failed:")) return "error";
   if (job.status === "missed") return "warning";
+  if (job.status === "skipped") return "neutral";
   if (job.running) return "working";
   if (job.attempts > 0) return "warning";
   return "neutral";
@@ -288,6 +319,8 @@ export const describeJob = (
       : "Missed its deadline; no spare post was available.";
   if (job.status.startsWith("failed:"))
     return `${job.lastError?.message || "Failed."}${job.filledBy ? ` Spare post ${job.filledBy} was used instead.` : ""}`;
+  if (job.status === "skipped")
+    return "Skipped: no draft and no spare post for this slot. Resume brings it back.";
   if (job.status === "buffer") return "Finished and waiting to fill a slot.";
   if (job.running) return "Working on it now…";
   if (job.nextAttemptAt && new Date(job.nextAttemptAt).getTime() > now)
@@ -295,4 +328,190 @@ export const describeJob = (
   if (job.prepareAt && new Date(job.prepareAt).getTime() > now)
     return `Starts at ${formatTime(job.prepareAt, timeZone)}.`;
   return "Waiting for the next run (every 5 minutes).";
+};
+
+// True once the job may be worked on (its prepare time has come).
+export const isDue = (job: Pick<BoardJob, "prepareAt">, now = Date.now()) =>
+  !job.prepareAt || new Date(job.prepareAt).getTime() <= now;
+
+// Staff actions that fit a job; the server checks the same rules again.
+export type JobActions = { retry: boolean; skip: boolean; runNow: boolean };
+
+// Run now fits any unfinished job that isn't being worked on: one waiting
+// for its prepare time, for a retry, or just for the next 5-minute run.
+export const jobActions = (job: BoardJob): JobActions => {
+  const failedOrStopped =
+    job.status.startsWith("failed:") ||
+    job.status === "missed" ||
+    job.status === "skipped";
+  return {
+    retry: failedOrStopped && !job.filledBy,
+    skip: job.kind === "slot" && job.active && !job.running,
+    runNow: job.active && !job.running,
+  };
+};
+
+export const ACTION_ERRORS: Record<string, string> = {
+  JOB_CHANGED:
+    "The job moved on since the board loaded. It has been refreshed.",
+  ALREADY_FILLED: "A spare post already took this slot's place.",
+  NOT_RETRYABLE: "This job can't be retried.",
+  NOT_SKIPPABLE: "This job can't be skipped.",
+  NOT_RUNNABLE: "This job has nothing left to run.",
+  JOB_RUNNING: "The job is running right now. Try again in a few minutes.",
+  AUTOMATION_OFF:
+    "Automation is off. Turn it on in Blog Automation → Settings first.",
+  JOB_NOT_FOUND: "This job no longer exists.",
+};
+
+export type JobDetail = BoardJob & {
+  actions: JobActions;
+  plan: {
+    title: string | null;
+    keyword: string | null;
+    cluster: string | null;
+    avoidTitles: string[];
+    notes: string[];
+  } | null;
+  article: {
+    title: string | null;
+    slug: string | null;
+    shortDescription: string | null;
+    summary: string | null;
+    html: string;
+    keywords: string[];
+    keyphrases: string[];
+    tags: string[];
+    keyHighlights: string[];
+    imageAlt: string | null;
+    primaryKeyword: string | null;
+    model: string | null;
+    wordCount: number | null;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    notes: string[];
+  } | null;
+  image: {
+    provider: string | null;
+    model: string | null;
+    tried: string[];
+    url: string | null;
+  } | null;
+  banner: {
+    url: string | null;
+    width: number | null;
+    height: number | null;
+    bytes: number | null;
+  } | null;
+  checks: {
+    checks: { id: string; ok: boolean; detail: string }[];
+    warnings: string[];
+  } | null;
+  draft: {
+    blogId: string | null;
+    slug: string | null;
+    status: string | null;
+    adminUrl: string | null;
+  } | null;
+};
+
+const strings = (value: unknown) =>
+  list(value).filter((v): v is string => typeof v === "string" && v !== "");
+
+// tried holds strings or { provider, ... } objects depending on the stage.
+const triedNames = (value: unknown) =>
+  list(value)
+    .map((v) =>
+      typeof v === "string"
+        ? v
+        : isObject(v)
+          ? str(v.provider) || str(v.name)
+          : null,
+    )
+    .filter((v): v is string => Boolean(v));
+
+export const normalizeJobDetail = (raw: unknown): JobDetail | null => {
+  const base = normalizeBoardJob(raw);
+  if (!base || !isObject(raw)) return null;
+  const actions = isObject(raw.actions) ? raw.actions : {};
+  const plan = isObject(raw.plan) ? raw.plan : null;
+  const article = isObject(raw.article) ? raw.article : null;
+  const usage = article && isObject(article.usage) ? article.usage : {};
+  const image = isObject(raw.image) ? raw.image : null;
+  const banner = isObject(raw.banner) ? raw.banner : null;
+  const checks = isObject(raw.checks) ? raw.checks : null;
+  const draft = isObject(raw.draft) ? raw.draft : null;
+  return {
+    ...base,
+    actions: {
+      retry: actions.retry === true,
+      skip: actions.skip === true,
+      runNow: actions.runNow === true,
+    },
+    plan: plan
+      ? {
+          title: str(plan.title),
+          keyword: str(plan.keyword),
+          cluster: str(plan.cluster),
+          avoidTitles: strings(plan.avoidTitles),
+          notes: strings(plan.notes),
+        }
+      : null,
+    article: article
+      ? {
+          title: str(article.title),
+          slug: str(article.slug),
+          shortDescription: str(article.shortDescription),
+          summary: str(article.summary),
+          html: typeof article.html === "string" ? article.html : "",
+          keywords: strings(article.keywords),
+          keyphrases: strings(article.keyphrases),
+          tags: strings(article.tags),
+          keyHighlights: strings(article.keyHighlights),
+          imageAlt: str(article.imageAlt),
+          primaryKeyword: str(article.primaryKeyword),
+          model: str(article.model),
+          wordCount: optionalNumber(article.wordCount),
+          inputTokens: optionalNumber(usage.inputTokens),
+          outputTokens: optionalNumber(usage.outputTokens),
+          notes: strings(article.notes),
+        }
+      : null,
+    image: image
+      ? {
+          provider: str(image.provider),
+          model: str(image.model),
+          tried: triedNames(image.tried),
+          url: str(image.url),
+        }
+      : null,
+    banner: banner
+      ? {
+          url: str(banner.url),
+          width: optionalNumber(banner.width),
+          height: optionalNumber(banner.height),
+          bytes: optionalNumber(banner.bytes),
+        }
+      : null,
+    checks: checks
+      ? {
+          checks: list(checks.checks)
+            .filter(isObject)
+            .map((c) => ({
+              id: str(c.id) || "",
+              ok: c.ok === true,
+              detail: str(c.detail) || str(c.id) || "",
+            })),
+          warnings: strings(checks.warnings),
+        }
+      : null,
+    draft: draft
+      ? {
+          blogId: str(draft.blogId),
+          slug: str(draft.slug),
+          status: str(draft.status),
+          adminUrl: str(draft.adminUrl),
+        }
+      : null,
+  };
 };

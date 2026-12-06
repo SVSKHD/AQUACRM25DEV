@@ -1,4 +1,4 @@
-import { Zap, type LucideIcon } from "lucide-react";
+import { Newspaper, Zap, type LucideIcon } from "lucide-react";
 
 /** One shortcut in the quick navigation (components/QuickNav.tsx). */
 export interface QuickAction {
@@ -21,5 +21,13 @@ export const QUICK_ACTIONS: QuickAction[] = [
     to: "/invoice/easy",
     icon: Zap,
     key: "q",
+  },
+  {
+    id: "blog-automation",
+    label: "Blog automation",
+    hint: "Today's automated blog drafts, retries and the watchdog",
+    to: "/dashboard?tab=content-automation",
+    icon: Newspaper,
+    key: "b",
   },
 ];

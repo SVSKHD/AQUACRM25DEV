@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-06 — Blog Automation: phase 6 actions, watchdog panel, easier to reach
+
+- What: (1) Access: the menu item is now "Blog Automation", right after Products; a "Blog automation" button in Products → Blogs and a Quick nav action (Alt+B) open it; a Slot board | Settings switch sits at the top of both views (the sidebar sub-items were easy to miss); the "Automation is off" notice has an Open Settings button. (2) Health and watchdog panel replaces the one-line strip: blog job and watchdog each with last/next run, the findings, Cloudinary/disk reading, and Check now / Run blog job now (settings.manage). (3) Each card: Details drawer (topic, article preview through sanitizeHtml, illustration + banner, checks, draft, full history), and with settings.manage Retry (Resume for skipped), Run now (any unfinished job not being worked on) and Skip (confirm dialog). Actions send the status the card showed; a 409 JOB_CHANGED and other refusals show a toast and refresh. (4) Step bar: the blue "in progress" segment shows only once the slot's prepare time has come (not-started slots looked half done). New status "Skipped".
+- Files: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/{ContentHealthPanel,ContentJobDrawer,ContentViewSwitch}.tsx (new), src/components/tabs/ContentAutomationTab.tsx (onViewChange, titles), src/utils/contentBoard.ts (isDue, jobActions, ACTION_ERRORS, JobDetail, normalizeJobDetail, watchdogJob/storage) + test (+2), src/services/contentAutomationService.ts (getJob, jobAction, runNow) + test (+2), src/pages/Dashboard.tsx, src/config/quickActions.ts, src/components/modular/products/tabInnerContent/ProductInnerBlog.tsx, docs.md
+- Why: user found the tab hard to reach, asked for phase 6 and couldn't see the watchdog.
+- Watch: needs backend AQUAKARTBACKEND feat/content-phase6 (until then Details says it isn't available and actions fail with 404). The Quick nav action shows for all staff; without settings.read the board shows a permission error.
+
 ### 2026-12-06 — Content Automation: "Automation on" note no longer says the scheduler is coming
 
 - What: the note under the switch said the scheduler was "added in the next phase" and the switch "only stores your choice". The backend scheduler is live (AQUAKARTBACKEND #83/#85), so it now says the slots run on the server, end as unpublished drafts in Products → Blogs, and progress is on the Slot board.
