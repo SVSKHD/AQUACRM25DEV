@@ -1,5 +1,11 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-06 — Content Automation: "Automation on" note no longer says the scheduler is coming
+
+- What: the note under the switch said the scheduler was "added in the next phase" and the switch "only stores your choice". The backend scheduler is live (AQUAKARTBACKEND #83/#85), so it now says the slots run on the server, end as unpublished drafts in Products → Blogs, and progress is on the Slot board.
+- Files: src/components/tabs/ContentAutomationTab.tsx
+- Why: user saw the outdated text after the backend deploy.
+
 ### 2026-12-05 — Slot board: health strip (blog job status + watchdog findings)
 
 - What: when automation is on, the Slot board shows a Health panel above the cards: the blog job's last run/status and next run, when the watchdog last checked, and its findings (critical red, warning amber, info grey) or "No problems found". Data from `health` in `GET /content-automation/jobs` (backend phase 5, AQUAKARTBACKEND feat/content-watchdog).

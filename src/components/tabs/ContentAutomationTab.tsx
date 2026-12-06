@@ -307,8 +307,9 @@ export default function ContentAutomationTab({
               <span>
                 <strong>Automation on</strong>
                 <span className="block text-xs text-neutral-600 dark:text-white/60">
-                  The scheduler that runs these slots is added in the next
-                  phase; until then this switch only stores your choice.
+                  Runs on the server: each slot is written, illustrated and
+                  saved as an unpublished draft in Products → Blogs. Nothing is
+                  ever published automatically. Progress is on the Slot board.
                 </span>
               </span>
             }
