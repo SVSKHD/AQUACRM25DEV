@@ -11,6 +11,7 @@ import { contentAutomationService } from "../../../services/contentAutomationSer
 import { sanitizeHtml } from "../../../utils/sanitizeHtml";
 import {
   formatDateTime,
+  jobStatusLabel,
   statusLabel,
   type JobDetail,
 } from "../../../utils/contentBoard";
@@ -103,7 +104,7 @@ export default function ContentJobDrawer({
       title={detail?.title || detail?.topic || jobKey || "Job"}
       description={
         detail
-          ? `${detail.kind === "buffer" ? "Spare post" : `Slot ${detail.slot}`} · ${statusLabel(detail.status)}`
+          ? `${detail.kind === "buffer" ? "Spare post" : detail.kind === "banner" ? "Banner for an existing draft" : `Slot ${detail.slot}`} · ${jobStatusLabel(detail)}`
           : undefined
       }
       size="lg"
