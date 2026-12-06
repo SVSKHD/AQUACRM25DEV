@@ -476,7 +476,7 @@ export default function Dashboard() {
       {activeTab === "jobs" && <JobsTab />}
       {activeTab === "content-automation" &&
         (contentView === "slots" ? (
-          <ContentSlotBoard />
+          <ContentSlotBoard onOpenSettings={() => setContentView("settings")} />
         ) : (
           <ContentAutomationTab view={contentView} />
         ))}

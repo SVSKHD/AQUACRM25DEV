@@ -285,7 +285,12 @@ function JobCard({ job, timeZone }: { job: BoardJob; timeZone: string }) {
   );
 }
 
-export default function ContentSlotBoard() {
+export default function ContentSlotBoard({
+  onOpenSettings,
+}: {
+  /** Opens Content Automation → Settings (where the switch is). */
+  onOpenSettings?: () => void;
+} = {}) {
   const [date, setDate] = useState("");
   const [board, setBoard] = useState<SlotBoard | null>(null);
   const [state, setState] = useState<RequestState>("loading");
@@ -371,8 +376,17 @@ export default function ContentSlotBoard() {
               className="mt-0.5 h-4 w-4 shrink-0"
               aria-hidden="true"
             />
-            Automation is off. Turn it on in Content Automation → Settings to
-            start making drafts.
+            <div className="min-w-0 flex-1">
+              Automation is off. Turn it on in Content Automation → Settings
+              (tick “Automation on”, then Save settings) to start making drafts.
+              {onOpenSettings && (
+                <div className="mt-2">
+                  <LiquidButton type="button" onClick={onOpenSettings}>
+                    Open Settings
+                  </LiquidButton>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
