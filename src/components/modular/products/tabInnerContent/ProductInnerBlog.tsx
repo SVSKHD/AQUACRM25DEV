@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BookOpen,
   FilterX,
   LayoutGrid,
   List,
+  Newspaper,
   Plus,
   RefreshCw,
   CheckCheck,
@@ -92,6 +93,7 @@ const toUpdatePayload = (blog: CrmBlog, overrides: Partial<CrmBlog>) => ({
 const AquaInnerProductBlog = () => {
   const { showToast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const [blogs, setBlogs] = useState<CrmBlog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -413,6 +415,14 @@ const AquaInnerProductBlog = () => {
               aria-hidden="true"
             />
           </LiquidIconButton>
+          <LiquidButton
+            type="button"
+            onClick={() => navigate("/dashboard?tab=content-automation")}
+            title="Automated daily drafts: progress, retries and settings"
+          >
+            <Newspaper className="h-4 w-4" aria-hidden="true" />
+            Blog automation
+          </LiquidButton>
           <LiquidButton
             type="button"
             variant="primary"

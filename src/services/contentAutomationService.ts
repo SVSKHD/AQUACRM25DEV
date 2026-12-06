@@ -7,7 +7,41 @@ import {
   type ProviderName,
   type ProviderTestResult,
 } from "../utils/contentAutomation";
-import { normalizeSlotBoard, type SlotBoard } from "../utils/contentBoard";
+import {
+  normalizeBoardJob,
+  normalizeJobDetail,
+  normalizeSlotBoard,
+  type BoardJob,
+  type JobDetail,
+  type SlotBoard,
+} from "../utils/contentBoard";
+
+export type JobActionName = "retry" | "skip" | "run-now";
+export type RunResult = { started: boolean; reason: string | null };
+export type JobActionResult = {
+  job: BoardJob | null;
+  run: RunResult | null;
+  deadlineMoved: boolean;
+};
+
+const runResult = (raw: unknown): RunResult => {
+  const value =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    started: value.started === true,
+    reason: typeof value.reason === "string" ? value.reason : null,
+  };
+};
+
+const actionResult = (raw: unknown): JobActionResult => {
+  const value =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    job: normalizeBoardJob(value.job),
+    run: value.run ? runResult(value.run) : null,
+    deadlineMoved: value.deadlineMoved === true,
+  };
+};
 
 // /v1/crm/content-automation — settings and provider credentials for the
 // automated blog-draft pipeline. settings.read: get; settings.manage: the
@@ -84,6 +118,42 @@ export const createContentAutomationService = (transport: Transport = api) => ({
     return board
       ? { data: board }
       : { error: "The server sent an unexpected response." };
+  },
+
+  // One job in full (plan, article, image, banner, checks, draft, history).
+  async getJob(key: string): Promise<Result<JobDetail>> {
+    const response = await transport.get<Envelope>(
+      `/content-automation/jobs/${encodeURIComponent(key)}`,
+    );
+    if (response.error) return failure(response);
+    const detail = normalizeJobDetail(response.data?.data);
+    return detail
+      ? { data: detail }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  // Retry / skip / run now. `status` is what the board showed; the server
+  // refuses with JOB_CHANGED if the job has moved on since.
+  async jobAction(
+    key: string,
+    action: JobActionName,
+    status: string,
+  ): Promise<Result<JobActionResult>> {
+    const response = await transport.post<Envelope>(
+      `/content-automation/jobs/${encodeURIComponent(key)}/${action}`,
+      { status },
+    );
+    if (response.error) return failure(response);
+    return { data: actionResult(response.data?.data) };
+  },
+
+  // "Check now" (watchdog) or "Run blog job now" (dispatcher).
+  async runNow(name: "watchdog" | "dispatcher"): Promise<Result<RunResult>> {
+    const response = await transport.post<Envelope>(
+      `/content-automation/run/${name}`,
+    );
+    if (response.error) return failure(response);
+    return { data: runResult(response.data?.data) };
   },
 
   async testProvider(

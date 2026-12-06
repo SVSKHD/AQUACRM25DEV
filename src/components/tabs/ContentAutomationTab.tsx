@@ -22,6 +22,7 @@ import {
   type RequestState,
 } from "../ui/liquid";
 import { useSettingsAccess } from "../../hooks/useSettingsAccess";
+import ContentViewSwitch from "../modular/content/ContentViewSwitch";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
   MAX_SLOTS,
@@ -115,8 +116,11 @@ function LogoSwatch({ url, dark }: { url: string; dark: boolean }) {
 
 export default function ContentAutomationTab({
   view = "settings",
+  onViewChange,
 }: {
   view?: ContentAutomationViewId;
+  /** Shows the Slot board | Settings switch at the top. */
+  onViewChange?: (view: ContentAutomationViewId) => void;
 }) {
   const { showToast } = useToast();
   const { canManage } = useSettingsAccess();
@@ -148,7 +152,7 @@ export default function ContentAutomationTab({
       setLoadState("error");
       setLoadError(
         result.status === 404
-          ? "Content automation isn't available on the server yet."
+          ? "Blog automation isn't available on the server yet."
           : result.error || "Could not load the settings.",
       );
       return;
@@ -198,7 +202,7 @@ export default function ContentAutomationTab({
     applyView(result.data);
     setSaveState("success");
     setSaveMessage("Settings saved.");
-    showToast("Content automation settings saved", "success");
+    showToast("Blog automation settings saved", "success");
   };
 
   const saveSecret = async (secret: SecretStatus) => {
@@ -249,13 +253,16 @@ export default function ContentAutomationTab({
 
   if (loadState === "loading" && !form) {
     return (
-      <TabInnerContent title="Content Automation" description="Loading…" />
+      <TabInnerContent
+        title="Blog Automation settings"
+        description="Loading…"
+      />
     );
   }
 
   if (!form || !server) {
     return (
-      <TabInnerContent title="Content Automation">
+      <TabInnerContent title="Blog Automation settings">
         <SidebarRequestBanner
           state="error"
           title="Could not load"
@@ -274,10 +281,13 @@ export default function ContentAutomationTab({
 
   return (
     <TabInnerContent
-      title="Content Automation"
+      title="Blog Automation settings"
       description="Daily blog drafts with branded banners. Drafts wait in Products → Blogs for you to review and publish; nothing is published automatically."
     >
       <div className="mx-auto max-w-5xl min-w-0">
+        {onViewChange && (
+          <ContentViewSwitch view={view} onChange={onViewChange} />
+        )}
         {readOnly && (
           <div className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-100">
             <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

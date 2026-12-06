@@ -5,6 +5,9 @@ import {
   normalizeSlotBoard,
   statusLabel,
   statusTone,
+  isDue,
+  jobActions,
+  normalizeJobDetail,
 } from "./contentBoard";
 
 const JOB = {
@@ -127,7 +130,76 @@ describe("slot board helpers", () => {
     ]);
     expect(normalizeSlotBoard({ date: "2026-12-05" })?.health).toEqual({
       dispatcher: null,
+      watchdogJob: null,
       watchdog: null,
     });
+  });
+
+  it("offers only the actions that fit the job", () => {
+    const now = Date.parse("2026-12-05T04:00:00.000Z");
+    const base = normalizeBoardJob(JOB)!;
+    expect(jobActions(base)).toEqual({
+      retry: false,
+      skip: true,
+      runNow: true,
+    });
+    const later = {
+      ...base,
+      status: "planned",
+      progress: 0,
+      prepareAt: "2026-12-05T05:00:00.000Z",
+    };
+    expect(isDue(later, now)).toBe(false);
+    expect(jobActions(later).runNow).toBe(true);
+    const failed = { ...base, status: "failed:image", active: false };
+    expect(jobActions(failed)).toEqual({
+      retry: true,
+      skip: false,
+      runNow: false,
+    });
+    expect(
+      jobActions({ ...failed, filledBy: "2026-12-05:buffer-1" }).retry,
+    ).toBe(false);
+    expect(jobActions({ ...base, running: true })).toEqual({
+      retry: false,
+      skip: false,
+      runNow: false,
+    });
+    expect(jobActions({ ...base, kind: "buffer" }).skip).toBe(false);
+    expect(statusLabel("skipped")).toBe("Skipped");
+    expect(
+      describeJob(
+        { ...base, status: "skipped", active: false },
+        "Asia/Kolkata",
+      ),
+    ).toMatch(/Resume/);
+  });
+
+  it("normalises a job detail and keeps only usable parts", () => {
+    const detail = normalizeJobDetail({
+      ...JOB,
+      actions: { retry: true, skip: "yes" },
+      article: {
+        title: "Hard water",
+        html: "<p>Hi</p>",
+        keywords: ["hard water", 3],
+        usage: { inputTokens: 1200, outputTokens: 3400 },
+      },
+      image: { provider: "svg", tried: [{ provider: "cloudflare" }, "svg"] },
+      checks: {
+        checks: [{ id: "words", ok: true, detail: "1,200 words" }, "x"],
+      },
+    });
+    expect(detail?.actions).toEqual({
+      retry: true,
+      skip: false,
+      runNow: false,
+    });
+    expect(detail?.article?.keywords).toEqual(["hard water"]);
+    expect(detail?.article?.outputTokens).toBe(3400);
+    expect(detail?.image?.tried).toEqual(["cloudflare", "svg"]);
+    expect(detail?.checks?.checks).toHaveLength(1);
+    expect(detail?.plan).toBeNull();
+    expect(normalizeJobDetail({ id: "x" })).toBeNull();
   });
 });

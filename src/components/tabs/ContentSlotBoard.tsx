@@ -4,8 +4,12 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  FileText,
   Loader2,
+  Play,
   RefreshCw,
+  RotateCcw,
+  SkipForward,
   XCircle,
 } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
@@ -17,23 +21,39 @@ import {
   SidebarRequestBanner,
   type RequestState,
 } from "../ui/liquid";
-import { contentAutomationService } from "../../services/contentAutomationService";
+import { useToast } from "../Toast";
+import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import {
+  contentAutomationService,
+  type JobActionName,
+} from "../../services/contentAutomationService";
+import {
+  ACTION_ERRORS,
   STEP_LABELS,
   describeJob,
   formatDateTime,
   formatTime,
+  isDue,
+  jobActions,
   statusLabel,
   statusTone,
   type BoardJob,
   type SlotBoard,
   type StatusTone,
 } from "../../utils/contentBoard";
+import ContentHealthPanel from "../modular/content/ContentHealthPanel";
+import ContentJobDrawer from "../modular/content/ContentJobDrawer";
+import ContentViewSwitch, {
+  type ContentViewId,
+} from "../modular/content/ContentViewSwitch";
+import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 
-// Content Automation → Slot board: read-only view of the blog pipeline for
-// one day (default today): each slot's step, retries, errors, banner and the
-// draft once saved, plus the spare (buffer) posts. Refreshes every 30 s
-// while the page is visible. Nothing here changes a job.
+// Content Automation → Slot board: the blog pipeline for one day (default
+// today): each slot's step, retries, errors, banner and the draft once
+// saved, plus the spare (buffer) posts and the health/watchdog panel.
+// Refreshes every 30 s while the page is visible. With settings.manage,
+// staff can retry, skip or start a job now and open its full detail; no
+// action ever publishes a blog.
 
 const REFRESH_MS = 30 * 1000;
 
@@ -58,11 +78,13 @@ function ToneIcon({ tone }: { tone: StatusTone }) {
 
 function StepBar({ job }: { job: BoardJob }) {
   const failed = job.status.startsWith("failed:") || job.status === "missed";
+  // Blue "in progress" only once the job's prepare time has come.
+  const working = job.active && isDue(job);
   return (
     <ol className="mt-3 grid grid-cols-6 gap-1" aria-label="Pipeline steps">
       {STEP_LABELS.map((label, index) => {
         const done = index <= job.progress;
-        const current = index === job.progress + 1 && job.active;
+        const current = index === job.progress + 1 && working;
         const broken = failed && index === job.progress + 1;
         return (
           <li key={label} className="min-w-0">
@@ -87,75 +109,27 @@ function StepBar({ job }: { job: BoardJob }) {
   );
 }
 
-const LEVEL_CLASSES = {
-  critical:
-    "border-rose-400/40 bg-rose-500/10 text-rose-800 dark:text-rose-100",
-  warning:
-    "border-amber-400/40 bg-amber-500/10 text-amber-800 dark:text-amber-100",
-  info: "border-slate-300 bg-slate-500/5 text-slate-700 dark:border-white/10 dark:text-white/70",
-} as const;
+type PendingAction = { job: BoardJob; action: JobActionName } | null;
 
-// Blog job status and the watchdog's latest findings.
-function HealthStrip({ board }: { board: SlotBoard }) {
-  const { dispatcher, watchdog } = board.health;
-  const timeZone = board.timezone;
-  if (!board.enabled) return null;
-  const findings = watchdog?.findings || [];
-  return (
-    <LiquidPanel className="mb-4 p-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-700 dark:text-white/75">
-        <span className="font-semibold text-neutral-950 dark:text-white">
-          Health
-        </span>
-        <span>
-          Blog job:{" "}
-          {dispatcher
-            ? dispatcher.enabled
-              ? `last run ${formatDateTime(dispatcher.lastRunAt, timeZone)} (${dispatcher.lastStatus || "not yet"}), next ${formatTime(dispatcher.nextRunAt, timeZone)}`
-              : "switched off in Jobs"
-            : "not created yet"}
-        </span>
-        <span>
-          Watchdog:{" "}
-          {watchdog?.checkedAt
-            ? `checked ${formatTime(watchdog.checkedAt, timeZone)}`
-            : "no check yet"}
-        </span>
-      </div>
-      {findings.length > 0 ? (
-        <ul className="mt-3 space-y-2">
-          {findings.map((finding) => (
-            <li
-              key={finding.key}
-              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm ${LEVEL_CLASSES[finding.level]}`}
-            >
-              {finding.level === "info" ? (
-                <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <AlertTriangle
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="min-w-0 break-words">{finding.message}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        watchdog?.checkedAt && (
-          <p className="mt-2 inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-200">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            No problems found.
-          </p>
-        )
-      )}
-    </LiquidPanel>
-  );
-}
-
-function JobCard({ job, timeZone }: { job: BoardJob; timeZone: string }) {
+function JobCard({
+  job,
+  timeZone,
+  canManage,
+  busy,
+  onAction,
+  onDetails,
+}: {
+  job: BoardJob;
+  timeZone: string;
+  canManage: boolean;
+  /** The action running on this job, if any. */
+  busy: JobActionName | null;
+  onAction: (job: BoardJob, action: JobActionName) => void;
+  onDetails: (job: BoardJob) => void;
+}) {
   const tone = statusTone(job);
   const [showHistory, setShowHistory] = useState(false);
+  const can = jobActions(job);
   return (
     <LiquidPanel className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -255,6 +229,48 @@ function JobCard({ job, timeZone }: { job: BoardJob; timeZone: string }) {
             Draft saved in Products → Blogs{job.slug ? ` (${job.slug})` : ""}.
           </span>
         )}
+        <LiquidButton type="button" onClick={() => onDetails(job)}>
+          <FileText className="h-4 w-4" aria-hidden="true" />
+          Details
+        </LiquidButton>
+        {canManage && can.retry && (
+          <LiquidButton
+            type="button"
+            variant="primary"
+            onClick={() => onAction(job, "retry")}
+            requestState={busy === "retry" ? "loading" : "idle"}
+            loadingLabel="Starting…"
+            disabled={busy !== null}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {job.status === "skipped" ? "Resume" : "Retry"}
+          </LiquidButton>
+        )}
+        {canManage && can.runNow && (
+          <LiquidButton
+            type="button"
+            onClick={() => onAction(job, "run-now")}
+            requestState={busy === "run-now" ? "loading" : "idle"}
+            loadingLabel="Starting…"
+            disabled={busy !== null}
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            Run now
+          </LiquidButton>
+        )}
+        {canManage && can.skip && (
+          <LiquidButton
+            type="button"
+            variant="ghost"
+            onClick={() => onAction(job, "skip")}
+            requestState={busy === "skip" ? "loading" : "idle"}
+            loadingLabel="Skipping…"
+            disabled={busy !== null}
+          >
+            <SkipForward className="h-4 w-4" aria-hidden="true" />
+            Skip
+          </LiquidButton>
+        )}
         {job.history.length > 0 && (
           <LiquidButton
             type="button"
@@ -285,16 +301,30 @@ function JobCard({ job, timeZone }: { job: BoardJob; timeZone: string }) {
   );
 }
 
+const ACTION_DONE: Record<JobActionName, string> = {
+  retry: "Queued again. The blog job has been started.",
+  "run-now": "Started. The card updates as it works.",
+  skip: "Slot skipped. Resume brings it back.",
+};
+
 export default function ContentSlotBoard({
-  onOpenSettings,
+  onViewChange,
 }: {
-  /** Opens Content Automation → Settings (where the switch is). */
-  onOpenSettings?: () => void;
+  /** Shows the Slot board | Settings switch at the top. */
+  onViewChange?: (view: ContentViewId) => void;
 } = {}) {
+  const { showToast } = useToast();
+  const { canManage } = useSettingsAccess();
   const [date, setDate] = useState("");
   const [board, setBoard] = useState<SlotBoard | null>(null);
   const [state, setState] = useState<RequestState>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<PendingAction>(null);
+  const [busy, setBusy] = useState<{
+    key: string;
+    action: JobActionName;
+  } | null>(null);
   const requestId = useRef(0);
 
   const load = useCallback(
@@ -327,19 +357,68 @@ export default function ContentSlotBoard({
     return () => window.clearInterval(timer);
   }, [load]);
 
+  const runAction = async (job: BoardJob, action: JobActionName) => {
+    setBusy({ key: job.key, action });
+    const result = await contentAutomationService.jobAction(
+      job.key,
+      action,
+      job.status,
+    );
+    setBusy(null);
+    if (result.error || !result.data) {
+      showToast(
+        (result.code && ACTION_ERRORS[result.code]) ||
+          result.error ||
+          "That didn't work.",
+        "error",
+      );
+      void load(true);
+      return;
+    }
+    const extra = result.data.deadlineMoved
+      ? " Its deadline moved 2 hours ahead."
+      : result.data.run && !result.data.run.started
+        ? " It starts on the next run (within 5 minutes)."
+        : "";
+    showToast(`${ACTION_DONE[action]}${extra}`, "success");
+    void load(true);
+    // The blog job takes a moment; refresh again shortly.
+    if (action !== "skip") window.setTimeout(() => void load(true), 5000);
+  };
+
+  const onAction = (job: BoardJob, action: JobActionName) => {
+    if (action === "skip") setConfirm({ job, action });
+    else void runAction(job, action);
+  };
+
   const timeZone = board?.timezone || "Asia/Kolkata";
   const slotsWithoutJobs = board
     ? board.slots.filter(
         (slot) => !board.jobs.some((job) => job.slot === slot.name),
       )
     : [];
+  const manage = canManage === true;
+  const card = (job: BoardJob) => (
+    <JobCard
+      key={job.id}
+      job={job}
+      timeZone={timeZone}
+      canManage={manage}
+      busy={busy?.key === job.key ? busy.action : null}
+      onAction={onAction}
+      onDetails={(j) => setDetailKey(j.key)}
+    />
+  );
 
   return (
     <TabInnerContent
       title="Slot board"
-      description="Today's blog slots: what each one is doing, retries and errors, the banner, and the draft once it's saved. Read-only; updates every 30 seconds."
+      description="Today's blog slots: what each one is doing, retries and errors, the banner, and the draft once it's saved. Updates every 30 seconds. Drafts are never published automatically."
     >
       <div className="mx-auto max-w-5xl min-w-0">
+        {onViewChange && (
+          <ContentViewSwitch view="slots" onChange={onViewChange} />
+        )}
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <LiquidInput
             type="date"
@@ -377,11 +456,14 @@ export default function ContentSlotBoard({
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-              Automation is off. Turn it on in Content Automation → Settings
-              (tick “Automation on”, then Save settings) to start making drafts.
-              {onOpenSettings && (
+              Automation is off. Turn it on in Settings (tick “Automation on”,
+              then Save settings) to start making drafts.
+              {onViewChange && (
                 <div className="mt-2">
-                  <LiquidButton type="button" onClick={onOpenSettings}>
+                  <LiquidButton
+                    type="button"
+                    onClick={() => onViewChange("settings")}
+                  >
                     Open Settings
                   </LiquidButton>
                 </div>
@@ -392,11 +474,13 @@ export default function ContentSlotBoard({
 
         {board && (
           <>
-            <HealthStrip board={board} />
+            <ContentHealthPanel
+              board={board}
+              canManage={manage}
+              onChanged={() => void load(true)}
+            />
             <div className="grid gap-4 lg:grid-cols-2">
-              {board.jobs.map((job) => (
-                <JobCard key={job.id} job={job} timeZone={timeZone} />
-              ))}
+              {board.jobs.map(card)}
               {slotsWithoutJobs.map((slot) => (
                 <LiquidPanel key={slot.name} className="p-4">
                   <h3 className="text-base font-bold capitalize text-neutral-950 dark:text-white">
@@ -416,14 +500,13 @@ export default function ContentSlotBoard({
               Spare posts
             </h3>
             <p className="mb-3 text-sm text-neutral-600 dark:text-white/60">
-              {board.buffer.ready} of {board.buffer.target} ready. A spare post
-              is drafted when a slot fails or misses its deadline.
+              {board.buffer.ready} of {board.buffer.target} ready. Spare posts
+              are made each night at 01:00; one is drafted when a slot fails or
+              misses its deadline.
             </p>
             {board.buffer.jobs.length > 0 ? (
               <div className="grid gap-4 lg:grid-cols-2">
-                {board.buffer.jobs.map((job) => (
-                  <JobCard key={job.id} job={job} timeZone={timeZone} />
-                ))}
+                {board.buffer.jobs.map(card)}
               </div>
             ) : (
               <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
@@ -433,6 +516,24 @@ export default function ContentSlotBoard({
           </>
         )}
       </div>
+
+      <ContentJobDrawer
+        jobKey={detailKey}
+        timeZone={timeZone}
+        onClose={() => setDetailKey(null)}
+      />
+      <JobConfirmDialog
+        open={confirm !== null}
+        title={`Skip the ${confirm?.job.slot || ""} slot?`}
+        message="No draft will be made for this slot today, and no spare post takes its place. You can bring it back with Resume while there's still time."
+        confirmLabel="Skip slot"
+        onConfirm={() => {
+          const pending = confirm;
+          setConfirm(null);
+          if (pending) void runAction(pending.job, pending.action);
+        }}
+        onCancel={() => setConfirm(null)}
+      />
     </TabInnerContent>
   );
 }
