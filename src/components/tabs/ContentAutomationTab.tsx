@@ -546,7 +546,7 @@ export default function ContentAutomationTab({
 
         <Section
           title="Logo"
-          description="The exact logo files are placed bottom-right: the white one on dark banners, the original on light ones. Brand rules: 15–20% of the banner width, clear space at least a quarter of the logo height."
+          description="The exact logo files are placed top-left, with the title below them: the white one on dark banners, the original on light ones. Brand rules: 15–20% of the banner width, clear space at least a quarter of the logo height."
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(
