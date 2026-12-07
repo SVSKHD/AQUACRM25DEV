@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   normalizeSocialPost,
   normalizeSocialPostList,
+  originSummary,
   socialActions,
   socialStatusLabel,
 } from "./socialPosts";
@@ -94,6 +95,60 @@ describe("social posts", () => {
       {
         expectedRevision: POST.revision,
       },
+    );
+  });
+});
+
+describe("social post origin", () => {
+  const base = {
+    client: null,
+    imageProvider: null,
+    imageModel: null,
+    captionModel: null,
+    contentJob: null,
+    blogId: null,
+  };
+
+  it("reads the origin and leaves it null when an older server sends none", () => {
+    const post = normalizeSocialPost({
+      ...POST,
+      origin: {
+        kind: "automation",
+        client: "Content automation",
+        imageProvider: "svg",
+        imageModel: "claude-haiku-5-5",
+        captionModel: "claude-haiku-5-5",
+        contentJob: "2026-12-07:morning",
+        blogId: "b1",
+      },
+    })!;
+    expect(post.origin).toMatchObject({
+      kind: "automation",
+      imageProvider: "svg",
+      contentJob: "2026-12-07:morning",
+    });
+    expect(normalizeSocialPost(POST)!.origin).toBeNull();
+    expect(originSummary(null)).toBeNull();
+  });
+
+  it("names the source and who made the image", () => {
+    const auto = (imageProvider: string | null) =>
+      originSummary({ ...base, kind: "automation", imageProvider });
+    expect(auto("svg")).toEqual({
+      source: "Blog Automation",
+      image: "Image by Claude (drawn as SVG)",
+    });
+    expect(auto("cloudflare")?.image).toBe("Image by Cloudflare Flux");
+    expect(auto("gemini")?.image).toBe("Image by Gemini");
+    expect(auto(null)?.image).toBe("Image provider not recorded");
+    expect(
+      originSummary({ ...base, kind: "connector", client: "ChatGPT" })?.source,
+    ).toBe("Uploaded via ChatGPT");
+    expect(originSummary({ ...base, kind: "connector" })?.source).toBe(
+      "Uploaded via the Aquakart connector",
+    );
+    expect(originSummary({ ...base, kind: "google_drive" })?.source).toBe(
+      "Google Drive folder",
     );
   });
 });

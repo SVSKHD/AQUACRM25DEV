@@ -22,8 +22,10 @@ import { resolveStaffPermission } from "../../utils/permissions";
 import { socialPostsService } from "../../services/socialPostsService";
 import {
   SOCIAL_ERRORS,
+  originSummary,
   socialActions,
   socialStatusLabel,
+  type SocialOrigin,
   type SocialPost,
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
@@ -60,6 +62,47 @@ const when = (iso: string | null) =>
         minute: "2-digit",
       })
     : null;
+
+// Card: where the post came from and who made the image.
+function OriginLine({ origin }: { origin: SocialOrigin | null }) {
+  const summary = originSummary(origin);
+  if (!summary) return null;
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-neutral-600 dark:text-white/60">
+      <LiquidBadge className="bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+        {summary.source}
+      </LiquidBadge>
+      <span>{summary.image}</span>
+    </p>
+  );
+}
+
+// Review drawer: the same plus the models and the blog slot.
+function OriginDetails({ origin }: { origin: SocialOrigin | null }) {
+  const summary = originSummary(origin);
+  if (!origin || !summary) return null;
+  const rows: [string, string | null][] = [
+    ["Source", summary.source],
+    ["Image", summary.image],
+    ["Image model", origin.imageModel],
+    ["Caption written by", origin.captionModel],
+    ["Blog slot", origin.contentJob],
+  ];
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+      {rows
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-neutral-500 dark:text-white/50">{label}</dt>
+            <dd className="break-words text-neutral-800 dark:text-white/80">
+              {value}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
 
 // null = permissions not known from the login (role not expanded): show the
 // action and let the server decide.
@@ -240,6 +283,7 @@ function ReviewDrawer({
               {post.image.width}×{post.image.height}
             </p>
           )}
+          <OriginDetails origin={post.origin} />
           {post.instagram?.permalink && (
             <a
               href={post.instagram.permalink}
@@ -444,6 +488,7 @@ export default function SocialPostsTab() {
                   {socialStatusLabel(post.status)}
                 </LiquidBadge>
               </div>
+              <OriginLine origin={post.origin} />
               <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-neutral-600 dark:text-white/60">
                 {post.caption}
               </p>
