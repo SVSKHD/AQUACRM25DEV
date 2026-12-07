@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-07 — Social Posts: Instagram connection (Connect / Reconnect / Test via Meta OAuth)
+
+- What: an "Instagram connection" panel at the top of Social Posts: status badge (Connected / Check failed / Not checked yet / Not connected / Setup needed), account @username and id, token type, token expiry ("Never" when Meta reports none), data access expiry, granted permissions (missing publish scopes flagged), last successful API connection, last check with the token fingerprint, last error / last connect attempt. With settings.manage: Connect / Reconnect Instagram (gets Meta's URL from GET /v1/social/meta/authorize?format=json and navigates there) and Test connection (POST /v1/social/meta/test). Coming back from Meta, ?meta=connected|error&reason= shows a toast and is removed from the URL. Restart note when the saved token isn't used by publishing yet. Hidden without settings.read (403).
+- Files: src/components/modular/social/InstagramConnectionPanel.tsx (new), src/services/metaConnectionService.ts (new) + test (new, 4), src/utils/metaConnection.ts (new), src/components/tabs/SocialPostsTab.tsx
+- Why: user asked for Meta OAuth (backend AQUAKARTBACKEND feat/meta-oauth) with connect/reconnect/test/status in the CRM. No token ever reaches the browser.
+- Watch: uses ecomApi (base /v1/) because the routes are /v1/social/meta, not /v1/crm. The panel shows only to logins that can read settings.
+
 ### 2026-12-07 — Settings → Environment: import key/value pairs from JSON
 
 - What: the "Import .env" drawer (now "Import .env / JSON") also takes a JSON object of key/value pairs, pasted or as a .json file. Text starting with `{` is read as JSON (`parseEnvJson`): text values kept, numbers/booleans become text, null is empty (skipped), nested objects/lists are stored as JSON text, key names are not changed (invalid ones show as skipped). Then the same review table, Secret guess, Replace option, one-by-one save, Stop and Retry as a .env. A Firebase service-account JSON is refused with a pointer to the Firebase button. Invalid JSON or an array shows a message.

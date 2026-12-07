@@ -27,6 +27,7 @@ import {
   type SocialPost,
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
+import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
 
 // Social Posts: review Instagram drafts (from Blog Automation's square
 // banners and the MCP tools). Approve or reject them, fix the caption, and
@@ -375,6 +376,7 @@ export default function SocialPostsTab() {
       description="Instagram drafts waiting for review: the square banners from Blog Automation and posts made through Claude. Approve, then publish. Nothing is posted without a click here."
     >
       <div className="mx-auto max-w-5xl min-w-0">
+        <InstagramConnectionPanel />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <LiquidButton
