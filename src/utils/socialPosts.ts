@@ -1,0 +1,161 @@
+// Social post drafts (/v1/crm/social-posts): types, a defensive normaliser
+// and display helpers for the CRM review screen. Drafts come from the MCP
+// tools and from Blog Automation (Instagram square posts); staff approve,
+// reject or edit them here, then publish an approved one.
+
+export type SocialStatus =
+  "draft" | "approved" | "rejected" | "publishing" | "published";
+
+export type SocialPublish = {
+  status: string;
+  permalink: string | null;
+  publishedAt: string | null;
+  lastError: { code: string; message: string } | null;
+};
+
+export type SocialPost = {
+  postId: string;
+  title: string;
+  platforms: string[];
+  status: SocialStatus | string;
+  caption: string;
+  altText: string;
+  notes: string;
+  scheduledFor: string | null;
+  revision: string;
+  image: {
+    imageUrl: string | null;
+    width: number | null;
+    height: number | null;
+  } | null;
+  review: { decision: string; at: string | null; note: string } | null;
+  instagram: SocialPublish | null;
+  publishedAt: string | null;
+  createdAt: string | null;
+  checks: { check: string; message: string }[];
+};
+
+export type SocialPostList = {
+  posts: SocialPost[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
+type Raw = Record<string, unknown>;
+const isObject = (value: unknown): value is Raw =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const str = (value: unknown) =>
+  typeof value === "string" && value ? value : null;
+const num = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+const list = (value: unknown) => (Array.isArray(value) ? value : []);
+
+const publishOf = (raw: unknown): SocialPublish | null => {
+  if (!isObject(raw) || !str(raw.status)) return null;
+  const error = isObject(raw.lastError) ? raw.lastError : null;
+  return {
+    status: str(raw.status)!,
+    permalink: str(raw.permalink),
+    publishedAt: str(raw.publishedAt),
+    lastError:
+      error && str(error.code)
+        ? { code: str(error.code)!, message: str(error.message) || "" }
+        : null,
+  };
+};
+
+export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
+  if (!isObject(raw) || !str(raw.postId)) return null;
+  const image = isObject(raw.image) ? raw.image : null;
+  const review = isObject(raw.review) ? raw.review : null;
+  const publishing = isObject(raw.publishing) ? raw.publishing : {};
+  return {
+    postId: str(raw.postId)!,
+    title: str(raw.title) || "(untitled)",
+    platforms: list(raw.platforms).filter(
+      (p): p is string => typeof p === "string",
+    ),
+    status: str(raw.status) || "draft",
+    caption: typeof raw.caption === "string" ? raw.caption : "",
+    altText: typeof raw.altText === "string" ? raw.altText : "",
+    notes: typeof raw.notes === "string" ? raw.notes : "",
+    scheduledFor: str(raw.scheduledFor),
+    revision: str(raw.revision) || "0",
+    image: image
+      ? {
+          imageUrl: str(image.imageUrl),
+          width: num(image.width),
+          height: num(image.height),
+        }
+      : null,
+    review:
+      review && str(review.decision)
+        ? {
+            decision: str(review.decision)!,
+            at: str(review.at),
+            note: typeof review.note === "string" ? review.note : "",
+          }
+        : null,
+    instagram: publishOf(publishing.instagram),
+    publishedAt: str(raw.publishedAt),
+    createdAt: str(raw.createdAt),
+    checks: list(raw.checks)
+      .filter(isObject)
+      .map((c) => ({
+        check: str(c.check) || "",
+        message: str(c.message) || "",
+      }))
+      .filter((c) => c.message),
+  };
+};
+
+export const normalizeSocialPostList = (raw: unknown): SocialPostList => {
+  const value = isObject(raw) ? raw : {};
+  return {
+    posts: list(value.posts)
+      .map(normalizeSocialPost)
+      .filter((p): p is SocialPost => p !== null),
+    page: num(value.page) ?? 1,
+    limit: num(value.limit) ?? 20,
+    total: num(value.total) ?? 0,
+  };
+};
+
+export const SOCIAL_STATUS_LABELS: Record<string, string> = {
+  draft: "Waiting for approval",
+  approved: "Approved, not posted",
+  rejected: "Rejected",
+  publishing: "Posting…",
+  published: "Posted",
+};
+
+export const socialStatusLabel = (status: string) =>
+  SOCIAL_STATUS_LABELS[status] || status;
+
+export const SOCIAL_ERRORS: Record<string, string> = {
+  REVISION_CONFLICT:
+    "Someone changed this post meanwhile. It has been reloaded; try again.",
+  INVALID_CAPTION: "The caption breaks Instagram's rules.",
+  SOCIAL_POST_NOT_EDITABLE: "This post can't be edited any more.",
+  SOCIAL_POST_NOT_APPROVED: "Approve the post before publishing it.",
+  SOCIAL_POST_NOT_READY: "The post isn't ready to publish.",
+  INVALID_STATUS: "That isn't possible in the post's current state.",
+  PUBLISH_IN_PROGRESS: "It's already being posted.",
+  PUBLISH_UNCERTAIN:
+    "Instagram may already have it. It is being checked; don't post again.",
+  ALREADY_POSTED: "This post is already on Instagram.",
+  INSTAGRAM_NOT_CONFIGURED:
+    "Instagram isn't connected on the server (access token / account id).",
+};
+
+// Which actions fit the post's current state; the server checks again.
+export const socialActions = (post: Pick<SocialPost, "status">) => ({
+  edit:
+    post.status === "draft" ||
+    post.status === "rejected" ||
+    post.status === "approved",
+  approve: post.status === "draft",
+  reject: post.status === "draft" || post.status === "approved",
+  publish: post.status === "approved",
+});

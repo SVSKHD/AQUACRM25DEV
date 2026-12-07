@@ -32,6 +32,8 @@ export type ContentSettings = {
   };
   alerts: { discordWebhookSecretKey: string };
   links: { crmDraftUrl: string };
+  /** Missing on servers older than the Instagram square drafts. */
+  instagram?: { squareDrafts: boolean };
 };
 
 export type SecretStatus = {

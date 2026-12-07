@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-07 — Instagram square posts: Social Posts screen, slot board section, Settings switch
+
+- What: new **Social Posts** tab (after Blog Automation, icon Camera): lists social post drafts from GET /crm/social-posts with status filters and a Review drawer to edit the caption/alt text, approve or reject (optional note) and, for approved posts, publish to Instagram after a confirm dialog. Every write sends the revision shown; a conflict reloads the post. The Slot board gets an "Instagram posts" section (the day's square Instagram jobs, "Ready for approval" when done, Open in Social Posts) and Settings an "Instagram" section with "Instagram post for each blog" (instagram.squareDrafts). Also fixed the docs.md content-automation row, which pipes in the text had split into extra table columns.
+- Files: src/components/tabs/SocialPostsTab.tsx (new), src/services/socialPostsService.ts (new), src/utils/socialPosts.ts (new) + socialPosts.test.ts (new, 3), src/components/tabs/ContentSlotBoard.tsx, src/components/tabs/ContentAutomationTab.tsx, src/utils/contentAutomation.ts, src/utils/contentBoard.ts + test (+1), src/pages/Dashboard.tsx, docs.md
+- Why: user wants the blog banner as a daily 1000×1000 Instagram post at the blog times, approved in the CRM before posting (backend AQUAKARTBACKEND feat/content-instagram-square). The CRM had no screen for the existing social-posts API.
+- Watch: publishing needs INSTAGRAM_ACCESS_TOKEN / INSTAGRAM_USER_ID working on the server (503 INSTAGRAM_NOT_CONFIGURED otherwise). Permission gating uses the login's role; when unknown the tab shows and the API decides (403 message).
+
 ### 2026-12-07 — Blog Automation: Claude images for published blogs too
 
 - What: the banner drawer is now "Add images to blogs" with a Drafts | Published switch (GET /content-automation/banners/candidates?status=draft|published). The Published list shows an amber note that these blogs are live and an "I understand these blogs are live" tick; Make banners stays disabled until it is ticked and then sends allowPublished: true. Switching lists resets the ticks and the confirmation; only the newest list load is shown. Board section renamed "Images for existing blogs" / "Add images to blogs"; a finished banner card says "Banner added as the title image".

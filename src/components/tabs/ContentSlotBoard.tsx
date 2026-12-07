@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   ExternalLink,
   FileText,
+  Camera,
   ImagePlus,
   Loader2,
   Play,
@@ -132,6 +134,7 @@ function JobCard({
   const tone = statusTone(job);
   const [showHistory, setShowHistory] = useState(false);
   const can = jobActions(job);
+  const navigate = useNavigate();
   return (
     <LiquidPanel className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -141,7 +144,9 @@ function JobCard({
               ? `Spare post ${job.key}`
               : job.kind === "banner"
                 ? "Banner"
-                : job.slot}
+                : job.kind === "social"
+                  ? `Instagram · ${(job.slot || "").replace(/^ig-/, "")}`
+                  : job.slot}
           </h3>
           {job.kind === "slot" && (
             <p className="text-xs text-neutral-600 dark:text-white/60">
@@ -221,7 +226,16 @@ function JobCard({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {job.blogId && job.adminUrl && (
+        {job.kind === "social" && job.socialPostId && (
+          <LiquidButton
+            type="button"
+            onClick={() => navigate("/dashboard?tab=social-posts")}
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            Open in Social Posts
+          </LiquidButton>
+        )}
+        {job.kind !== "social" && job.blogId && job.adminUrl && (
           <LiquidButton
             type="button"
             onClick={() => window.open(job.adminUrl!, "_blank", "noreferrer")}
@@ -230,7 +244,7 @@ function JobCard({
             Open draft
           </LiquidButton>
         )}
-        {job.blogId && !job.adminUrl && (
+        {job.kind !== "social" && job.blogId && !job.adminUrl && (
           <span className="text-xs text-neutral-600 dark:text-white/60">
             Draft saved in Products → Blogs{job.slug ? ` (${job.slug})` : ""}.
           </span>
@@ -320,6 +334,7 @@ export default function ContentSlotBoard({
   onViewChange?: (view: ContentViewId) => void;
 } = {}) {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const { canManage } = useSettingsAccess();
   const [date, setDate] = useState("");
   const [board, setBoard] = useState<SlotBoard | null>(null);
@@ -502,6 +517,34 @@ export default function ContentSlotBoard({
                 </LiquidPanel>
               ))}
             </div>
+
+            <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
+                Instagram posts
+              </h3>
+              <LiquidButton
+                type="button"
+                onClick={() => navigate("/dashboard?tab=social-posts")}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Open Social Posts
+              </LiquidButton>
+            </div>
+            <p className="mb-3 text-sm text-neutral-600 dark:text-white/60">
+              After each blog draft, the same banner is made as a 1000×1000
+              Instagram post with a Claude caption. It waits in Social Posts
+              until someone approves and publishes it (switch in Settings →
+              Instagram).
+            </p>
+            {board.social.jobs.length > 0 ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {board.social.jobs.map(card)}
+              </div>
+            ) : (
+              <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
+                No Instagram posts for this day yet.
+              </LiquidPanel>
+            )}
 
             <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-neutral-950 dark:text-white">

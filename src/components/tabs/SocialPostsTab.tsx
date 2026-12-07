@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Camera,
+  RefreshCw,
+  Send,
+  XCircle,
+} from "lucide-react";
+import TabInnerContent from "../Layout/tabInnerlayout";
+import SidebarDialog from "../ui/SidebarDialog";
+import {
+  LiquidBadge,
+  LiquidButton,
+  LiquidPanel,
+  LiquidTextarea,
+  SidebarRequestBanner,
+} from "../ui/liquid";
+import { useToast } from "../Toast";
+import { useAuth } from "../../contexts/AuthContext";
+import { resolveStaffPermission } from "../../utils/permissions";
+import { socialPostsService } from "../../services/socialPostsService";
+import {
+  SOCIAL_ERRORS,
+  socialActions,
+  socialStatusLabel,
+  type SocialPost,
+} from "../../utils/socialPosts";
+import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
+
+// Social Posts: review Instagram drafts (from Blog Automation's square
+// banners and the MCP tools). Approve or reject them, fix the caption, and
+// publish an approved one. Nothing is posted without a staff click here.
+
+const FILTERS = [
+  { id: "draft", label: "Waiting for approval" },
+  { id: "approved", label: "Approved" },
+  { id: "published", label: "Posted" },
+  { id: "rejected", label: "Rejected" },
+  { id: "", label: "All" },
+] as const;
+
+const STATUS_CLASSES: Record<string, string> = {
+  draft: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
+  approved: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
+  published:
+    "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
+  rejected: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200",
+  publishing: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
+};
+
+const when = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
+// null = permissions not known from the login (role not expanded): show the
+// action and let the server decide.
+const usePermission = (permission: string) => {
+  const { user } = useAuth();
+  return resolveStaffPermission(user, permission) !== false;
+};
+
+function ReviewDrawer({
+  post,
+  onClose,
+  onChanged,
+}: {
+  post: SocialPost | null;
+  onClose: () => void;
+  onChanged: (post: SocialPost) => void;
+}) {
+  const { showToast } = useToast();
+  const canEdit = usePermission("social.manage");
+  const canReview = usePermission("social.review");
+  const canPostToInstagram = usePermission("instagram.publish");
+  const canPublish = canReview && canPostToInstagram;
+  const [caption, setCaption] = useState("");
+  const [altText, setAltText] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+
+  useEffect(() => {
+    setCaption(post?.caption || "");
+    setAltText(post?.altText || "");
+    setNote("");
+    setError(null);
+  }, [post?.postId, post?.revision, post?.caption, post?.altText]);
+
+  if (!post) return null;
+  const can = socialActions(post);
+  const dirty = caption !== post.caption || altText !== post.altText;
+
+  const act = async (
+    name: string,
+    call: () => ReturnType<typeof socialPostsService.edit>,
+    done: string,
+  ) => {
+    setBusy(name);
+    setError(null);
+    const result = await call();
+    setBusy(null);
+    if (result.error || !result.data) {
+      const message =
+        (result.code && SOCIAL_ERRORS[result.code]) ||
+        result.error ||
+        "That didn't work.";
+      setError(message);
+      if (result.code === "REVISION_CONFLICT") {
+        const fresh = await socialPostsService.get(post.postId);
+        if (fresh.data) onChanged(fresh.data);
+      }
+      return;
+    }
+    showToast(done, "success");
+    onChanged(result.data);
+  };
+
+  const save = () =>
+    act(
+      "save",
+      () => socialPostsService.edit(post, { caption, altText }),
+      post.status === "approved"
+        ? "Saved. Edited posts need approval again."
+        : "Saved.",
+    );
+
+  return (
+    <SidebarDialog
+      open
+      onClose={onClose}
+      busy={busy !== null}
+      title={post.title}
+      description={`${socialStatusLabel(post.status)}${post.scheduledFor ? ` · planned for ${when(post.scheduledFor)}` : ""}`}
+      size="lg"
+      widthStorageKey="aquacrm:social-post-width"
+      footer={
+        <>
+          {canEdit && can.edit && (
+            <LiquidButton
+              type="button"
+              disabled={!dirty || busy !== null}
+              requestState={busy === "save" ? "loading" : "idle"}
+              loadingLabel="Saving…"
+              onClick={() => void save()}
+            >
+              Save caption
+            </LiquidButton>
+          )}
+          {canReview && can.reject && (
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={busy !== null || dirty}
+              requestState={busy === "reject" ? "loading" : "idle"}
+              loadingLabel="Rejecting…"
+              onClick={() =>
+                void act(
+                  "reject",
+                  () => socialPostsService.review(post, "reject", note),
+                  "Rejected.",
+                )
+              }
+            >
+              <XCircle className="h-4 w-4" aria-hidden="true" />
+              Reject
+            </LiquidButton>
+          )}
+          {canReview && can.approve && (
+            <LiquidButton
+              type="button"
+              variant="primary"
+              disabled={busy !== null || dirty}
+              requestState={busy === "approve" ? "loading" : "idle"}
+              loadingLabel="Approving…"
+              onClick={() =>
+                void act(
+                  "approve",
+                  () => socialPostsService.review(post, "approve", note),
+                  "Approved. Publish it when you're ready.",
+                )
+              }
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              Approve
+            </LiquidButton>
+          )}
+          {canPublish && can.publish && (
+            <LiquidButton
+              type="button"
+              variant="primary"
+              disabled={busy !== null || dirty}
+              requestState={busy === "publish" ? "loading" : "idle"}
+              loadingLabel="Posting…"
+              onClick={() => setConfirmPublish(true)}
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              Publish to Instagram
+            </LiquidButton>
+          )}
+        </>
+      }
+    >
+      <SidebarRequestBanner
+        state={error ? "error" : "idle"}
+        message={error}
+        title="Not done"
+        onDismiss={() => setError(null)}
+      />
+      {dirty && (can.approve || can.publish) && (
+        <p className="mb-3 text-sm text-amber-700 dark:text-amber-200">
+          Save the caption first; approving or posting uses the saved text.
+        </p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {post.image?.imageUrl ? (
+            <a href={post.image.imageUrl} target="_blank" rel="noreferrer">
+              <img
+                src={post.image.imageUrl}
+                alt={post.altText || post.title}
+                className="aspect-square w-full rounded-2xl border border-slate-200 object-cover dark:border-white/10"
+              />
+            </a>
+          ) : (
+            <LiquidPanel className="p-4 text-sm">No image.</LiquidPanel>
+          )}
+          {post.image?.width && (
+            <p className="mt-1 text-xs text-neutral-500 dark:text-white/50">
+              {post.image.width}×{post.image.height}
+            </p>
+          )}
+          {post.instagram?.permalink && (
+            <a
+              href={post.instagram.permalink}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-sky-700 dark:text-sky-300"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Open on Instagram
+            </a>
+          )}
+          {post.instagram?.lastError && (
+            <p className="mt-2 text-sm text-rose-700 dark:text-rose-200">
+              Last attempt failed: {post.instagram.lastError.code}{" "}
+              {post.instagram.lastError.message}
+            </p>
+          )}
+        </div>
+        <div className="min-w-0 space-y-3">
+          <LiquidTextarea
+            label={`Caption (${[...caption].length} / 2,200)`}
+            value={caption}
+            rows={12}
+            readOnly={!canEdit || !can.edit}
+            onChange={(event) => setCaption(event.target.value)}
+          />
+          <LiquidTextarea
+            label="Alt text (for screen readers)"
+            value={altText}
+            rows={2}
+            readOnly={!canEdit || !can.edit}
+            onChange={(event) => setAltText(event.target.value)}
+          />
+          {canReview && (can.approve || can.reject) && (
+            <LiquidTextarea
+              label="Review note (optional)"
+              value={note}
+              rows={2}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          )}
+          {post.notes && (
+            <p className="text-xs text-neutral-600 dark:text-white/60">
+              {post.notes}
+            </p>
+          )}
+          {post.checks.length > 0 && (
+            <ul className="list-disc pl-5 text-xs text-amber-700 dark:text-amber-200">
+              {post.checks.map((c) => (
+                <li key={c.check + c.message}>{c.message}</li>
+              ))}
+            </ul>
+          )}
+          {post.review && (
+            <p className="text-xs text-neutral-600 dark:text-white/60">
+              {post.review.decision === "approved" ? "Approved" : "Rejected"}{" "}
+              {when(post.review.at)}
+              {post.review.note ? `: ${post.review.note}` : ""}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <JobConfirmDialog
+        open={confirmPublish}
+        title="Post this to Instagram now?"
+        message={`"${post.title}" goes live on @aquakart.co.in straight away with the caption shown. Instagram posts can't be edited after posting.`}
+        confirmLabel="Publish to Instagram"
+        tone="warning"
+        onConfirm={() => {
+          setConfirmPublish(false);
+          void act(
+            "publish",
+            () => socialPostsService.publish(post),
+            "Posted to Instagram.",
+          );
+        }}
+        onCancel={() => setConfirmPublish(false)}
+      />
+    </SidebarDialog>
+  );
+}
+
+export default function SocialPostsTab() {
+  const [filter, setFilter] = useState<string>("draft");
+  const [page, setPage] = useState(1);
+  const [posts, setPosts] = useState<SocialPost[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<SocialPost | null>(null);
+  const requestId = useRef(0);
+  const LIMIT = 20;
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    setLoading(true);
+    const result = await socialPostsService.list({
+      status: filter || undefined,
+      page,
+      limit: LIMIT,
+    });
+    if (id !== requestId.current) return;
+    setLoading(false);
+    if (result.error || !result.data) {
+      setError(
+        result.status === 403
+          ? "You need the social.read permission to see social posts."
+          : result.error || "Couldn't load the posts.",
+      );
+      return;
+    }
+    setError(null);
+    setPosts(result.data.posts);
+    setTotal(result.data.total);
+  }, [filter, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const changed = (post: SocialPost) => {
+    setOpen(post);
+    setPosts((current) =>
+      current.map((p) => (p.postId === post.postId ? post : p)),
+    );
+  };
+
+  const pages = Math.max(1, Math.ceil(total / LIMIT));
+
+  return (
+    <TabInnerContent
+      title="Social Posts"
+      description="Instagram drafts waiting for review: the square banners from Blog Automation and posts made through Claude. Approve, then publish. Nothing is posted without a click here."
+    >
+      <div className="mx-auto max-w-5xl min-w-0">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {FILTERS.map((item) => (
+            <LiquidButton
+              key={item.id || "all"}
+              type="button"
+              variant={filter === item.id ? "primary" : "soft"}
+              aria-pressed={filter === item.id}
+              onClick={() => {
+                setFilter(item.id);
+                setPage(1);
+              }}
+            >
+              {item.label}
+            </LiquidButton>
+          ))}
+          <LiquidButton
+            type="button"
+            variant="ghost"
+            onClick={() => void load()}
+            requestState={loading ? "loading" : "idle"}
+            loadingLabel="Loading…"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Refresh
+          </LiquidButton>
+        </div>
+
+        <SidebarRequestBanner
+          state={error ? "error" : "idle"}
+          message={error}
+          title="Couldn't load the posts"
+        />
+
+        {!loading && !error && posts.length === 0 && (
+          <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
+            No posts here.
+          </LiquidPanel>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
+            <LiquidPanel
+              key={post.postId}
+              className="flex min-w-0 flex-col p-3"
+            >
+              {post.image?.imageUrl ? (
+                <img
+                  src={post.image.imageUrl}
+                  alt={post.altText || post.title}
+                  className="aspect-square w-full rounded-xl object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5">
+                  <Camera className="h-8 w-8" aria-hidden="true" />
+                </div>
+              )}
+              <div className="mt-2 flex items-start justify-between gap-2">
+                <h3 className="min-w-0 break-words text-sm font-bold text-neutral-950 dark:text-white">
+                  {post.title}
+                </h3>
+                <LiquidBadge
+                  className={`shrink-0 ${STATUS_CLASSES[post.status] || ""}`}
+                >
+                  {socialStatusLabel(post.status)}
+                </LiquidBadge>
+              </div>
+              <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-neutral-600 dark:text-white/60">
+                {post.caption}
+              </p>
+              {post.scheduledFor && (
+                <p className="mt-1 text-xs text-neutral-500 dark:text-white/50">
+                  Planned for {when(post.scheduledFor)}
+                </p>
+              )}
+              <div className="mt-auto pt-3">
+                <LiquidButton type="button" onClick={() => setOpen(post)}>
+                  Review
+                </LiquidButton>
+              </div>
+            </LiquidPanel>
+          ))}
+        </div>
+
+        {pages > 1 && (
+          <div className="mt-4 flex items-center gap-2 text-sm">
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Previous
+            </LiquidButton>
+            <span className="text-neutral-600 dark:text-white/60">
+              Page {page} of {pages}
+            </span>
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </LiquidButton>
+          </div>
+        )}
+      </div>
+
+      <ReviewDrawer
+        post={open}
+        onClose={() => {
+          setOpen(null);
+          void load();
+        }}
+        onChanged={changed}
+      />
+    </TabInnerContent>
+  );
+}
