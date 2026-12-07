@@ -412,6 +412,22 @@ export default function ContentAutomationTab({
         </Section>
 
         <Section
+          title="Instagram"
+          description="After each slot's blog draft, the same banner is made as a 1000×1000 square with a caption written by Claude, and saved as an Instagram draft in Social Posts. Nothing is posted until someone approves and publishes it there."
+        >
+          <LiquidCheckbox
+            checked={form.instagram?.squareDrafts ?? true}
+            disabled={readOnly}
+            onChange={(event) =>
+              update((draft) => {
+                draft.instagram = { squareDrafts: event.target.checked };
+              })
+            }
+            label={<strong>Instagram post for each blog</strong>}
+          />
+        </Section>
+
+        <Section
           title="Banner images"
           description="SVG mode: Claude draws a flat icon. Illustration mode: an image model draws a scene, trying the providers in order and falling back to SVG. The real logo file is always added by the server, never drawn by AI."
         >

@@ -5,8 +5,9 @@
 export type BoardJob = {
   id: string;
   key: string;
-  /** banner: a Claude banner for an existing image-less draft. */
-  kind: "slot" | "buffer" | "banner";
+  /** banner: a Claude banner for an existing image-less blog.
+   *  social: the slot's banner as an Instagram draft awaiting approval. */
+  kind: "slot" | "buffer" | "banner" | "social";
   date: string | null;
   slot: string | null;
   status: string;
@@ -37,6 +38,9 @@ export type BoardJob = {
   bannerUrl: string | null;
   blogId: string | null;
   adminUrl: string | null;
+  /** Instagram jobs: the Social Posts draft and the slot it came from. */
+  socialPostId: string | null;
+  sourceJob: string | null;
   fillsSlot: string | null;
   filledBy: string | null;
   history: {
@@ -88,6 +92,8 @@ export type SlotBoard = {
   buffer: { target: number; ready: number; jobs: BoardJob[] };
   /** Banner jobs for existing drafts (today's and any still running). */
   banners: { jobs: BoardJob[] };
+  /** Instagram square drafts for today's slots. */
+  social: { jobs: BoardJob[] };
   generatedAt: string | null;
 };
 
@@ -108,11 +114,9 @@ export const normalizeBoardJob = (raw: unknown): BoardJob | null => {
     id: str(raw.id)!,
     key: str(raw.key)!,
     kind:
-      raw.kind === "buffer"
-        ? "buffer"
-        : raw.kind === "banner"
-          ? "banner"
-          : "slot",
+      raw.kind === "buffer" || raw.kind === "banner" || raw.kind === "social"
+        ? raw.kind
+        : "slot",
     date: str(raw.date),
     slot: str(raw.slot),
     status: str(raw.status)!,
@@ -147,6 +151,8 @@ export const normalizeBoardJob = (raw: unknown): BoardJob | null => {
     bannerUrl: str(raw.bannerUrl),
     blogId: str(raw.blogId),
     adminUrl: str(raw.adminUrl),
+    socialPostId: str(raw.socialPostId),
+    sourceJob: str(raw.sourceJob),
     fillsSlot: str(raw.fillsSlot),
     filledBy: str(raw.filledBy),
     history: list(raw.history)
@@ -239,6 +245,9 @@ export const normalizeSlotBoard = (raw: unknown): SlotBoard | null => {
     banners: {
       jobs: jobs(isObject(raw.banners) ? raw.banners.jobs : []),
     },
+    social: {
+      jobs: jobs(isObject(raw.social) ? raw.social.jobs : []),
+    },
     generatedAt: str(raw.generatedAt),
   };
 };
@@ -320,6 +329,8 @@ export const describeJob = (
   timeZone: string,
   now = Date.now(),
 ) => {
+  if (job.kind === "social" && job.status === "drafted")
+    return "Instagram draft saved. Approve and publish it in Social Posts.";
   if (job.kind === "banner" && job.status === "drafted")
     return "Banner added as the title image. See it in Products → Blogs.";
   if (job.kind === "banner" && job.status === "missed")
@@ -535,7 +546,9 @@ export const normalizeJobDetail = (raw: unknown): JobDetail | null => {
 export const jobStatusLabel = (job: Pick<BoardJob, "kind" | "status">) =>
   job.kind === "banner" && job.status === "drafted"
     ? "Banner added"
-    : statusLabel(job.status);
+    : job.kind === "social" && job.status === "drafted"
+      ? "Ready for approval"
+      : statusLabel(job.status);
 
 // GET /content-automation/banners/candidates
 export type BannerListStatus = "draft" | "published";

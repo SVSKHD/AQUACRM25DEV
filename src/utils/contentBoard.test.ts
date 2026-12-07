@@ -260,4 +260,29 @@ describe("slot board helpers", () => {
       skipped: [{ blogId: "b2", reason: "has_image" }],
     });
   });
+
+  it("shows Instagram jobs separately with their own labels", () => {
+    const board = normalizeSlotBoard({
+      date: "2026-12-05",
+      social: {
+        jobs: [
+          {
+            ...JOB,
+            id: "s1",
+            key: "2026-12-05:ig-afternoon",
+            kind: "social",
+            status: "drafted",
+            socialPostId: "p1",
+            sourceJob: "2026-12-05:afternoon",
+          },
+        ],
+      },
+    });
+    const job = board!.social.jobs[0];
+    expect(job.kind).toBe("social");
+    expect(job.socialPostId).toBe("p1");
+    expect(jobStatusLabel(job)).toBe("Ready for approval");
+    expect(describeJob(job, "Asia/Kolkata")).toMatch(/Social Posts/);
+    expect(normalizeSlotBoard({ date: "2026-12-05" })!.social.jobs).toEqual([]);
+  });
 });

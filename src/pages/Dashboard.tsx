@@ -38,6 +38,7 @@ import {
   Settings,
   KeyRound,
   Newspaper,
+  Camera,
   SlidersHorizontal,
   LayoutGrid,
 } from "lucide-react";
@@ -77,13 +78,14 @@ import JobsTab from "../components/tabs/JobsTab";
 import { useJobsAccess } from "../hooks/useJobsAccess";
 import SettingsTab, { type SettingsView } from "../components/tabs/SettingsTab";
 import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
+import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ContentAutomationTab, {
   type ContentAutomationViewId,
 } from "../components/tabs/ContentAutomationTab";
 import { useSettingsAccess } from "../hooks/useSettingsAccess";
 import PreInvoicesTab from "../components/tabs/PreInvoicesTab";
 import { usePreInvoiceAccess } from "../hooks/usePreInvoiceAccess";
-import { filterGatedItems } from "../utils/permissions";
+import { filterGatedItems, resolveStaffPermission } from "../utils/permissions";
 
 type TabType =
   | "dashboard"
@@ -106,6 +108,7 @@ type TabType =
   | "ai"
   | "jobs"
   | "content-automation"
+  | "social-posts"
   | "commerce-admin"
   | "settings";
 
@@ -124,6 +127,7 @@ const CRM_NAVIGATION_ITEMS: DashboardNavigationItem[] = [
   { id: "stocks", label: "Stocks", icon: Package },
   { id: "products", label: "Products", icon: Package },
   { id: "content-automation", label: "Blog Automation", icon: Newspaper },
+  { id: "social-posts", label: "Social Posts", icon: Camera },
   { id: "orders", label: "Orders", icon: ShoppingCart },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
@@ -233,8 +237,10 @@ export default function Dashboard() {
         // Same permission as Settings: it holds provider credentials.
         "content-automation": canReadSettings,
         "pre-invoices": canReadPreInvoices,
+        // Unknown (role not expanded in the login) → shown; the API decides.
+        "social-posts": resolveStaffPermission(user, "social.read") !== false,
       }),
-    [canReadJobs, canReadSettings, canReadPreInvoices],
+    [canReadJobs, canReadSettings, canReadPreInvoices, user],
   );
   const { theme, toggleTheme } = useTheme();
 
@@ -483,6 +489,7 @@ export default function Dashboard() {
             onViewChange={setContentView}
           />
         ))}
+      {activeTab === "social-posts" && <SocialPostsTab />}
       {activeTab === "commerce-admin" && (
         <CommerceAdminTab view={commerceAdminView} />
       )}
