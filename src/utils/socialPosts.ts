@@ -13,8 +13,22 @@ export type SocialPublish = {
   lastError: { code: string; message: string } | null;
 };
 
+// Where the post came from (backend `origin`). kind: automation = Blog
+// Automation's Instagram square; google_drive = poster from the Drive folder;
+// connector = uploaded through the Aquakart connector (client e.g. ChatGPT).
+export type SocialOrigin = {
+  kind: "automation" | "google_drive" | "connector" | "crm" | string;
+  client: string | null;
+  imageProvider: string | null;
+  imageModel: string | null;
+  captionModel: string | null;
+  contentJob: string | null;
+  blogId: string | null;
+};
+
 export type SocialPost = {
   postId: string;
+  origin: SocialOrigin | null;
   title: string;
   platforms: string[];
   status: SocialStatus | string;
@@ -70,8 +84,21 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
   const image = isObject(raw.image) ? raw.image : null;
   const review = isObject(raw.review) ? raw.review : null;
   const publishing = isObject(raw.publishing) ? raw.publishing : {};
+  const origin = isObject(raw.origin) ? raw.origin : null;
   return {
     postId: str(raw.postId)!,
+    origin:
+      origin && str(origin.kind)
+        ? {
+            kind: str(origin.kind)!,
+            client: str(origin.client),
+            imageProvider: str(origin.imageProvider),
+            imageModel: str(origin.imageModel),
+            captionModel: str(origin.captionModel),
+            contentJob: str(origin.contentJob),
+            blogId: str(origin.blogId),
+          }
+        : null,
     title: str(raw.title) || "(untitled)",
     platforms: list(raw.platforms).filter(
       (p): p is string => typeof p === "string",
@@ -120,6 +147,42 @@ export const normalizeSocialPostList = (raw: unknown): SocialPostList => {
     limit: num(value.limit) ?? 20,
     total: num(value.total) ?? 0,
   };
+};
+
+const IMAGE_PROVIDERS: Record<string, string> = {
+  svg: "Claude (drawn as SVG)",
+  cloudflare: "Cloudflare Flux",
+  gemini: "Gemini",
+};
+
+// Short text for the card ("source") and the image line for the drawer.
+// Older servers send no origin: null, and nothing is shown.
+export const originSummary = (origin: SocialOrigin | null) => {
+  if (!origin) return null;
+  const image = origin.imageProvider
+    ? IMAGE_PROVIDERS[origin.imageProvider] || origin.imageProvider
+    : null;
+  switch (origin.kind) {
+    case "automation":
+      return {
+        source: "Blog Automation",
+        image: image ? `Image by ${image}` : "Image provider not recorded",
+      };
+    case "google_drive":
+      return {
+        source: "Google Drive folder",
+        image: "Poster file from Drive",
+      };
+    case "crm":
+      return { source: "Made in the CRM", image: "Uploaded in the CRM" };
+    default:
+      return {
+        source: origin.client
+          ? `Uploaded via ${origin.client}`
+          : "Uploaded via the Aquakart connector",
+        image: "Poster uploaded as is (not made by Aquakart)",
+      };
+  }
 };
 
 export const SOCIAL_STATUS_LABELS: Record<string, string> = {

@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-07 — Social Posts: each card shows where the post and its image came from
+
+- What: cards show a source badge (Blog Automation / Uploaded via ChatGPT or another connector client / Google Drive folder / Made in the CRM) and who made the image ("Image by Claude (drawn as SVG)", "Cloudflare Flux", "Gemini", or "Poster uploaded as is"). The Review drawer lists source, image, image model, caption model and the blog slot. Older servers send no origin and nothing is shown.
+- Files: src/utils/socialPosts.ts (`SocialOrigin`, `originSummary`, normaliser) + test (+2), src/components/tabs/SocialPostsTab.tsx (`OriginLine`, `OriginDetails`)
+- Why: user wants to see on the cards waiting for approval which AI made the post.
+- Watch: needs backend AQUAKARTBACKEND feat/social-post-origin (`origin` on post views; older automated posts are filled from the content job outputs).
+
 ### 2026-12-07 — Social Posts: Instagram connection (Connect / Reconnect / Test via Meta OAuth)
 
 - What: an "Instagram connection" panel at the top of Social Posts: status badge (Connected / Check failed / Not checked yet / Not connected / Setup needed), account @username and id, token type, token expiry ("Never" when Meta reports none), data access expiry, granted permissions (missing publish scopes flagged), last successful API connection, last check with the token fingerprint, last error / last connect attempt. With settings.manage: Connect / Reconnect Instagram (gets Meta's URL from GET /v1/social/meta/authorize?format=json and navigates there) and Test connection (POST /v1/social/meta/test). Coming back from Meta, ?meta=connected|error&reason= shows a toast and is removed from the URL. Restart note when the saved token isn't used by publishing yet. Hidden without settings.read (403).
