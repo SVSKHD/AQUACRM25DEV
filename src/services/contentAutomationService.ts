@@ -14,6 +14,7 @@ import {
   normalizeJobDetail,
   normalizeSlotBoard,
   type BannerCandidates,
+  type BannerListStatus,
   type BannerRequestResult,
   type BoardJob,
   type JobDetail,
@@ -152,21 +153,26 @@ export const createContentAutomationService = (transport: Transport = api) => ({
   },
 
   // Drafts without a title image, newest first.
-  async getBannerCandidates(page = 1): Promise<Result<BannerCandidates>> {
+  async getBannerCandidates(
+    page = 1,
+    status: BannerListStatus = "draft",
+  ): Promise<Result<BannerCandidates>> {
     const response = await transport.get<Envelope>(
-      `/content-automation/banners/candidates?page=${page}&limit=50`,
+      `/content-automation/banners/candidates?status=${status}&page=${page}&limit=50`,
     );
     if (response.error) return failure(response);
     return { data: normalizeBannerCandidates(response.data?.data) };
   },
 
-  // Queue a Claude banner for each chosen draft (at most 50).
+  // Queue a Claude banner for each chosen blog (at most 50). Published
+  // blogs need allowPublished: true (the staff member confirmed they are live).
   async requestBanners(
     blogIds: string[],
+    { allowPublished = false }: { allowPublished?: boolean } = {},
   ): Promise<Result<BannerRequestResult>> {
     const response = await transport.post<Envelope>(
       "/content-automation/banners",
-      { blogIds },
+      allowPublished ? { blogIds, allowPublished: true } : { blogIds },
     );
     if (response.error) return failure(response);
     return { data: normalizeBannerRequest(response.data?.data) };

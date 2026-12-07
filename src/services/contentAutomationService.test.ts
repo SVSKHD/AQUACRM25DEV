@@ -208,13 +208,23 @@ describe("contentAutomationService", () => {
     const service = createContentAutomationService(t1);
     const list = await service.getBannerCandidates(2);
     expect(t1.get).toHaveBeenCalledWith(
-      "/content-automation/banners/candidates?page=2&limit=50",
+      "/content-automation/banners/candidates?status=draft&page=2&limit=50",
     );
     expect(list.data?.total).toBe(60);
+    await service.getBannerCandidates(1, "published");
+    expect(t1.get).toHaveBeenLastCalledWith(
+      "/content-automation/banners/candidates?status=published&page=1&limit=50",
+    );
     const queued = await service.requestBanners(["a"]);
+    // Drafts: allowPublished is never sent.
     expect(t1.post).toHaveBeenCalledWith("/content-automation/banners", {
       blogIds: ["a"],
     });
     expect(queued.data?.queued).toHaveLength(1);
+    await service.requestBanners(["b"], { allowPublished: true });
+    expect(t1.post).toHaveBeenLastCalledWith("/content-automation/banners", {
+      blogIds: ["b"],
+      allowPublished: true,
+    });
   });
 });

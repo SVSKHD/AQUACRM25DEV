@@ -321,7 +321,7 @@ export const describeJob = (
   now = Date.now(),
 ) => {
   if (job.kind === "banner" && job.status === "drafted")
-    return "Banner added to the draft. Review it in Products → Blogs.";
+    return "Banner added as the title image. See it in Products → Blogs.";
   if (job.kind === "banner" && job.status === "missed")
     return "Ran out of time. Retry to try again.";
   if (job.status === "drafted")
@@ -538,10 +538,14 @@ export const jobStatusLabel = (job: Pick<BoardJob, "kind" | "status">) =>
     : statusLabel(job.status);
 
 // GET /content-automation/banners/candidates
+export type BannerListStatus = "draft" | "published";
+
 export type BannerCandidate = {
   blogId: string;
   title: string;
   slug: string | null;
+  /** draft or published (old blogs without a status count as published) */
+  status: string;
   createdAt: string | null;
   bannerJob: { key: string; status: string } | null;
 };
@@ -568,6 +572,7 @@ export const normalizeBannerCandidates = (raw: unknown): BannerCandidates => {
           blogId: str(d.blogId)!,
           title: str(d.title) || "(untitled)",
           slug: str(d.slug),
+          status: str(d.status) || "draft",
           createdAt: str(d.createdAt),
           bannerJob:
             job && str(job.key)
@@ -600,7 +605,8 @@ export const normalizeBannerRequest = (raw: unknown): BannerRequestResult => {
 
 export const SKIP_REASONS: Record<string, string> = {
   not_found: "no longer exists",
-  not_a_draft: "is live (only drafts get banners)",
+  not_a_draft: "isn't a draft or a published blog",
+  is_published: "is live (choose it from the Published list)",
   has_image: "already has an image",
   already_queued: "is already queued",
   done_today: "already had a banner job today (retry it on the board)",
