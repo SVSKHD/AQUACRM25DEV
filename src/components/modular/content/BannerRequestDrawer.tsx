@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, ImagePlus, Loader2 } from "lucide-react";
 import SidebarDialog from "../../ui/SidebarDialog";
 import {
   LiquidBadge,
@@ -13,14 +13,22 @@ import {
   SKIP_REASONS,
   jobStatusLabel,
   type BannerCandidates,
+  type BannerListStatus,
 } from "../../../utils/contentBoard";
 
-// Blog Automation → "Add images to drafts": lists drafts without a title
-// image; staff tick some (max 50) and the automation makes a Claude banner
-// for each and attaches it. The article itself is never changed, and only
-// drafts are touched.
+// Blog Automation → "Add images to blogs": lists blogs without a title
+// image, as Drafts or Published; staff tick some (max 50) and the
+// automation makes a Claude banner for each and attaches it as the title
+// image. The article, title and status are never changed. Published blogs
+// are live, so they need an extra "I understand" tick and are sent with
+// allowPublished.
 
 const MAX = 50;
+
+const LISTS: { id: BannerListStatus; label: string }[] = [
+  { id: "draft", label: "Drafts" },
+  { id: "published", label: "Published" },
+];
 
 export default function BannerRequestDrawer({
   open,
@@ -33,39 +41,56 @@ export default function BannerRequestDrawer({
   onQueued: () => void;
 }) {
   const { showToast } = useToast();
+  const [list, setList] = useState<BannerListStatus>("draft");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<BannerCandidates | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [liveConfirmed, setLiveConfirmed] = useState(false);
   const [sending, setSending] = useState(false);
+  const live = list === "published";
 
-  const load = useCallback(async (target: number) => {
+  // Only the newest load may update the list (switching lists or pages
+  // quickly must not show an older answer).
+  const requestId = useRef(0);
+  const load = useCallback(async (target: number, status: BannerListStatus) => {
+    const id = ++requestId.current;
     setLoading(true);
     setError(null);
-    const result = await contentAutomationService.getBannerCandidates(target);
+    const result = await contentAutomationService.getBannerCandidates(
+      target,
+      status,
+    );
+    if (id !== requestId.current) return;
     setLoading(false);
     if (result.error || !result.data) {
       setError(
         result.status === 404
-          ? "Adding images to drafts isn't available on the server yet."
-          : result.error || "Couldn't load the drafts.",
+          ? "Adding images to blogs isn't available on the server yet."
+          : result.error || "Couldn't load the blogs.",
       );
       return;
     }
     setData(result.data);
   }, []);
 
-  // Fresh selection each time the drawer opens; kept across pages.
+  // Fresh start each time the drawer opens or the list changes; the
+  // selection is kept across pages of the same list.
   useEffect(() => {
-    if (open) setSelected(new Set());
-  }, [open]);
+    if (!open) return;
+    setSelected(new Set());
+    setLiveConfirmed(false);
+    setPage(1);
+    setData(null);
+  }, [open, list]);
 
   useEffect(() => {
-    if (open) void load(page);
-  }, [open, page, load]);
+    if (open) void load(page, list);
+  }, [open, page, list, load]);
 
-  const selectable = (data?.drafts || []).filter((d) => !d.bannerJob);
+  const rows = data?.drafts || [];
+  const selectable = rows.filter((d) => !d.bannerJob);
   const allOnPage =
     selectable.length > 0 && selectable.every((d) => selected.has(d.blogId));
   const someOnPage = selectable.some((d) => selected.has(d.blogId));
@@ -92,7 +117,10 @@ export default function BannerRequestDrawer({
 
   const submit = async () => {
     setSending(true);
-    const result = await contentAutomationService.requestBanners([...selected]);
+    const result = await contentAutomationService.requestBanners(
+      [...selected],
+      { allowPublished: live && liveConfirmed },
+    );
     setSending(false);
     if (result.error || !result.data) {
       showToast(
@@ -104,9 +132,7 @@ export default function BannerRequestDrawer({
       return;
     }
     const { queued, skipped } = result.data;
-    const titles = new Map(
-      (data?.drafts || []).map((d) => [d.blogId, d.title]),
-    );
+    const titles = new Map(rows.map((d) => [d.blogId, d.title]));
     const skippedText = skipped
       .slice(0, 3)
       .map(
@@ -123,18 +149,19 @@ export default function BannerRequestDrawer({
     );
     onQueued();
     if (queued.length) onClose();
-    else void load(page);
+    else void load(page, list);
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  const noun = live ? "published blog" : "draft";
 
   return (
     <SidebarDialog
       open={open}
       onClose={onClose}
       busy={sending}
-      title="Add images to drafts"
-      description="Claude makes a branded banner for each draft you tick and attaches it. The article isn't changed and nothing is published."
+      title="Add images to blogs"
+      description="Claude makes a branded banner for each blog you tick and sets it as the title image. The article, title and status aren't changed, and nothing is published or unpublished."
       size="md"
       widthStorageKey="aquacrm:content-banners-width"
       footer={
@@ -145,7 +172,9 @@ export default function BannerRequestDrawer({
           <LiquidButton
             type="button"
             variant="primary"
-            disabled={selected.size === 0 || sending}
+            disabled={
+              selected.size === 0 || sending || (live && !liveConfirmed)
+            }
             requestState={sending ? "loading" : "idle"}
             loadingLabel="Queuing…"
             onClick={() => void submit()}
@@ -156,28 +185,68 @@ export default function BannerRequestDrawer({
         </>
       }
     >
+      <div
+        className="mb-3 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Which blogs"
+      >
+        {LISTS.map((item) => (
+          <LiquidButton
+            key={item.id}
+            type="button"
+            variant={list === item.id ? "primary" : "soft"}
+            aria-pressed={list === item.id}
+            disabled={sending}
+            onClick={() => setList(item.id)}
+          >
+            {item.label}
+          </LiquidButton>
+        ))}
+      </div>
+
+      {live && (
+        <div className="mb-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-100">
+          <p className="flex items-start gap-2">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            These blogs are live on aquakart.co.in. The new banner becomes their
+            title image and shows on the site at its next refresh. Only the
+            image and its alt text are added.
+          </p>
+          <LiquidCheckbox
+            wrapperClassName="mt-2"
+            checked={liveConfirmed}
+            onChange={(event) => setLiveConfirmed(event.target.checked)}
+            label="I understand these blogs are live"
+          />
+        </div>
+      )}
+
       <SidebarRequestBanner
         state={error ? "error" : "idle"}
         message={error}
-        title="Couldn't load the drafts"
+        title="Couldn't load the blogs"
       />
       {loading && (
         <p className="inline-flex items-center gap-2 text-sm text-neutral-600 dark:text-white/60">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading drafts…
+          Loading…
         </p>
       )}
 
       {data && !loading && (
         <>
           <p className="mb-3 text-sm text-neutral-700 dark:text-white/75">
-            {data.total} draft{data.total === 1 ? "" : "s"} without an image.
-            Banners are made one after another after the day's slots, about a
-            minute each; follow them on the slot board. Up to {MAX} at a time.
+            {data.total} {noun}
+            {data.total === 1 ? "" : "s"} without an image. Banners are made one
+            after another after the day's slots, about a minute each; follow
+            them on the slot board. Up to {MAX} at a time.
           </p>
-          {data.drafts.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="text-sm text-neutral-600 dark:text-white/60">
-              Every draft already has an image.
+              Every {noun} already has an image.
             </p>
           ) : (
             <>
@@ -189,34 +258,38 @@ export default function BannerRequestDrawer({
                 label={<strong>Select all on this page</strong>}
               />
               <ul className="mt-2 space-y-1">
-                {data.drafts.map((draft) => (
+                {rows.map((row) => (
                   <li
-                    key={draft.blogId}
+                    key={row.blogId}
                     className="flex items-start justify-between gap-2 rounded-xl px-1 py-1"
                   >
                     <LiquidCheckbox
-                      checked={selected.has(draft.blogId)}
-                      disabled={Boolean(draft.bannerJob)}
-                      onChange={() => toggle(draft.blogId)}
+                      checked={selected.has(row.blogId)}
+                      disabled={Boolean(row.bannerJob)}
+                      onChange={() => toggle(row.blogId)}
                       label={
                         <span className="min-w-0 break-words">
-                          {draft.title}
-                          {draft.createdAt && (
+                          {row.title}
+                          {row.createdAt && (
                             <span className="block text-xs text-neutral-500 dark:text-white/50">
-                              {new Date(draft.createdAt).toLocaleDateString(
+                              {new Date(row.createdAt).toLocaleDateString(
                                 "en-IN",
-                                { day: "numeric", month: "short" },
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
                               )}
                             </span>
                           )}
                         </span>
                       }
                     />
-                    {draft.bannerJob && (
+                    {row.bannerJob && (
                       <LiquidBadge className="shrink-0">
                         {jobStatusLabel({
                           kind: "banner",
-                          status: draft.bannerJob.status,
+                          status: row.bannerJob.status,
                         })}
                       </LiquidBadge>
                     )}

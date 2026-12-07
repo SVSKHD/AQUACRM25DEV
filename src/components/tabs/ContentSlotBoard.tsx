@@ -505,7 +505,7 @@ export default function ContentSlotBoard({
 
             <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
-                Images for existing drafts
+                Images for existing blogs
               </h3>
               {manage && (
                 <LiquidButton
@@ -514,14 +514,14 @@ export default function ContentSlotBoard({
                   onClick={() => setBannersOpen(true)}
                 >
                   <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                  Add images to drafts
+                  Add images to blogs
                 </LiquidButton>
               )}
             </div>
             <p className="mb-3 text-sm text-neutral-600 dark:text-white/60">
-              Drafts saved without an image (for example by the older AI blog
-              drafts job) can get a Claude banner here. Only the image is added;
-              the article isn't changed.
+              Drafts and published blogs without an image can get a Claude
+              banner here (published ones only after you confirm they are live).
+              Only the title image is added; the article isn't changed.
             </p>
             {board.banners.jobs.length > 0 ? (
               <div className="grid gap-4 lg:grid-cols-2">

@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-07 — Blog Automation: Claude images for published blogs too
+
+- What: the banner drawer is now "Add images to blogs" with a Drafts | Published switch (GET /content-automation/banners/candidates?status=draft|published). The Published list shows an amber note that these blogs are live and an "I understand these blogs are live" tick; Make banners stays disabled until it is ticked and then sends allowPublished: true. Switching lists resets the ticks and the confirmation; only the newest list load is shown. Board section renamed "Images for existing blogs" / "Add images to blogs"; a finished banner card says "Banner added as the title image".
+- Files: src/components/modular/content/BannerRequestDrawer.tsx, src/components/tabs/ContentSlotBoard.tsx, src/utils/contentBoard.ts (BannerListStatus, candidate status, is_published reason), src/services/contentAutomationService.ts (getBannerCandidates status, requestBanners allowPublished) + test
+- Why: user wants the published blogs that have no image to get Claude banners from the CRM as well.
+- Watch: needs backend AQUAKARTBACKEND feat/content-banners-published (older server: the Published list shows drafts and published ones are skipped). Only the title image and alt text change; the article and status do not.
+
 ### 2026-12-06 — Blog Automation: Claude images for existing image-less drafts
 
 - What: new "Images for existing drafts" section on the Slot board with "Add images to drafts" (settings.manage). It opens `BannerRequestDrawer`: drafts without a title image from `GET /content-automation/banners/candidates` (paged by 50, newest first; drafts already queued show their status and can't be ticked), tick up to 50 (selection kept across pages, Select all on this page), "Make N banners" → `POST /content-automation/banners`; a toast says how many were queued and why others were skipped. Banner jobs show as cards in that section ("Banner", status "Banner added" when done) with the same Details / Retry / Run now; Skip isn't offered for them.
