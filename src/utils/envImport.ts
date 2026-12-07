@@ -52,6 +52,55 @@ export const parseEnvFile = (source: string): EnvParseResult => {
   };
 };
 
+export class EnvJsonError extends Error {}
+
+const jsonValue = (value: unknown): string => {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
+  return JSON.stringify(value);
+};
+
+/** True when the text looks like JSON rather than a .env file. */
+export const looksLikeJson = (source: string) =>
+  /^\s*[[{]/.test(source.replace(BYTE_ORDER_MARK, ""));
+
+/**
+ * A JSON object of { "KEY": value } pairs. Strings are kept as they are,
+ * numbers and booleans become text, null is empty (skipped like an empty
+ * .env value), nested objects/arrays are stored as JSON text. Keys are not
+ * renamed: invalid names show as skipped in the review. Throws EnvJsonError
+ * with a message for the user.
+ */
+export const parseEnvJson = (source: string): EnvParseResult => {
+  let data: unknown;
+  try {
+    data = JSON.parse(source.replace(BYTE_ORDER_MARK, ""));
+  } catch (error) {
+    throw new EnvJsonError(
+      `That isn't valid JSON (${error instanceof Error ? error.message : "parse error"}).`,
+    );
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw new EnvJsonError(
+      'Expected one JSON object of key/value pairs, like {"META_APP_ID": "123"}.',
+    );
+  const record = data as Record<string, unknown>;
+  if (record.type === "service_account" && "private_key" in record)
+    throw new EnvJsonError(
+      "This is a Firebase service account file. Use the “Firebase service account” button instead.",
+    );
+  return {
+    entries: Object.entries(record).map(([key, value]) => ({
+      key,
+      value: jsonValue(value),
+    })),
+    // JSON.parse keeps only the last of repeated keys and can't report them.
+    duplicates: [],
+  };
+};
+
 // Same guess as the CLI: names that look like secrets are masked; obvious
 // settings are plain. Additionally, a URL with user:password@ is secret.
 const SECRET_HINT = /KEY|SECRET|PASSWORD|TOKEN|PRIVATE|PIN|AUTH|CREDENTIAL/;

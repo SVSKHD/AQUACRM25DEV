@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-07 — Settings → Environment: import key/value pairs from JSON
+
+- What: the "Import .env" drawer (now "Import .env / JSON") also takes a JSON object of key/value pairs, pasted or as a .json file. Text starting with `{` is read as JSON (`parseEnvJson`): text values kept, numbers/booleans become text, null is empty (skipped), nested objects/lists are stored as JSON text, key names are not changed (invalid ones show as skipped). Then the same review table, Secret guess, Replace option, one-by-one save, Stop and Retry as a .env. A Firebase service-account JSON is refused with a pointer to the Firebase button. Invalid JSON or an array shows a message.
+- Files: src/utils/envImport.ts (`parseEnvJson`, `looksLikeJson`, `EnvJsonError`) + test (+3), src/components/modular/settings/EnvImportDialog.tsx, src/components/tabs/SettingsTab.tsx (button label), docs/ELEMENTS.md
+- Why: user wants to import keys from a JSON file as well as .env and the Firebase file.
+- Watch: JSON can't report repeated keys (JSON.parse keeps the last). Nothing is sent before Import, like the .env path.
+
 ### 2026-12-07 — Instagram square posts: Social Posts screen, slot board section, Settings switch
 
 - What: new **Social Posts** tab (after Blog Automation, icon Camera): lists social post drafts from GET /crm/social-posts with status filters and a Review drawer to edit the caption/alt text, approve or reject (optional note) and, for approved posts, publish to Instagram after a confirm dialog. Every write sends the revision shown; a conflict reloads the post. The Slot board gets an "Instagram posts" section (the day's square Instagram jobs, "Ready for approval" when done, Open in Social Posts) and Settings an "Instagram" section with "Instagram post for each blog" (instagram.squareDrafts). Also fixed the docs.md content-automation row, which pipes in the text had split into extra table columns.
