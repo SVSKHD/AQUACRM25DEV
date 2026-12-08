@@ -86,7 +86,7 @@ function OriginDetails({ origin }: { origin: SocialOrigin | null }) {
     ["Image", summary.image],
     ["Image model", origin.imageModel],
     ["Caption written by", origin.captionModel],
-    ["Blog slot", origin.contentJob],
+    [origin.festival ? "Festival job" : "Blog slot", origin.contentJob],
   ];
   return (
     <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">

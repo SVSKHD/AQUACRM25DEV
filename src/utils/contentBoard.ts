@@ -10,6 +10,8 @@ export type BoardJob = {
   kind: "slot" | "buffer" | "banner" | "social";
   date: string | null;
   slot: string | null;
+  /** Festival greeting posts: the festival's name. */
+  festival: string | null;
   status: string;
   progress: number;
   steps: number;
@@ -119,6 +121,7 @@ export const normalizeBoardJob = (raw: unknown): BoardJob | null => {
         : "slot",
     date: str(raw.date),
     slot: str(raw.slot),
+    festival: str(raw.festival),
     status: str(raw.status)!,
     progress: num(raw.progress),
     steps: num(raw.steps, 5),

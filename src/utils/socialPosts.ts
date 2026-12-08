@@ -24,6 +24,8 @@ export type SocialOrigin = {
   captionModel: string | null;
   contentJob: string | null;
   blogId: string | null;
+  /** Festival greeting posts: the festival. */
+  festival: string | null;
 };
 
 export type SocialPost = {
@@ -97,6 +99,7 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
             captionModel: str(origin.captionModel),
             contentJob: str(origin.contentJob),
             blogId: str(origin.blogId),
+            festival: str(origin.festival),
           }
         : null,
     title: str(raw.title) || "(untitled)",
@@ -152,7 +155,7 @@ export const normalizeSocialPostList = (raw: unknown): SocialPostList => {
 const IMAGE_PROVIDERS: Record<string, string> = {
   svg: "Claude (drawn as SVG)",
   cloudflare: "Cloudflare Flux",
-  gemini: "Gemini",
+  gemini: "Gemini (Nano Banana)",
 };
 
 // Short text for the card ("source") and the image line for the drawer.
@@ -165,7 +168,9 @@ export const originSummary = (origin: SocialOrigin | null) => {
   switch (origin.kind) {
     case "automation":
       return {
-        source: "Blog Automation",
+        source: origin.festival
+          ? `Festival greeting · ${origin.festival}`
+          : "Blog Automation",
         image: image ? `Image by ${image}` : "Image provider not recorded",
       };
     case "google_drive":

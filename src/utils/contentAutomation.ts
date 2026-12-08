@@ -33,9 +33,46 @@ export type ContentSettings = {
   alerts: { discordWebhookSecretKey: string };
   links: { crmDraftUrl: string };
   /** Missing on servers older than the Instagram square drafts. */
-  instagram?: { squareDrafts: boolean };
+  instagram?: {
+    squareDrafts: boolean;
+    /** Missing on servers older than the Gemini photo squares. */
+    imageSource?: InstagramImageSource;
+    photoModel?: string;
+  };
+  /** Festival greeting posts; missing on older servers. */
+  festivals?: FestivalSettings;
 };
 
+export type InstagramImageSource = "gemini_photo" | "blog_illustration";
+
+export type Festival = {
+  name: string;
+  date: string;
+  enabled: boolean;
+  note?: string;
+};
+
+export type FestivalSettings = {
+  enabled: boolean;
+  leadDays: number;
+  postAt: string;
+  list: Festival[];
+};
+
+export const MAX_FESTIVALS = 80;
+const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const realDate = (value: string) => {
+  const at = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
+};
+/** Same rule as the backend's job slot: one greeting per festival and date. */
+export const festivalKey = (festival: Pick<Festival, "name" | "date">) =>
+  `${festival.date}:${festival.name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)}`;
 export type SecretStatus = {
   name: string;
   envKey: string;
@@ -80,7 +117,8 @@ export const PROVIDERS: { id: ProviderName; label: string; usedFor: string }[] =
     {
       id: "gemini",
       label: "Gemini",
-      usedFor: "Illustration fallback (uses the existing GEMINI_KEY)",
+      usedFor:
+        "Instagram photos (Nano Banana) and illustration fallback (uses the existing GEMINI_KEY)",
     },
     {
       id: "discord",
@@ -222,6 +260,36 @@ export const validateContentSettings = (
     settings.bufferTarget > 20
   )
     errors.bufferTarget = "Whole number, 0–20";
+  const photoModel = settings.instagram?.photoModel;
+  if (photoModel !== undefined && photoModel.trim().length < 3)
+    errors["instagram.photoModel"] = "Enter the Gemini image model id";
+  const festivals = settings.festivals;
+  if (festivals) {
+    if (
+      !Number.isInteger(festivals.leadDays) ||
+      festivals.leadDays < 1 ||
+      festivals.leadDays > 7
+    )
+      errors["festivals.leadDays"] = "Whole days, 1–7";
+    if (!TIME.test(festivals.postAt)) errors["festivals.postAt"] = "Use HH:MM";
+    if (festivals.list.length > MAX_FESTIVALS)
+      errors["festivals.list"] = `At most ${MAX_FESTIVALS} festivals`;
+    const keys = new Set<string>();
+    festivals.list.forEach((festival, index) => {
+      const name = festival.name.trim();
+      if (name.length < 2 || name.length > 60 || !/[a-z0-9]/i.test(name))
+        errors[`festivals.list.${index}.name`] = "2–60 characters";
+      if (!DATE.test(festival.date) || !realDate(festival.date))
+        errors[`festivals.list.${index}.date`] = "Pick a real date";
+      const key = festivalKey({ name, date: festival.date });
+      if (keys.has(key))
+        errors[`festivals.list.${index}.name`] =
+          `"${name}" is listed twice on ${festival.date}`;
+      keys.add(key);
+      if ((festival.note || "").length > 200)
+        errors[`festivals.list.${index}.note`] = "At most 200 characters";
+    });
+  }
   const link = settings.links.crmDraftUrl.trim();
   if (link && (!/^https:\/\/\S+$/.test(link) || !link.includes("{id}")))
     errors["links.crmDraftUrl"] =

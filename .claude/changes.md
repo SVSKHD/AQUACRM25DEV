@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-08 — Blog Automation: Gemini photo Instagram posts and festival greetings
+
+- What: Settings → Instagram gets "Picture" (Photo by Gemini (Nano Banana) / Reuse the blog illustration) and "Gemini photo model" (default gemini-2.5-flash-image). New "Festival greetings" section: on/off, days before, post time, and the festival list (name, date, optional hint for Claude, On, remove, Add festival) with checks mirroring the backend (real date, one greeting per festival and date, 1–7 days, HH:MM). The Instagram switch now keeps the other Instagram fields. Slot board: festival jobs show as "Festival greeting · Diwali (date)"; the section text explains photos and greetings. Social Posts: festival posts get the badge "Festival greeting · Diwali", Gemini images read "Gemini (Nano Banana)". Gemini's provider row mentions Instagram photos.
+- Files: src/utils/contentAutomation.ts (`Festival`, `FestivalSettings`, `InstagramImageSource`, `festivalKey`, `MAX_FESTIVALS`, checks) + test (+2), src/components/tabs/ContentAutomationTab.tsx, src/utils/contentBoard.ts (`festival`), src/components/tabs/ContentSlotBoard.tsx, src/utils/socialPosts.ts (`origin.festival`) + test, src/components/tabs/SocialPostsTab.tsx
+- Why: user wants photo-realistic Instagram pictures like ChatGPT / Gemini Nano Banana with Claude choosing the scene, a greeting post per festival, and no duplicates (backend AQUAKARTBACKEND feat/instagram-photos-festivals).
+- Watch: the new controls only show when the server sends `instagram.imageSource` / `festivals` (older servers: hidden). Lunar festival dates must be checked each year.
+
 ### 2026-12-07 — Social Posts: each card shows where the post and its image came from
 
 - What: cards show a source badge (Blog Automation / Uploaded via ChatGPT or another connector client / Google Drive folder / Made in the CRM) and who made the image ("Image by Claude (drawn as SVG)", "Cloudflare Flux", "Gemini", or "Poster uploaded as is"). The Review drawer lists source, image, image model, caption model and the blog slot. Older servers send no origin and nothing is shown.
