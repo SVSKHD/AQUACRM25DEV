@@ -5,7 +5,9 @@ import {
   normalizeContentView,
   normalizeTestResult,
   settingsChanged,
+  festivalKey,
   validateContentSettings,
+  type Festival,
   type ContentSettings,
   type SecretStatus,
 } from "./contentAutomation";
@@ -141,5 +143,55 @@ describe("helpers", () => {
         "gemini",
       ),
     ).toMatchObject({ ok: true, message: "Gemini OK", durationMs: 40 });
+  });
+});
+
+describe("festival and Instagram photo settings", () => {
+  const withFestivals = (list: Festival[], extra = {}) => ({
+    ...settings(),
+    instagram: {
+      squareDrafts: true,
+      imageSource: "gemini_photo" as const,
+      photoModel: "gemini-2.5-flash-image",
+    },
+    festivals: { enabled: true, leadDays: 2, postAt: "08:00", list, ...extra },
+  });
+
+  it("accepts a valid calendar and refuses repeats, bad dates and ranges", () => {
+    expect(
+      validateContentSettings(
+        withFestivals([
+          { name: "Diwali", date: "2027-10-29", enabled: true },
+          { name: "Holi", date: "2027-03-22", enabled: true },
+        ]),
+      ),
+    ).toEqual({});
+    const errors = validateContentSettings(
+      withFestivals(
+        [
+          { name: "Diwali", date: "2027-10-29", enabled: true },
+          { name: "diwali ", date: "2027-10-29", enabled: true },
+          { name: "Holi", date: "2027-02-30", enabled: true },
+          { name: "", date: "", enabled: true },
+        ],
+        { leadDays: 9, postAt: "8am" },
+      ),
+    );
+    expect(errors["festivals.list.1.name"]).toMatch(/listed twice/);
+    expect(errors["festivals.list.2.date"]).toMatch(/real date/);
+    expect(errors["festivals.list.3.name"]).toBeTruthy();
+    expect(errors["festivals.leadDays"]).toBeTruthy();
+    expect(errors["festivals.postAt"]).toBeTruthy();
+  });
+
+  it("matches the backend's one-greeting-per-festival-and-date key", () => {
+    expect(festivalKey({ name: "Makar Sankranti", date: "2027-01-14" })).toBe(
+      "2027-01-14:makar-sankranti",
+    );
+    const noModel = withFestivals([]);
+    noModel.instagram.photoModel = " ";
+    expect(
+      validateContentSettings(noModel)["instagram.photoModel"],
+    ).toBeTruthy();
   });
 });

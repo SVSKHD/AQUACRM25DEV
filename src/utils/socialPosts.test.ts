@@ -107,6 +107,7 @@ describe("social post origin", () => {
     captionModel: null,
     contentJob: null,
     blogId: null,
+    festival: null,
   };
 
   it("reads the origin and leaves it null when an older server sends none", () => {
@@ -139,7 +140,15 @@ describe("social post origin", () => {
       image: "Image by Claude (drawn as SVG)",
     });
     expect(auto("cloudflare")?.image).toBe("Image by Cloudflare Flux");
-    expect(auto("gemini")?.image).toBe("Image by Gemini");
+    expect(auto("gemini")?.image).toBe("Image by Gemini (Nano Banana)");
+    expect(
+      originSummary({
+        ...base,
+        kind: "automation",
+        imageProvider: "gemini",
+        festival: "Diwali",
+      })?.source,
+    ).toBe("Festival greeting · Diwali");
     expect(auto(null)?.image).toBe("Image provider not recorded");
     expect(
       originSummary({ ...base, kind: "connector", client: "ChatGPT" })?.source,

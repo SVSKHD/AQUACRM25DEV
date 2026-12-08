@@ -145,7 +145,9 @@ function JobCard({
               : job.kind === "banner"
                 ? "Banner"
                 : job.kind === "social"
-                  ? `Instagram · ${(job.slot || "").replace(/^ig-/, "")}`
+                  ? job.festival
+                    ? `Festival greeting · ${job.festival} (${job.date || ""})`
+                    : `Instagram · ${(job.slot || "").replace(/^ig-/, "")}`
                   : job.slot}
           </h3>
           {job.kind === "slot" && (
@@ -531,10 +533,11 @@ export default function ContentSlotBoard({
               </LiquidButton>
             </div>
             <p className="mb-3 text-sm text-neutral-600 dark:text-white/60">
-              After each blog draft, the same banner is made as a 1000×1000
-              Instagram post with a Claude caption. It waits in Social Posts
-              until someone approves and publishes it (switch in Settings →
-              Instagram).
+              After each blog draft, a 1000×1000 Instagram post is made (a
+              Gemini photo or the blog illustration, with a Claude caption),
+              plus a greeting post a few days before each festival. They wait in
+              Social Posts until someone approves and publishes them (Settings →
+              Instagram and Festival greetings).
             </p>
             {board.social.jobs.length > 0 ? (
               <div className="grid gap-4 lg:grid-cols-2">

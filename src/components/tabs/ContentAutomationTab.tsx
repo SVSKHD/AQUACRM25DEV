@@ -25,6 +25,7 @@ import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import ContentViewSwitch from "../modular/content/ContentViewSwitch";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
+  MAX_FESTIVALS,
   MAX_SLOTS,
   PROVIDERS,
   describeSecret,
@@ -35,6 +36,7 @@ import {
   type ContentAutomationView,
   type ContentSettings,
   type ImageProvider,
+  type InstagramImageSource,
   type ProviderName,
   type ProviderTestResult,
   type SecretStatus,
@@ -413,19 +415,234 @@ export default function ContentAutomationTab({
 
         <Section
           title="Instagram"
-          description="After each slot's blog draft, the same banner is made as a 1000×1000 square with a caption written by Claude, and saved as an Instagram draft in Social Posts. Nothing is posted until someone approves and publishes it there."
+          description="After each slot's blog draft, a 1000×1000 square with a caption written by Claude is saved as an Instagram draft in Social Posts. Nothing is posted until someone approves and publishes it there."
         >
           <LiquidCheckbox
             checked={form.instagram?.squareDrafts ?? true}
             disabled={readOnly}
             onChange={(event) =>
               update((draft) => {
-                draft.instagram = { squareDrafts: event.target.checked };
+                draft.instagram = {
+                  ...draft.instagram,
+                  squareDrafts: event.target.checked,
+                };
               })
             }
             label={<strong>Instagram post for each blog</strong>}
           />
+          {form.instagram?.imageSource !== undefined && (
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <LiquidSelect
+                  label="Picture"
+                  value={form.instagram.imageSource}
+                  disabled={readOnly}
+                  onChange={(event) =>
+                    update((draft) => {
+                      draft.instagram = {
+                        squareDrafts: draft.instagram?.squareDrafts ?? true,
+                        ...draft.instagram,
+                        imageSource: event.target.value as InstagramImageSource,
+                      };
+                    })
+                  }
+                >
+                  <option value="gemini_photo">
+                    Photo by Gemini (Nano Banana)
+                  </option>
+                  <option value="blog_illustration">
+                    Reuse the blog illustration
+                  </option>
+                </LiquidSelect>
+                <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
+                  {form.instagram.imageSource === "gemini_photo"
+                    ? "Claude picks a scene that differs from recent posts; Gemini makes a photo-realistic picture; the text and the real white logo are added on top. Pictures too close to a recent one are made again. If Gemini keeps failing, the blog illustration is used."
+                    : "The square reuses the blog banner's illustration (no new picture)."}
+                </p>
+              </div>
+              {form.instagram.imageSource === "gemini_photo" && (
+                <div className="min-w-0">
+                  <LiquidInput
+                    label="Gemini photo model"
+                    value={form.instagram.photoModel ?? ""}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      update((draft) => {
+                        draft.instagram = {
+                          squareDrafts: draft.instagram?.squareDrafts ?? true,
+                          ...draft.instagram,
+                          photoModel: event.target.value.trim(),
+                        };
+                      })
+                    }
+                  />
+                  <FieldError message={err("instagram.photoModel")} />
+                  <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
+                    gemini-2.5-flash-image is Nano Banana. Uses GEMINI_KEY,
+                    which needs image generation (billing) enabled; check it
+                    with Test under Gemini below.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </Section>
+
+        {form.festivals && (
+          <Section
+            title="Festival greetings"
+            description="For each festival below, a greeting post (Claude's wishes and scene, a Gemini photo, the real logo) is saved as an Instagram draft in Social Posts a few days before, planned for the post time on the day. One post per festival and date. Lunar festival dates change every year: check them here."
+          >
+            <LiquidCheckbox
+              checked={form.festivals.enabled}
+              disabled={readOnly}
+              onChange={(event) =>
+                update((draft) => {
+                  if (draft.festivals)
+                    draft.festivals.enabled = event.target.checked;
+                })
+              }
+              label={<strong>Festival greeting posts</strong>}
+            />
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <LiquidInput
+                  label="Make the draft (days before)"
+                  type="number"
+                  min={1}
+                  max={7}
+                  value={String(form.festivals.leadDays)}
+                  disabled={readOnly}
+                  onChange={(event) =>
+                    update((draft) => {
+                      if (draft.festivals)
+                        draft.festivals.leadDays = numberValue(
+                          event.target.value,
+                        );
+                    })
+                  }
+                />
+                <FieldError message={err("festivals.leadDays")} />
+              </div>
+              <div className="min-w-0">
+                <LiquidInput
+                  label="Post time on the day"
+                  type="time"
+                  value={form.festivals.postAt}
+                  disabled={readOnly}
+                  onChange={(event) =>
+                    update((draft) => {
+                      if (draft.festivals)
+                        draft.festivals.postAt = event.target.value;
+                    })
+                  }
+                />
+                <FieldError message={err("festivals.postAt")} />
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {form.festivals.list.map((festival, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 p-3 dark:border-white/10 sm:grid-cols-[1.2fr_1fr_1.6fr_auto_auto] sm:items-end"
+                >
+                  <div className="min-w-0">
+                    <LiquidInput
+                      label="Festival"
+                      value={festival.name}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        update((draft) => {
+                          if (draft.festivals)
+                            draft.festivals.list[index].name =
+                              event.target.value;
+                        })
+                      }
+                    />
+                    <FieldError message={err(`festivals.list.${index}.name`)} />
+                  </div>
+                  <div className="min-w-0">
+                    <LiquidInput
+                      label="Date"
+                      type="date"
+                      value={festival.date}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        update((draft) => {
+                          if (draft.festivals)
+                            draft.festivals.list[index].date =
+                              event.target.value;
+                        })
+                      }
+                    />
+                    <FieldError message={err(`festivals.list.${index}.date`)} />
+                  </div>
+                  <div className="min-w-0">
+                    <LiquidInput
+                      label="Hint for Claude (optional)"
+                      value={festival.note ?? ""}
+                      disabled={readOnly}
+                      placeholder="e.g. Telangana harvest festival, kites"
+                      onChange={(event) =>
+                        update((draft) => {
+                          if (!draft.festivals) return;
+                          const value = event.target.value;
+                          const row = draft.festivals.list[index];
+                          if (value) row.note = value;
+                          else delete row.note;
+                        })
+                      }
+                    />
+                    <FieldError message={err(`festivals.list.${index}.note`)} />
+                  </div>
+                  <LiquidCheckbox
+                    checked={festival.enabled}
+                    disabled={readOnly}
+                    label="On"
+                    onChange={(event) =>
+                      update((draft) => {
+                        if (draft.festivals)
+                          draft.festivals.list[index].enabled =
+                            event.target.checked;
+                      })
+                    }
+                  />
+                  {!readOnly && (
+                    <LiquidIconButton
+                      type="button"
+                      aria-label={`Remove ${festival.name || "festival"}`}
+                      onClick={() =>
+                        update((draft) => {
+                          draft.festivals?.list.splice(index, 1);
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </LiquidIconButton>
+                  )}
+                </div>
+              ))}
+              <FieldError message={err("festivals.list")} />
+              {!readOnly && form.festivals.list.length < MAX_FESTIVALS && (
+                <LiquidButton
+                  type="button"
+                  variant="ghost"
+                  onClick={() =>
+                    update((draft) => {
+                      draft.festivals?.list.push({
+                        name: "",
+                        date: "",
+                        enabled: true,
+                      });
+                    })
+                  }
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Add festival
+                </LiquidButton>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section
           title="Banner images"
