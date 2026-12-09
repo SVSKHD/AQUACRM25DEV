@@ -49,7 +49,7 @@ import {
 // publishes. Credentials are write-only: typed values are sent once and
 // cleared, never kept in state after saving or stored in the browser.
 
-export type ContentAutomationViewId = "slots" | "settings";
+export type ContentAutomationViewId = "slots" | "studio" | "settings";
 
 const IMAGE_PROVIDERS: ImageProvider[] = ["cloudflare", "gemini"];
 const PROVIDER_LABEL: Record<ImageProvider, string> = {
