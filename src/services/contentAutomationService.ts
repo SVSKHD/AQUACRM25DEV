@@ -20,6 +20,14 @@ import {
   type JobDetail,
   type SlotBoard,
 } from "../utils/contentBoard";
+import {
+  normalizeImageRequest,
+  normalizeImageStatus,
+  type ImageRequest,
+  type ImageStatus,
+} from "../utils/imageGeneration";
+
+export type ImageEstimate = { model: string; size: string; usd: number };
 
 export type JobActionName = "retry" | "skip" | "run-now";
 export type RunResult = { started: boolean; reason: string | null };
@@ -185,6 +193,57 @@ export const createContentAutomationService = (transport: Transport = api) => ({
     );
     if (response.error) return failure(response);
     return { data: runResult(response.data?.data) };
+  },
+
+  // Paid images: status, budget (backend estimate) and the latest requests.
+  async getImages(): Promise<Result<ImageStatus>> {
+    const response = await transport.get<Envelope>(
+      "/content-automation/images",
+    );
+    if (response.error) return failure(response);
+    const data = normalizeImageStatus(response.data?.data);
+    return data
+      ? { data }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  async estimateImage(
+    quality: string,
+    size = "1024x1024",
+  ): Promise<Result<ImageEstimate>> {
+    const query = new URLSearchParams({ quality, size }).toString();
+    const response = await transport.get<Envelope>(
+      `/content-automation/images/estimate?${query}`,
+    );
+    if (response.error) return failure(response);
+    const raw = (response.data?.data || {}) as Record<string, unknown>;
+    return {
+      data: {
+        model: String(raw.model || ""),
+        size: String(raw.size || size),
+        usd: Number(raw.usd) || 0,
+      },
+    };
+  },
+
+  async resolveImage(key: string): Promise<Result<ImageRequest>> {
+    const response = await transport.post<Envelope>(
+      `/content-automation/images/${encodeURIComponent(key)}/resolve`,
+    );
+    if (response.error) return failure(response);
+    const data = normalizeImageRequest(response.data?.data);
+    return data
+      ? { data }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  async reconcileImages(spentUsd: number, note: string): Promise<Result<true>> {
+    const response = await transport.post<Envelope>(
+      "/content-automation/images/budget/reconcile",
+      { spentUsd, note },
+    );
+    if (response.error) return failure(response);
+    return { data: true };
   },
 
   async testProvider(

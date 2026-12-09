@@ -2,10 +2,16 @@
 // normalisers and form checks for the Settings view. Secret values never
 // pass through here except as the one-off input the user typed.
 
+import {
+  validateImageGeneration,
+  type ImageGenerationSettings,
+} from "./imageGeneration";
+
 export type ContentSlot = { name: string; prepareAt: string; draftBy: string };
 
 export type ImageProvider = "cloudflare" | "gemini";
-export type ProviderName = "anthropic" | "cloudflare" | "gemini" | "discord";
+export type ProviderName =
+  "anthropic" | "cloudflare" | "gemini" | "openai" | "discord";
 
 export type ContentSettings = {
   enabled: boolean;
@@ -41,9 +47,13 @@ export type ContentSettings = {
   };
   /** Festival greeting posts; missing on older servers. */
   festivals?: FestivalSettings;
+  /** Paid image generation (OpenAI); missing on older servers. */
+  imageGeneration?: ImageGenerationSettings;
 };
 
-export type InstagramImageSource = "gemini_photo" | "blog_illustration";
+/** "gemini_photo" is what servers before the OpenAI switch send. */
+export type InstagramImageSource =
+  "photo" | "gemini_photo" | "blog_illustration";
 
 export type Festival = {
   name: string;
@@ -115,10 +125,16 @@ export const PROVIDERS: { id: ProviderName; label: string; usedFor: string }[] =
       usedFor: "Illustrations (Flux) and duplicate checks (embeddings)",
     },
     {
+      id: "openai",
+      label: "OpenAI (images)",
+      usedFor:
+        "Pictures only: blog banner artwork, Instagram and festival photos (GPT Image 2.6). The Test reads the model record and makes no image.",
+    },
+    {
       id: "gemini",
       label: "Gemini",
       usedFor:
-        "Instagram photos (Nano Banana) and illustration fallback (uses the existing GEMINI_KEY)",
+        "Image generation is off unless switched on under Image generation (uses the existing GEMINI_KEY; Gemini text features are not affected)",
     },
     {
       id: "discord",
@@ -290,6 +306,8 @@ export const validateContentSettings = (
         errors[`festivals.list.${index}.note`] = "At most 200 characters";
     });
   }
+  if (settings.imageGeneration)
+    Object.assign(errors, validateImageGeneration(settings.imageGeneration));
   const link = settings.links.crmDraftUrl.trim();
   if (link && (!/^https:\/\/\S+$/.test(link) || !link.includes("{id}")))
     errors["links.crmDraftUrl"] =
