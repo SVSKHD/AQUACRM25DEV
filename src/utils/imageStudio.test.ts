@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  normalizeStudioBlogs,
   normalizeStudioList,
   normalizeStudioResult,
   studioStatusLabel,
@@ -119,5 +120,28 @@ describe("image studio", () => {
       { mode: "same_concept", requestId: "req99999" },
     );
     expect(normalizeStudioResult({}).job).toBeNull();
+  });
+});
+
+describe("normalizeStudioBlogs", () => {
+  it("reads the { success, data } shape GET /all-blogs sends, and older shapes", () => {
+    const rows = [
+      { _id: "b1", title: " Hard water guide ", status: "published" },
+      { _id: "b2", title: "Draft post", status: "draft" },
+      { _id: "b3", title: "Old blog" },
+      { _id: "b4", title: "" },
+      { title: "No id" },
+    ];
+    const expected = [
+      { id: "b1", title: "Hard water guide", status: "published" },
+      { id: "b2", title: "Draft post", status: "draft" },
+      { id: "b3", title: "Old blog", status: "published" },
+    ];
+    expect(normalizeStudioBlogs({ success: true, data: rows })).toEqual(
+      expected,
+    );
+    expect(normalizeStudioBlogs({ blogs: rows })).toEqual(expected);
+    expect(normalizeStudioBlogs(rows)).toEqual(expected);
+    expect(normalizeStudioBlogs(null)).toEqual([]);
   });
 });
