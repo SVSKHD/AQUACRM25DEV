@@ -1,3 +1,4 @@
+import { extractArrayPayload } from "./apiPayload";
 import { normalizeBoardJob, statusLabel, type BoardJob } from "./contentBoard";
 
 // Blog Automation → Image studio. "Generate" queues one post: Claude writes
@@ -178,4 +179,28 @@ export const STUDIO_ERRORS: Record<string, string> = {
   NO_CONCEPT: "This post has no concept yet. Use New concept instead.",
   JOB_NOT_FOUND: "This post no longer exists.",
   INVALID_REQUEST: "Check the form.",
+};
+
+export type StudioBlogOption = { id: string; title: string; status: string };
+
+// Blogs for the "From a blog" picker. GET /all-blogs answers
+// { success, data: [...] }; older shapes ({ blogs }, a bare list) still work.
+export const normalizeStudioBlogs = (raw: unknown): StudioBlogOption[] => {
+  const body = raw as { blogs?: unknown } | null;
+  const rows: unknown[] = Array.isArray(body?.blogs)
+    ? (body.blogs as unknown[])
+    : extractArrayPayload(raw);
+  return rows
+    .map((row) => (row || {}) as Record<string, unknown>)
+    .filter(
+      (row) =>
+        typeof row._id === "string" &&
+        typeof row.title === "string" &&
+        row.title.trim(),
+    )
+    .map((row) => ({
+      id: String(row._id),
+      title: String(row.title).trim(),
+      status: row.status === "draft" ? "draft" : "published",
+    }));
 };

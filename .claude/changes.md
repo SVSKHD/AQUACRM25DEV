@@ -1,5 +1,11 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-09 — Image studio: "From a blog" now lists the blog titles
+
+- What: the blog picker was always empty because GET /all-blogs answers `{ success, data: [...] }` and the tab only read a bare list or `blogs`. New `normalizeStudioBlogs` reads all three shapes (same as Products → Blogs via `extractArrayPayload`); type to search, pick a blog, Generate.
+- Files: src/utils/imageStudio.ts (`normalizeStudioBlogs`, `StudioBlogOption`) + test (+1), src/components/tabs/ImageStudioTab.tsx
+- Why: user reported that choosing "From a blog" showed no blog titles.
+
 ### 2026-12-09 — Blog Automation: Image studio (Generate → Claude concept → GPT Image → logo → draft), queue and requeue
 
 - What: new third view "Image studio" (Slot board | Image studio | Settings, also in the sidebar). Status line (GPT Image ready or the server's problems, model, cost per picture, budget left, pictures used today). With settings.manage: "New post" with A topic / From a blog (searchable blog list) and an optional note for Claude; Generate opens a confirm with the estimate and budget, then `POST /content-automation/studio` with one requestId per press (kept after a network failure so a resend can't queue twice). Queue (newest first, refreshes every 8 s while something runs, else 30 s): status, 6-step bar (Queued → Concept → GPT photo → Logo → Checked → Draft), error, Claude's concept (eyebrow, headline, subline, the scene sent to GPT Image, caption), GPT photo and the final post with logo, model and cost, Review in Social Posts, Details (job drawer), Retry / Run now / Cancel (existing job actions), and Requeue: "New photo, same concept" or "New concept" (each confirmed with the cost).

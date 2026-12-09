@@ -47,11 +47,13 @@ import {
   STUDIO_ERRORS,
   STUDIO_STEPS,
   newRequestId,
+  normalizeStudioBlogs,
   studioStatusLabel,
   validateStudioForm,
   type RequeueMode,
   type StudioForm,
   type StudioJob,
+  type StudioBlogOption,
   type StudioList,
 } from "../../utils/imageStudio";
 import ContentJobDrawer from "../modular/content/ContentJobDrawer";
@@ -91,7 +93,7 @@ function ToneIcon({ tone }: { tone: StatusTone }) {
   return <Clock {...props} />;
 }
 
-type BlogOption = { id: string; title: string; status: string };
+type BlogOption = StudioBlogOption;
 
 type Pending =
   | { type: "generate" }
@@ -184,22 +186,7 @@ export default function ImageStudioTab({
         error?: string;
       };
       if (response?.error) throw new Error(response.error);
-      const body = response?.data as { blogs?: unknown } | unknown[] | null;
-      const rows = Array.isArray(body)
-        ? body
-        : Array.isArray((body as { blogs?: unknown })?.blogs)
-          ? ((body as { blogs: unknown[] }).blogs as unknown[])
-          : [];
-      setBlogs(
-        rows
-          .map((row) => row as Record<string, unknown>)
-          .filter((row) => typeof row?._id === "string" && row.title)
-          .map((row) => ({
-            id: String(row._id),
-            title: String(row.title),
-            status: typeof row.status === "string" ? row.status : "published",
-          })),
-      );
+      setBlogs(normalizeStudioBlogs(response?.data));
     } catch (loadError) {
       setBlogsError(
         loadError instanceof Error ? loadError.message : "Couldn't load blogs",
