@@ -1,13 +1,14 @@
-import { LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, SlidersHorizontal, Wand2 } from "lucide-react";
 import { LiquidButton } from "../../ui/liquid";
 
-// Slot board | Settings toggle shown at the top of both Content Automation
-// views, so neither depends on spotting the sidebar sub-items.
+// Slot board | Image studio | Settings toggle shown at the top of the
+// Content Automation views, so neither depends on spotting the sidebar sub-items.
 
-export type ContentViewId = "slots" | "settings";
+export type ContentViewId = "slots" | "studio" | "settings";
 
 const VIEWS = [
   { id: "slots", label: "Slot board", icon: LayoutGrid },
+  { id: "studio", label: "Image studio", icon: Wand2 },
   { id: "settings", label: "Settings", icon: SlidersHorizontal },
 ] as const;
 

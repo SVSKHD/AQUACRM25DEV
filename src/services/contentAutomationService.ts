@@ -26,6 +26,13 @@ import {
   type ImageRequest,
   type ImageStatus,
 } from "../utils/imageGeneration";
+import {
+  normalizeStudioList,
+  normalizeStudioResult,
+  type RequeueMode,
+  type StudioList,
+  type StudioRequestResult,
+} from "../utils/imageStudio";
 
 export type ImageEstimate = { model: string; size: string; usd: number };
 
@@ -244,6 +251,50 @@ export const createContentAutomationService = (transport: Transport = api) => ({
     );
     if (response.error) return failure(response);
     return { data: true };
+  },
+
+  // Image studio queue, newest first.
+  async getStudio(): Promise<Result<StudioList>> {
+    const response = await transport.get<Envelope>(
+      "/content-automation/studio?limit=30",
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeStudioList(response.data?.data) };
+  },
+
+  // "Generate": Claude concept -> GPT Image photo -> logo -> Instagram
+  // draft. requestId is one per press; resending it never queues twice.
+  async generateStudio(request: {
+    requestId: string;
+    topic?: string;
+    blogId?: string;
+    note?: string;
+  }): Promise<Result<StudioRequestResult>> {
+    const body: Record<string, string> = { requestId: request.requestId };
+    if (request.topic?.trim()) body.topic = request.topic.trim();
+    if (request.blogId) body.blogId = request.blogId;
+    if (request.note?.trim()) body.note = request.note.trim();
+    const response = await transport.post<Envelope>(
+      "/content-automation/studio",
+      body,
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeStudioResult(response.data?.data) };
+  },
+
+  // A new post from a finished one: same concept (new picture) or new
+  // concept (Claude and a new picture).
+  async requeueStudio(
+    key: string,
+    mode: RequeueMode,
+    requestId: string,
+  ): Promise<Result<StudioRequestResult>> {
+    const response = await transport.post<Envelope>(
+      `/content-automation/studio/${encodeURIComponent(key)}/requeue`,
+      { mode, requestId },
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeStudioResult(response.data?.data) };
   },
 
   async testProvider(
