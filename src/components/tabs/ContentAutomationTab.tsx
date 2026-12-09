@@ -23,6 +23,7 @@ import {
 } from "../ui/liquid";
 import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import ContentViewSwitch from "../modular/content/ContentViewSwitch";
+import ImageGenerationPanel from "../modular/content/ImageGenerationPanel";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
   MAX_FESTIVALS,
@@ -435,7 +436,12 @@ export default function ContentAutomationTab({
               <div className="min-w-0">
                 <LiquidSelect
                   label="Picture"
-                  value={form.instagram.imageSource}
+                  value={
+                    form.imageGeneration &&
+                    form.instagram.imageSource === "gemini_photo"
+                      ? "photo"
+                      : form.instagram.imageSource
+                  }
                   disabled={readOnly}
                   onChange={(event) =>
                     update((draft) => {
@@ -447,51 +453,78 @@ export default function ContentAutomationTab({
                     })
                   }
                 >
-                  <option value="gemini_photo">
-                    Photo by Gemini (Nano Banana)
+                  <option
+                    value={form.imageGeneration ? "photo" : "gemini_photo"}
+                  >
+                    {form.imageGeneration
+                      ? "Photo (made by the image provider)"
+                      : "Photo by Gemini (Nano Banana)"}
                   </option>
                   <option value="blog_illustration">
                     Reuse the blog illustration
                   </option>
                 </LiquidSelect>
                 <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
-                  {form.instagram.imageSource === "gemini_photo"
-                    ? "Claude picks a scene that differs from recent posts; Gemini makes a photo-realistic picture; the text and the real white logo are added on top. Pictures too close to a recent one are made again. If Gemini keeps failing, the blog illustration is used."
-                    : "The square reuses the blog banner's illustration (no new picture)."}
+                  {form.instagram.imageSource === "blog_illustration"
+                    ? "The square reuses the blog banner's illustration (no new picture)."
+                    : form.imageGeneration
+                      ? "Claude picks a scene that differs from recent posts; the image provider (see Image generation) makes a photo-realistic picture; the text and the real white logo are added on top. If no photo can be made, the blog illustration is used."
+                      : "Claude picks a scene that differs from recent posts; Gemini makes a photo-realistic picture; the text and the real white logo are added on top. Pictures too close to a recent one are made again. If Gemini keeps failing, the blog illustration is used."}
                 </p>
               </div>
-              {form.instagram.imageSource === "gemini_photo" && (
-                <div className="min-w-0">
-                  <LiquidInput
-                    label="Gemini photo model"
-                    value={form.instagram.photoModel ?? ""}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                      update((draft) => {
-                        draft.instagram = {
-                          squareDrafts: draft.instagram?.squareDrafts ?? true,
-                          ...draft.instagram,
-                          photoModel: event.target.value.trim(),
-                        };
-                      })
-                    }
-                  />
-                  <FieldError message={err("instagram.photoModel")} />
-                  <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
-                    gemini-2.5-flash-image is Nano Banana. Uses GEMINI_KEY,
-                    which needs image generation (billing) enabled; check it
-                    with Test under Gemini below.
-                  </p>
-                </div>
-              )}
+              {form.instagram.imageSource !== "blog_illustration" &&
+                (!form.imageGeneration ||
+                  form.imageGeneration.provider === "gemini") && (
+                  <div className="min-w-0">
+                    <LiquidInput
+                      label="Gemini photo model"
+                      value={form.instagram.photoModel ?? ""}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        update((draft) => {
+                          draft.instagram = {
+                            squareDrafts: draft.instagram?.squareDrafts ?? true,
+                            ...draft.instagram,
+                            photoModel: event.target.value.trim(),
+                          };
+                        })
+                      }
+                    />
+                    <FieldError message={err("instagram.photoModel")} />
+                    <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
+                      gemini-2.5-flash-image is Nano Banana. Uses GEMINI_KEY,
+                      which needs image generation (billing) enabled; check it
+                      with Test under Gemini below.
+                    </p>
+                  </div>
+                )}
             </div>
           )}
         </Section>
 
+        {form.imageGeneration && (
+          <Section
+            title="Image generation"
+            description="Paid pictures by OpenAI GPT Image 2.6 for blog banners, Instagram and festival posts. Claude still writes every text and the picture descriptions. The API key goes under Providers & keys → OpenAI."
+          >
+            <ImageGenerationPanel
+              gen={form.imageGeneration}
+              readOnly={readOnly}
+              err={err}
+              numberValue={numberValue}
+              change={(mutate) =>
+                update((draft) => {
+                  if (draft.imageGeneration) mutate(draft.imageGeneration);
+                })
+              }
+            />
+          </Section>
+        )}
+
         {form.festivals && (
           <Section
             title="Festival greetings"
-            description="For each festival below, a greeting post (Claude's wishes and scene, a Gemini photo, the real logo) is saved as an Instagram draft in Social Posts a few days before, planned for the post time on the day. One post per festival and date. Lunar festival dates change every year: check them here."
+            description="For each festival below, a greeting post (Claude's wishes and scene, a photo, the real logo) is saved as an Instagram draft in Social Posts a few days before, planned for the post time on the day. One post per festival and date. Lunar festival dates change every year: check them here."
           >
             <LiquidCheckbox
               checked={form.festivals.enabled}

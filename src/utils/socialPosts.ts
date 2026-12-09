@@ -156,6 +156,7 @@ const IMAGE_PROVIDERS: Record<string, string> = {
   svg: "Claude (drawn as SVG)",
   cloudflare: "Cloudflare Flux",
   gemini: "Gemini (Nano Banana)",
+  openai: "OpenAI GPT Image 2.6",
 };
 
 // Short text for the card ("source") and the image line for the drawer.
