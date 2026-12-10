@@ -119,7 +119,7 @@ export default function SocialSettingsPanel({
               s.reels.publishStory = e.target.checked;
             })
           }
-          label="After a Reel is published, post the same video as a Story"
+          label="After a post is published, also post it as a Story by default (Reels: the video; picture posts: the picture). Each post can change this before publishing."
         />
         <LiquidCheckbox
           checked={social.reels.allowSilentPublish}

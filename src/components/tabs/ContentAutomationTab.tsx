@@ -25,6 +25,7 @@ import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import ContentViewSwitch from "../modular/content/ContentViewSwitch";
 import ImageGenerationPanel from "../modular/content/ImageGenerationPanel";
 import SocialSettingsPanel from "../modular/content/SocialSettingsPanel";
+import TopicMixPanel from "../modular/content/TopicMixPanel";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
   MAX_FESTIVALS,
@@ -414,6 +415,26 @@ export default function ContentAutomationTab({
             )}
           </div>
         </Section>
+
+        {form.topicMix && (
+          <Section
+            title="Topic mix"
+            description="Share of each day's blogs per product. With 3 slots and 70 / 30, two blogs are about softeners, sand and iron filters and one is about RO purifiers."
+          >
+            <TopicMixPanel
+              mix={form.topicMix}
+              slots={form.slots}
+              readOnly={readOnly}
+              err={err}
+              numberValue={numberValue}
+              change={(mutate) =>
+                update((draft) => {
+                  if (draft.topicMix) mutate(draft.topicMix);
+                })
+              }
+            />
+          </Section>
+        )}
 
         <Section
           title="Instagram"

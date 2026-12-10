@@ -437,7 +437,7 @@ export function ReviewDrawer({
       <JobConfirmDialog
         open={confirmPublish}
         title="Post this to Instagram now?"
-        message={`"${post.title}" goes live on @aquakart.co.in straight away with the caption shown. Instagram posts can't be edited after posting.`}
+        message={`"${post.title}" goes live on @aquakart.co.in straight away with the caption shown.${post.storyOnPublish === false ? "" : " The picture then also goes to the account's Story."} Instagram posts can't be edited after posting.`}
         confirmLabel="Publish to Instagram"
         tone="warning"
         onConfirm={() => {

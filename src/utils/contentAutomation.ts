@@ -7,6 +7,7 @@ import {
   type ImageGenerationSettings,
 } from "./imageGeneration";
 import { validateSocialSettings, type SocialSettings } from "./socialV2";
+import { validateTopicMix, type TopicMixSettings } from "./topicMix";
 
 export type ContentSlot = { name: string; prepareAt: string; draftBy: string };
 
@@ -25,6 +26,8 @@ export type ContentSettings = {
     embeddingModel: string;
   };
   bufferTarget: number;
+  /** Share of daily blogs per product focus; missing on older servers. */
+  topicMix?: TopicMixSettings;
   images: {
     mode: "svg" | "illustration";
     providerOrder: ImageProvider[];
@@ -313,6 +316,8 @@ export const validateContentSettings = (
     Object.assign(errors, validateImageGeneration(settings.imageGeneration));
   if (settings.social)
     Object.assign(errors, validateSocialSettings(settings.social));
+  if (settings.topicMix)
+    Object.assign(errors, validateTopicMix(settings.topicMix));
   const link = settings.links.crmDraftUrl.trim();
   if (link && (!/^https:\/\/\S+$/.test(link) || !link.includes("{id}")))
     errors["links.crmDraftUrl"] =
