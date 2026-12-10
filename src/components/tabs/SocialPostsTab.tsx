@@ -30,10 +30,28 @@ import {
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
+import ReelEditor from "../modular/social/ReelEditor";
+import PublishPanel from "../modular/social/PublishPanel";
+import {
+  RENDER_LABELS,
+  SCHEDULE_LABELS,
+  istLabel,
+} from "../../utils/socialReels";
 
 // Social Posts: review Instagram drafts (from Blog Automation's square
-// banners and the MCP tools). Approve or reject them, fix the caption, and
-// publish an approved one. Nothing is posted without a staff click here.
+// banners and the MCP tools). Approve or reject them, fix the caption, turn
+// one into a Reel (picture + audio → MP4 rendered on the server), and
+// publish an approved one now or at a time staff pick. Nothing is posted
+// without a staff click here.
+
+// Something is happening on the server: refresh until it settles.
+const isWorking = (post: SocialPost) =>
+  post.reel?.render.status === "queued" ||
+  post.reel?.render.status === "rendering" ||
+  post.publishSchedule?.state === "publishing" ||
+  post.status === "publishing";
+const POLL_OPEN_MS = 4000;
+const POLL_LIST_MS = 10000;
 
 const FILTERS = [
   { id: "draft", label: "Waiting for approval" },
@@ -131,17 +149,39 @@ function ReviewDrawer({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [reelBusy, setReelBusy] = useState(false);
 
+  // A new post resets the form; a refresh of the same post (render
+  // progress, another reviewer) only replaces text that wasn't edited.
+  const shownRef = useRef({ postId: "", caption: "", altText: "" });
   useEffect(() => {
-    setCaption(post?.caption || "");
-    setAltText(post?.altText || "");
-    setNote("");
-    setError(null);
-  }, [post?.postId, post?.revision, post?.caption, post?.altText]);
+    const shown = shownRef.current;
+    const next = {
+      postId: post?.postId || "",
+      caption: post?.caption || "",
+      altText: post?.altText || "",
+    };
+    shownRef.current = next;
+    if (shown.postId !== next.postId) {
+      setCaption(next.caption);
+      setAltText(next.altText);
+      setNote("");
+      setError(null);
+      return;
+    }
+    setCaption((current) =>
+      current === shown.caption ? next.caption : current,
+    );
+    setAltText((current) =>
+      current === shown.altText ? next.altText : current,
+    );
+  }, [post?.postId, post?.caption, post?.altText]);
 
   if (!post) return null;
   const can = socialActions(post);
   const dirty = caption !== post.caption || altText !== post.altText;
+  const isReel = post.format === "reel";
+  const reelNotReady = isReel && !post.reel?.ready;
 
   const act = async (
     name: string,
@@ -181,9 +221,15 @@ function ReviewDrawer({
     <SidebarDialog
       open
       onClose={onClose}
-      busy={busy !== null}
+      busy={busy !== null || reelBusy}
       title={post.title}
-      description={`${socialStatusLabel(post.status)}${post.scheduledFor ? ` · planned for ${when(post.scheduledFor)}` : ""}`}
+      description={`${isReel ? "Reel · " : ""}${socialStatusLabel(post.status)}${
+        post.publishSchedule?.state === "scheduled" && post.publishSchedule.at
+          ? ` · publishes ${istLabel(post.publishSchedule.at)}`
+          : post.scheduledFor
+            ? ` · planned for ${when(post.scheduledFor)}`
+            : ""
+      }`}
       size="lg"
       widthStorageKey="aquacrm:social-post-width"
       footer={
@@ -222,7 +268,12 @@ function ReviewDrawer({
             <LiquidButton
               type="button"
               variant="primary"
-              disabled={busy !== null || dirty}
+              disabled={busy !== null || dirty || reelNotReady}
+              title={
+                reelNotReady
+                  ? "Approve once the video is rendered and checked"
+                  : undefined
+              }
               requestState={busy === "approve" ? "loading" : "idle"}
               loadingLabel="Approving…"
               onClick={() =>
@@ -237,7 +288,7 @@ function ReviewDrawer({
               Approve
             </LiquidButton>
           )}
-          {canPublish && can.publish && (
+          {canPublish && can.publish && !isReel && (
             <LiquidButton
               type="button"
               variant="primary"
@@ -262,6 +313,12 @@ function ReviewDrawer({
       {dirty && (can.approve || can.publish) && (
         <p className="mb-3 text-sm text-amber-700 dark:text-amber-200">
           Save the caption first; approving or posting uses the saved text.
+        </p>
+      )}
+      {reelNotReady && can.approve && (
+        <p className="mb-3 text-sm text-amber-700 dark:text-amber-200">
+          This is a Reel: approve it once its video is rendered and you have
+          watched it.
         </p>
       )}
 
@@ -347,6 +404,15 @@ function ReviewDrawer({
         </div>
       </div>
 
+      <ReelEditor
+        key={post.postId}
+        post={post}
+        canEdit={canEdit && can.edit}
+        onChanged={onChanged}
+        onBusyChange={setReelBusy}
+      />
+      <PublishPanel post={post} canPublish={canPublish} onChanged={onChanged} />
+
       <JobConfirmDialog
         open={confirmPublish}
         title="Post this to Instagram now?"
@@ -405,19 +471,46 @@ export default function SocialPostsTab() {
     void load();
   }, [load]);
 
+  // While a video renders or a post publishes: refresh the open post (or
+  // the list) until it settles. Paused while the browser tab is hidden.
+  const openWorking = open ? isWorking(open) : false;
+  const listWorking = posts.some(isWorking);
+  const openId = open?.postId || null;
+  useEffect(() => {
+    if (!openId || !openWorking) return undefined;
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+      const fresh = await socialPostsService.get(openId);
+      if (fresh.data) changedRef.current(fresh.data);
+    }, POLL_OPEN_MS);
+    return () => window.clearInterval(timer);
+  }, [openId, openWorking]);
+  useEffect(() => {
+    if (openId || !listWorking) return undefined;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, POLL_LIST_MS);
+    return () => window.clearInterval(timer);
+  }, [openId, listWorking, load]);
+
   const changed = (post: SocialPost) => {
-    setOpen(post);
+    // Ignore a late refresh for a drawer that was closed or switched.
+    setOpen((current) =>
+      current && current.postId === post.postId ? post : current,
+    );
     setPosts((current) =>
       current.map((p) => (p.postId === post.postId ? post : p)),
     );
   };
+  const changedRef = useRef(changed);
+  changedRef.current = changed;
 
   const pages = Math.max(1, Math.ceil(total / LIMIT));
 
   return (
     <TabInnerContent
       title="Social Posts"
-      description="Instagram drafts waiting for review: the square banners from Blog Automation and posts made through Claude. Approve, then publish. Nothing is posted without a click here."
+      description="Instagram drafts waiting for review: the square banners from Blog Automation and posts made through Claude. Turn one into a Reel with audio, approve, then publish now or schedule it. Nothing is posted without a click here."
     >
       <div className="mx-auto max-w-5xl min-w-0">
         <InstagramConnectionPanel />
@@ -489,6 +582,29 @@ export default function SocialPostsTab() {
                 </LiquidBadge>
               </div>
               <OriginLine origin={post.origin} />
+              {(post.format === "reel" || post.publishSchedule) && (
+                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                  {post.format === "reel" && (
+                    <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
+                      Reel
+                      {post.reel?.render.status
+                        ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+                        : ""}
+                    </LiquidBadge>
+                  )}
+                  {post.publishSchedule &&
+                    post.publishSchedule.state !== "cancelled" && (
+                      <LiquidBadge className="bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                        {SCHEDULE_LABELS[post.publishSchedule.state] ||
+                          post.publishSchedule.state}
+                        {post.publishSchedule.state === "scheduled" &&
+                        post.publishSchedule.at
+                          ? ` · ${istLabel(post.publishSchedule.at)}`
+                          : ""}
+                      </LiquidBadge>
+                    )}
+                </p>
+              )}
               <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-neutral-600 dark:text-white/60">
                 {post.caption}
               </p>

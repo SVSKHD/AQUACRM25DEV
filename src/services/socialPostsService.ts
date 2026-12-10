@@ -5,13 +5,21 @@ import {
   type SocialPost,
   type SocialPostList,
 } from "../utils/socialPosts";
+import {
+  normalizeAudio,
+  normalizeAudioList,
+  normalizeUploadTicket,
+  type AudioUploadTicket,
+  type ReelConfig,
+  type SocialAudio,
+} from "../utils/socialReels";
 
 // /v1/crm/social-posts: review of social post drafts. social.read: list and
 // get; social.manage: edit; social.review: approve and reject; publish also
 // needs instagram.publish. Calls never throw. Every write sends the
 // revision the screen showed, so two reviewers can't overwrite each other.
 
-type Transport = Pick<typeof api, "get" | "post" | "patch">;
+type Transport = Pick<typeof api, "get" | "post" | "patch" | "put" | "delete">;
 type Envelope = Record<string, unknown>;
 export type Result<T> = Pick<
   ApiResponse<T>,
@@ -31,6 +39,25 @@ const postFrom = (response: ApiResponse<Envelope>): Result<SocialPost> => {
   return post
     ? { data: post }
     : { error: "The server sent an unexpected response." };
+};
+
+const audioFrom = (response: ApiResponse<Envelope>): Result<SocialAudio> => {
+  if (response.error) return failure(response);
+  const audio = normalizeAudio(response.data?.audio);
+  return audio
+    ? { data: audio }
+    : { error: "The server sent an unexpected response." };
+};
+
+const postPath = (postId: string, rest = "") =>
+  `/social-posts/${encodeURIComponent(postId)}${rest}`;
+
+export type AudioDetails = {
+  title: string;
+  category: string;
+  artist?: string;
+  licence?: string;
+  notes?: string;
 };
 
 export type SocialEdit = Partial<
@@ -99,6 +126,171 @@ export const createSocialPostsService = (transport: Transport = api) => ({
       ),
     );
   },
+
+  // --- Reels -----------------------------------------------------------------
+
+  // Saves the Reel settings; the server queues the video (and drops the
+  // approval and any schedule when something changed).
+  async saveReel(
+    post: Pick<SocialPost, "postId" | "revision">,
+    config: ReelConfig,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(post.postId, "/reel"), {
+        expectedRevision: post.revision,
+        config,
+      }),
+    );
+  },
+
+  async rerenderReel(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(post.postId, "/reel/render"), {
+        expectedRevision: post.revision,
+      }),
+    );
+  },
+
+  async removeReel(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.delete<Envelope>(
+        postPath(
+          post.postId,
+          `/reel?expectedRevision=${encodeURIComponent(post.revision)}`,
+        ),
+      ),
+    );
+  },
+
+  // --- Publish now / Schedule --------------------------------------------------
+
+  // at: UTC ISO time, or null for Publish now. Again on a scheduled post =
+  // reschedule. Only from an explicit staff click.
+  async schedule(
+    post: Pick<SocialPost, "postId" | "revision">,
+    at: string | null,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(post.postId, "/schedule"), {
+        expectedRevision: post.revision,
+        at,
+      }),
+    );
+  },
+
+  async cancelSchedule(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.delete<Envelope>(
+        postPath(
+          post.postId,
+          `/schedule?expectedRevision=${encodeURIComponent(post.revision)}`,
+        ),
+      ),
+    );
+  },
+
+  // --- Audio Library -------------------------------------------------------------
+
+  async listAudio(): Promise<
+    Result<{ audio: SocialAudio[]; maxBytes: number }>
+  > {
+    const response = await transport.get<Envelope>("/social-posts/audio");
+    if (response.error) return failure(response);
+    return { data: normalizeAudioList(response.data) };
+  },
+
+  async audioUploadTicket(): Promise<Result<AudioUploadTicket>> {
+    const response = await transport.post<Envelope>(
+      "/social-posts/audio/uploads",
+      {},
+    );
+    if (response.error) return failure(response);
+    const ticket = normalizeUploadTicket(response.data);
+    return ticket
+      ? { data: ticket }
+      : { error: "The server sent an unexpected upload ticket." };
+  },
+
+  async registerAudio(
+    publicId: string,
+    details: AudioDetails,
+  ): Promise<Result<SocialAudio>> {
+    return audioFrom(
+      await transport.post<Envelope>("/social-posts/audio", {
+        publicId,
+        ...details,
+        licenceConfirmed: true,
+      }),
+    );
+  },
+
+  async updateAudio(
+    audioId: string,
+    details: Partial<AudioDetails>,
+  ): Promise<Result<SocialAudio>> {
+    return audioFrom(
+      await transport.patch<Envelope>(
+        `/social-posts/audio/${encodeURIComponent(audioId)}`,
+        details,
+      ),
+    );
+  },
+
+  async removeAudio(audioId: string): Promise<Result<true>> {
+    const response = await transport.delete<Envelope>(
+      `/social-posts/audio/${encodeURIComponent(audioId)}`,
+    );
+    if (response.error) return failure(response);
+    return { data: true };
+  },
 });
+
+// Sends the file straight to Cloudinary with the server's one-time signed
+// fields (the API secret never reaches the browser). Resolves with an
+// error message instead of throwing.
+export const uploadToStorage = (
+  ticket: AudioUploadTicket,
+  file: File,
+  {
+    onProgress,
+    signal,
+  }: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
+): Promise<{ ok: true } | { ok: false; error: string }> =>
+  new Promise((resolve) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(ticket.fields))
+      form.append(key, value);
+    form.append("file", file);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", ticket.uploadUrl);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ ok: true });
+        return;
+      }
+      let message = `Upload failed (${xhr.status})`;
+      try {
+        const body = JSON.parse(xhr.responseText);
+        if (body?.error?.message) message = String(body.error.message);
+      } catch {
+        // keep the status message
+      }
+      resolve({ ok: false, error: message });
+    };
+    xhr.onerror = () =>
+      resolve({ ok: false, error: "Network error while uploading" });
+    xhr.onabort = () => resolve({ ok: false, error: "Upload cancelled" });
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
 
 export const socialPostsService = createSocialPostsService();

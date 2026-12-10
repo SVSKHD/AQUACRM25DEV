@@ -1,7 +1,7 @@
 {
   "name": "AquakartCrm",
   "private": true,
-  "version": "1.0.100",
+  "version": "1.0.101",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -31,6 +31,7 @@
     ]
   },
   "dependencies": {
+    "@wavesurfer/react": "^1.0.14",
     "axios": "^1.19.0",
     "framer-motion": "^12.43.0",
     "jspdf": "^4.2.1",
@@ -40,6 +41,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.3",
+    "wavesurfer.js": "^7.12.12",
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {

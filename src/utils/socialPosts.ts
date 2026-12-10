@@ -1,3 +1,12 @@
+import {
+  normalizeBlockers,
+  normalizeReel,
+  normalizeSchedule,
+  type PublishBlocker,
+  type PublishSchedule,
+  type SocialReel,
+} from "./socialReels";
+
 // Social post drafts (/v1/crm/social-posts): types, a defensive normaliser
 // and display helpers for the CRM review screen. Drafts come from the MCP
 // tools and from Blog Automation (Instagram square posts); staff approve,
@@ -49,6 +58,12 @@ export type SocialPost = {
   publishedAt: string | null;
   createdAt: string | null;
   checks: { check: string; message: string }[];
+  /** "reel" once Reel settings are saved; older servers: "image". */
+  format: "image" | "reel";
+  reel: SocialReel | null;
+  publishSchedule: PublishSchedule | null;
+  /** What still blocks publishing; null when the server doesn't say. */
+  publishBlockers: PublishBlocker[] | null;
 };
 
 export type SocialPostList = {
@@ -137,6 +152,10 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
         message: str(c.message) || "",
       }))
       .filter((c) => c.message),
+    format: raw.format === "reel" ? "reel" : "image",
+    reel: raw.format === "reel" ? normalizeReel(raw.reel) : null,
+    publishSchedule: normalizeSchedule(raw.publishSchedule),
+    publishBlockers: normalizeBlockers(raw.publishBlockers),
   };
 };
 

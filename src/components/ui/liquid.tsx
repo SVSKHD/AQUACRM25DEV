@@ -247,6 +247,38 @@ export function LiquidInput({
   );
 }
 
+// Slider (seek bars, volume, trims). Shows the value next to the label when
+// `valueLabel` is given.
+export function LiquidRange({
+  label,
+  valueLabel,
+  className = "",
+  wrapperClassName = "",
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  label?: string;
+  valueLabel?: ReactNode;
+  wrapperClassName?: string;
+}) {
+  return (
+    <label className={joinClasses("block", wrapperClassName)}>
+      {(label || valueLabel !== undefined) && (
+        <span className="liquid-label flex items-center justify-between gap-2">
+          <span>{label}</span>
+          {valueLabel !== undefined && (
+            <span className="tabular-nums">{valueLabel}</span>
+          )}
+        </span>
+      )}
+      <input
+        {...props}
+        type="range"
+        className={joinClasses("liquid-range", className)}
+      />
+    </label>
+  );
+}
+
 export function LiquidTextarea({
   label,
   className = "",
