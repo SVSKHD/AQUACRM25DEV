@@ -44,6 +44,7 @@ import {
   type SlotBoard,
   type StatusTone,
 } from "../../utils/contentBoard";
+import { focusLabelFor } from "../../utils/topicMix";
 import ContentHealthPanel from "../modular/content/ContentHealthPanel";
 import ContentJobDrawer from "../modular/content/ContentJobDrawer";
 import ContentViewSwitch, {
@@ -122,8 +123,11 @@ function JobCard({
   busy,
   onAction,
   onDetails,
+  focusLabel = null,
 }: {
   job: BoardJob;
+  /** Product focus from the topic mix (planned or picked), if any. */
+  focusLabel?: string | null;
   timeZone: string;
   canManage: boolean;
   /** The action running on this job, if any. */
@@ -150,6 +154,11 @@ function JobCard({
                     : `Instagram · ${(job.slot || "").replace(/^ig-/, "")}`
                   : job.slot}
           </h3>
+          {focusLabel && (
+            <p className="mt-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
+              {job.focus ? "Focus" : "Planned focus"}: {focusLabel}
+            </p>
+          )}
           {job.kind === "slot" && (
             <p className="text-xs text-neutral-600 dark:text-white/60">
               Starts {formatTime(job.prepareAt, timeZone)} · draft by{" "}
@@ -431,6 +440,11 @@ export default function ContentSlotBoard({
       busy={busy?.key === job.key ? busy.action : null}
       onAction={onAction}
       onDetails={(j) => setDetailKey(j.key)}
+      focusLabel={
+        job.kind === "slot" || job.kind === "buffer"
+          ? focusLabelFor(board?.topicMix ?? null, job)
+          : null
+      }
     />
   );
 
@@ -503,6 +517,20 @@ export default function ContentSlotBoard({
               canManage={manage}
               onChanged={() => void load(true)}
             />
+            {board.topicMix && (
+              <p className="mb-3 text-sm text-neutral-700 dark:text-white/75">
+                <span className="font-semibold text-neutral-950 dark:text-white">
+                  Topic mix:
+                </span>{" "}
+                {board.topicMix.groups
+                  .map((g, _i, all) => {
+                    const total = all.reduce((sum, x) => sum + x.weight, 0);
+                    return `${g.label} ${total ? Math.round((g.weight / total) * 100) : 0} %`;
+                  })
+                  .join(" · ")}
+                . Change it in Settings → Topic mix.
+              </p>
+            )}
             <div className="grid gap-4 lg:grid-cols-2">
               {board.jobs.map(card)}
               {slotsWithoutJobs.map((slot) => (

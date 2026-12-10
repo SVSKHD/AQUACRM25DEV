@@ -9,6 +9,7 @@ import {
 import {
   LiquidBadge,
   LiquidButton,
+  LiquidCheckbox,
   LiquidInput,
   LiquidPanel,
 } from "../../ui/liquid";
@@ -43,6 +44,9 @@ import {
 // (shared to the feed) the server posts the same video as a Story, tracked
 // separately: a failed or uncertain Story is retried on its own here, never
 // the Reel. Media cleanup status is shown once both are done.
+// "Also post to the Story" (post.storyOnPublish) is set per post before
+// publishing; null follows Blog Automation → Settings (on by default).
+// Picture posts post their picture as the Story.
 
 const STORY_CLASSES: Record<string, string> = {
   pending: "bg-sky-500/20 text-sky-200",
@@ -112,6 +116,10 @@ export default function PublishPanel({
     : false;
   const blocked = blockers.length > 0;
   const showControls = canPublish && post.status !== "published" && !publishing;
+  const storyOn = post.storyOnPublish !== false;
+  const storyNote = storyOn
+    ? `The same ${isReel ? "video" : "picture"} then goes to the account's Story.`
+    : "No Story is posted.";
 
   const run = async (
     name: string,
@@ -276,6 +284,34 @@ export default function PublishPanel({
 
       {showControls && (
         <>
+          <div>
+            <LiquidCheckbox
+              checked={storyOn}
+              disabled={busy !== null}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                void run(
+                  "storyOption",
+                  () => socialPostsService.setStoryOption(post.postId, enabled),
+                  enabled
+                    ? "It will also be posted to the Story."
+                    : "No Story for this post.",
+                );
+              }}
+              label={
+                <span>
+                  <strong>Also post it to the Story</strong> when it is
+                  published ({isReel ? "the Reel's video" : "the picture"})
+                </span>
+              }
+            />
+            {post.storyOnPublish === null && (
+              <p className="ml-7 text-xs text-white/50">
+                Following Blog Automation → Settings → Social media (on unless
+                switched off there).
+              </p>
+            )}
+          </div>
           <div className="flex flex-wrap items-end gap-2">
             {isReel && (
               <LiquidButton
@@ -360,7 +396,7 @@ export default function PublishPanel({
       <JobConfirmDialog
         open={confirm === "now"}
         title="Post this Reel to Instagram now?"
-        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown, and is also shown in the feed. The same video then goes to the account's Story (when Stories are on in Blog Automation → Settings). Instagram posts can't be edited after posting.`}
+        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown, and is also shown in the feed. ${storyNote} Instagram posts can't be edited after posting.`}
         confirmLabel="Publish now"
         tone="warning"
         onConfirm={() => {
@@ -376,7 +412,7 @@ export default function PublishPanel({
       <JobConfirmDialog
         open={confirm === "later"}
         title={scheduled ? "Change the publish time?" : "Schedule this post?"}
-        message={`"${post.title}" goes live on @aquakart.co.in by itself at ${atIso ? istLabel(atIso) : ""}, with the caption shown.`}
+        message={`"${post.title}" goes live on @aquakart.co.in by itself at ${atIso ? istLabel(atIso) : ""}, with the caption shown. ${storyNote}`}
         confirmLabel={scheduled ? "Reschedule" : "Schedule"}
         tone="warning"
         onConfirm={() => {

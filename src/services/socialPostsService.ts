@@ -197,6 +197,19 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // Sets the post's "also post to the Story" tick before it is published:
+  // true/false, or null to follow the setting. Refused once published.
+  async setStoryOption(
+    postId: string,
+    enabled: boolean | null,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(postId, "/story-option"), {
+        enabled,
+      }),
+    );
+  },
+
   // --- Publish now / Schedule --------------------------------------------------
 
   // at: UTC ISO time, or null for Publish now. Again on a scheduled post =

@@ -2,6 +2,8 @@
 // one job's detail (GET .../jobs/:key): types, defensive response
 // normalisers, display helpers, and which staff actions fit a job.
 
+import { normalizeBoardTopicMix, type BoardTopicMix } from "./topicMix";
+
 export type BoardJob = {
   id: string;
   key: string;
@@ -31,6 +33,8 @@ export type BoardJob = {
     at: string | null;
   } | null;
   topic: string | null;
+  /** Topic mix focus the plan used (null: no mix or fallback). */
+  focus: string | null;
   title: string | null;
   slug: string | null;
   wordCount: number | null;
@@ -90,6 +94,8 @@ export type SlotBoard = {
   timezone: string;
   enabled: boolean;
   slots: { name: string; prepareAt: string; draftBy: string }[];
+  /** Topic mix shares and the focus per slot; null when off/older server. */
+  topicMix: BoardTopicMix | null;
   jobs: BoardJob[];
   buffer: { target: number; ready: number; jobs: BoardJob[] };
   /** Banner jobs for existing drafts (today's and any still running). */
@@ -143,6 +149,7 @@ export const normalizeBoardJob = (raw: unknown): BoardJob | null => {
         }
       : null,
     topic: str(raw.topic),
+    focus: str(raw.focus),
     title: str(raw.title),
     slug: str(raw.slug),
     wordCount: typeof raw.wordCount === "number" ? raw.wordCount : null,
@@ -239,6 +246,7 @@ export const normalizeSlotBoard = (raw: unknown): SlotBoard | null => {
         prepareAt: str(slot.prepareAt) || "",
         draftBy: str(slot.draftBy) || "",
       })),
+    topicMix: normalizeBoardTopicMix(raw.topicMix),
     jobs: jobs(raw.jobs),
     buffer: {
       target: num(buffer.target),

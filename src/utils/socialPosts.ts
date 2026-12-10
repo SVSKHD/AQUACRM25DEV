@@ -77,6 +77,9 @@ export type SocialPost = {
   /** V2 (null on older servers): the Reel's Story, SEO research, media
    *  cleanup and the campaign snapshot. */
   story: SocialStory | null;
+  /** The post's own "also post to the Story" tick: true/false, or null to
+   *  follow settings.social.reels.publishStory (on unless switched off). */
+  storyOnPublish: boolean | null;
   seo: SocialSeo | null;
   cleanup: SocialCleanup | null;
   campaign: SocialCampaign | null;
@@ -173,6 +176,8 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
     publishSchedule: normalizeSchedule(raw.publishSchedule),
     publishBlockers: normalizeBlockers(raw.publishBlockers),
     story: normalizeStory(raw.story),
+    storyOnPublish:
+      typeof raw.storyOnPublish === "boolean" ? raw.storyOnPublish : null,
     seo: normalizeSeo(raw.seo),
     cleanup: normalizeCleanup(raw.cleanup),
     campaign: normalizeCampaign(raw.campaign),
