@@ -5,7 +5,9 @@ import {
   defaultClip,
   istInputToIso,
   isoToIstInput,
+  normalizeAudio,
   normalizeReel,
+  normalizeReelConfig,
   normalizeSchedule,
   normalizeUploadTicket,
   sameReelConfig,
@@ -17,7 +19,7 @@ import {
   uploadToStorage,
 } from "../services/socialPostsService";
 
-const AUDIO: SocialAudio = {
+const AUDIO: SocialAudio = normalizeAudio({
   audioId: "a1",
   title: "Calm water",
   category: "music",
@@ -31,7 +33,7 @@ const AUDIO: SocialAudio = {
   sampleRate: 44100,
   channels: 2,
   createdAt: null,
-};
+})!;
 
 const REEL_POST = {
   postId: "p2",
@@ -107,7 +109,9 @@ describe("Reel settings", () => {
       render: { status: "exploded" },
       video: { bytes: 5 },
     })!;
-    expect(reel.config.effect).toBe("zoom_in");
+    expect(reel.config.effect).toBe("none");
+    expect(reel.config.fadeVideo).toBe(false);
+    expect(reel.autoAudio).toBe(false);
     expect(reel.config.background).toBe("blur");
     expect(reel.render.status).toBeNull();
     expect(reel.video).toBeNull();
@@ -119,9 +123,48 @@ describe("Reel settings", () => {
     expect(old.reel).toBeNull();
   });
 
+  it("defaults to a 10 s still Reel without video fades", () => {
+    expect(DEFAULT_REEL_CONFIG).toMatchObject({
+      durationSec: 10,
+      effect: "none",
+      fadeVideo: false,
+    });
+    expect(normalizeReelConfig({}).durationSec).toBe(10);
+    expect(normalizeReelConfig({ fadeVideo: true }).fadeVideo).toBe(true);
+  });
+
+  it("reads V2 audio fields and falls back for older servers", () => {
+    expect(AUDIO.playbackUrl).toBe(AUDIO.url);
+    expect(AUDIO.storage).toEqual({ aureon: false, cloudinary: true });
+    const v2 = normalizeAudio({
+      audioId: "a2",
+      title: "T",
+      url: "https://api.aquakart.co.in/v1/social/audio/a2/stream?exp=1&sig=x",
+      playbackUrl:
+        "https://api.aquakart.co.in/v1/social/audio/a2/stream?exp=1&sig=x",
+      provider: "aureon",
+      storage: { aureon: true, cloudinary: false },
+      tags: ["calm", 3],
+      usageCount: 2,
+    })!;
+    expect(v2.provider).toBe("aureon");
+    expect(v2.tags).toEqual(["calm"]);
+    expect(v2.usageCount).toBe(2);
+    expect(
+      normalizeReel({ render: { status: "waiting_audio" } })!.render.status,
+    ).toBe("waiting_audio");
+  });
+
   it("picks a clip as long as the video and checks it like the server", () => {
     const clip = defaultClip(AUDIO, 15);
-    expect(clip).toMatchObject({ startSec: 0, endSec: 15, volume: 1 });
+    // 40 s track: skips the first 10% (4 s intro)
+    expect(clip).toMatchObject({
+      startSec: 4,
+      endSec: 19,
+      volume: 1,
+      loop: false,
+    });
+    expect(defaultClip(AUDIO, 10)).toMatchObject({ startSec: 4, endSec: 14 });
     const config = { ...DEFAULT_REEL_CONFIG, audio: clip };
     expect(checkReelConfig(config, AUDIO)).toEqual({});
     expect(
@@ -140,8 +183,14 @@ describe("Reel settings", () => {
     expect(
       checkReelConfig(config, { ...AUDIO, missing: true })["audio.audioId"],
     ).toBeTruthy();
-    // short audio: the clip is the whole file
-    expect(defaultClip({ ...AUDIO, durationSec: 6 }, 15).endSec).toBe(6);
+    // short audio: the clip is the whole file, repeated
+    expect(defaultClip({ ...AUDIO, durationSec: 6 }, 15)).toMatchObject({
+      startSec: 0,
+      endSec: 6,
+      loop: true,
+    });
+    // under 30 s: starts at 0
+    expect(defaultClip({ ...AUDIO, durationSec: 20 }, 10).startSec).toBe(0);
   });
 
   it("compares settings the way the server hashes them", () => {

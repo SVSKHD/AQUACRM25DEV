@@ -13,6 +13,14 @@ import {
   type ReelConfig,
   type SocialAudio,
 } from "../utils/socialReels";
+import {
+  normalizeAudioHealth,
+  normalizeMaintenanceReport,
+  normalizeRecommendations,
+  type AudioHealth,
+  type AudioMaintenanceReport,
+  type AudioRecommendation,
+} from "../utils/socialV2";
 
 // /v1/crm/social-posts: review of social post drafts. social.read: list and
 // get; social.manage: edit; social.review: approve and reject; publish also
@@ -58,6 +66,7 @@ export type AudioDetails = {
   artist?: string;
   licence?: string;
   notes?: string;
+  tags?: string[];
 };
 
 export type SocialEdit = Partial<
@@ -131,14 +140,19 @@ export const createSocialPostsService = (transport: Transport = api) => ({
 
   // Saves the Reel settings; the server queues the video (and drops the
   // approval and any schedule when something changed).
+  // autoAudio: with no audio in the config, the server picks a licensed
+  // track for the post's topic (avoiding recent repeats) and a 10 s segment.
   async saveReel(
     post: Pick<SocialPost, "postId" | "revision">,
     config: ReelConfig,
+    { autoAudio = false }: { autoAudio?: boolean } = {},
   ): Promise<Result<SocialPost>> {
     return postFrom(
       await transport.put<Envelope>(postPath(post.postId, "/reel"), {
         expectedRevision: post.revision,
-        config,
+        config: autoAudio
+          ? { ...config, audio: null, autoAudio: true }
+          : config,
       }),
     );
   },
@@ -163,6 +177,23 @@ export const createSocialPostsService = (transport: Transport = api) => ({
           `/reel?expectedRevision=${encodeURIComponent(post.revision)}`,
         ),
       ),
+    );
+  },
+
+  // --- Social SEO and Story ---------------------------------------------------
+
+  // Researches hashtags for the post (Meta API when allowed, else labelled
+  // topic suggestions). Saved on the post; the caption is not changed.
+  async researchSeo(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/seo"), {}),
+    );
+  },
+
+  // Retries only the Story of a published Reel (failed or uncertain).
+  async retryStory(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/story/retry"), {}),
     );
   },
 
@@ -228,6 +259,60 @@ export const createSocialPostsService = (transport: Transport = api) => ({
         licenceConfirmed: true,
       }),
     );
+  },
+
+  // Imports a licensed track from a trusted https link (hosts allowed in
+  // Blog Automation → Settings). Same track twice → the existing one.
+  async importAudio(
+    url: string,
+    details: AudioDetails,
+  ): Promise<Result<SocialAudio>> {
+    return audioFrom(
+      await transport.post<Envelope>("/social-posts/audio/import", {
+        url,
+        ...details,
+        licenceConfirmed: true,
+      }),
+    );
+  },
+
+  async audioRecommendations(
+    topic: string,
+  ): Promise<Result<AudioRecommendation[]>> {
+    const response = await transport.get<Envelope>(
+      `/social-posts/audio/recommendations?topic=${encodeURIComponent(topic.slice(0, 300))}`,
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeRecommendations(response.data) };
+  },
+
+  async audioHealth(): Promise<Result<AudioHealth>> {
+    const response = await transport.get<Envelope>(
+      "/social-posts/audio/health",
+    );
+    if (response.error) return failure(response);
+    const health = normalizeAudioHealth(response.data);
+    return health
+      ? { data: health }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  // Copies Cloudinary-only tracks to Aureon (nothing deleted) or releases
+  // Cloudinary copies already verified on Aureon. Dry run unless dryRun
+  // is false (an explicit, confirmed click).
+  async audioMaintenance(
+    action: "migrate" | "release-cloudinary",
+    dryRun: boolean,
+  ): Promise<Result<AudioMaintenanceReport>> {
+    const response = await transport.post<Envelope>(
+      `/social-posts/audio/${action}`,
+      { dryRun },
+    );
+    if (response.error) return failure(response);
+    const report = normalizeMaintenanceReport(response.data);
+    return report
+      ? { data: report }
+      : { error: "The server sent an unexpected response." };
   },
 
   async updateAudio(

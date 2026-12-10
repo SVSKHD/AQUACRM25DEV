@@ -32,6 +32,8 @@ import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
+import SeoPanel from "../modular/social/SeoPanel";
+import { SLOT_LABELS, STORY_LABELS } from "../../utils/socialV2";
 import {
   RENDER_LABELS,
   SCHEDULE_LABELS,
@@ -45,11 +47,12 @@ import {
 // without a staff click here.
 
 // Something is happening on the server: refresh until it settles.
-const isWorking = (post: SocialPost) =>
+export const isWorking = (post: SocialPost) =>
   post.reel?.render.status === "queued" ||
   post.reel?.render.status === "rendering" ||
   post.publishSchedule?.state === "publishing" ||
-  post.status === "publishing";
+  post.status === "publishing" ||
+  post.story?.state === "publishing";
 const POLL_OPEN_MS = 4000;
 const POLL_LIST_MS = 10000;
 
@@ -129,7 +132,7 @@ const usePermission = (permission: string) => {
   return resolveStaffPermission(user, permission) !== false;
 };
 
-function ReviewDrawer({
+export function ReviewDrawer({
   post,
   onClose,
   onChanged,
@@ -329,7 +332,18 @@ function ReviewDrawer({
               <img
                 src={post.image.imageUrl}
                 alt={post.altText || post.title}
-                className="aspect-square w-full rounded-2xl border border-slate-200 object-cover dark:border-white/10"
+                style={
+                  post.image.width && post.image.height
+                    ? {
+                        aspectRatio: `${post.image.width} / ${post.image.height}`,
+                      }
+                    : undefined
+                }
+                className={`w-full rounded-2xl border border-slate-200 object-contain dark:border-white/10 ${
+                  post.image.width && post.image.height
+                    ? "max-h-[70vh]"
+                    : "aspect-square"
+                }`}
               />
             </a>
           ) : (
@@ -373,6 +387,13 @@ function ReviewDrawer({
             rows={2}
             readOnly={!canEdit || !can.edit}
             onChange={(event) => setAltText(event.target.value)}
+          />
+          <SeoPanel
+            post={post}
+            canEdit={canEdit && can.edit}
+            caption={caption}
+            onCaption={setCaption}
+            onChanged={onChanged}
           />
           {canReview && (can.approve || can.reject) && (
             <LiquidTextarea
@@ -563,7 +584,7 @@ export default function SocialPostsTab() {
                 <img
                   src={post.image.imageUrl}
                   alt={post.altText || post.title}
-                  className="aspect-square w-full rounded-xl object-cover"
+                  className="aspect-square w-full rounded-xl bg-slate-100 object-contain dark:bg-white/5"
                   loading="lazy"
                 />
               ) : (
@@ -582,8 +603,16 @@ export default function SocialPostsTab() {
                 </LiquidBadge>
               </div>
               <OriginLine origin={post.origin} />
-              {(post.format === "reel" || post.publishSchedule) && (
+              {(post.format === "reel" ||
+                post.publishSchedule ||
+                post.campaign?.slot ||
+                post.story) && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                  {post.campaign?.slot && (
+                    <LiquidBadge className="bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/70">
+                      {SLOT_LABELS[post.campaign.slot] || post.campaign.slot}
+                    </LiquidBadge>
+                  )}
                   {post.format === "reel" && (
                     <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
                       Reel
@@ -603,6 +632,20 @@ export default function SocialPostsTab() {
                           : ""}
                       </LiquidBadge>
                     )}
+                  {post.story && post.story.state !== "skipped" && (
+                    <LiquidBadge
+                      className={
+                        post.story.state === "verified"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+                          : post.story.state === "failed" ||
+                              post.story.state === "uncertain"
+                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
+                            : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
+                      }
+                    >
+                      {STORY_LABELS[post.story.state] || post.story.state}
+                    </LiquidBadge>
+                  )}
                 </p>
               )}
               <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-neutral-600 dark:text-white/60">

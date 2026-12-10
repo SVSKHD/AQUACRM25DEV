@@ -5,6 +5,7 @@ import {
   Library,
   Music,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import {
   LiquidBadge,
@@ -17,7 +18,7 @@ import {
 } from "../../ui/liquid";
 import { useToast } from "../../Toast";
 import JobConfirmDialog from "../jobs/JobConfirmDialog";
-import AudioWaveform from "./AudioWaveform";
+import AudioPlayer from "./AudioPlayer";
 import AudioLibraryDrawer from "./AudioLibraryDrawer";
 import ReelVideoPlayer from "./ReelVideoPlayer";
 import {
@@ -45,13 +46,18 @@ import {
   type SocialAudio,
 } from "../../../utils/socialReels";
 
-// Reel settings for a Social Posts draft: audio from the library with a
-// waveform trim, volume, loop and fades; length, motion and background.
+// Reel settings for a Social Posts draft: audio from the library (native
+// player, waveform when it loads, the segment selection), volume, loop and
+// fades; length (10 s by default), motion (still by default) and background.
+// "Pick audio for me" lets the server choose a licensed track for the topic.
 // "Generate video" saves them and the server renders the MP4 (FFmpeg, one
-// at a time). Saving different settings drops the old video, the approval
-// and any schedule. The player shows the rendered MP4 itself.
+// at a time). Without audio the Reel waits for audio (renders by itself
+// once a track is added) unless silent Reels are allowed. Saving different
+// settings drops the old video, the approval and any schedule. The player
+// shows the rendered MP4 itself.
 
 const RENDER_CLASSES: Record<string, string> = {
+  waiting_audio: "bg-amber-500/20 text-amber-200",
   queued: "bg-amber-500/20 text-amber-200",
   rendering: "bg-sky-500/20 text-sky-200",
   ready: "bg-emerald-500/20 text-emerald-200",
@@ -182,6 +188,34 @@ export default function ReelEditor({
         : "Saved. The video is rendering.",
     );
 
+  // The server picks the track; the form then shows what it chose.
+  const autoPick = async () => {
+    setBusy("auto");
+    setMessage(null);
+    setServerErrors({});
+    const result = await socialPostsService.saveReel(post, form, {
+      autoAudio: true,
+    });
+    setBusy(null);
+    if (result.error || !result.data) {
+      setMessage(errorText(result));
+      return;
+    }
+    const reel = result.data.reel;
+    if (reel) {
+      savedRef.current = reel.config;
+      setForm(reel.config);
+      setAudio(reel.audio);
+    }
+    showToast(
+      reel?.audio
+        ? `Picked "${reel.audio.title}". The video is rendering.`
+        : "No licensed track fits yet. Upload one and the Reel renders by itself.",
+      reel?.audio ? "success" : "info",
+    );
+    onChanged(result.data);
+  };
+
   const removeReel = async () => {
     const ok = await run(
       "remove",
@@ -237,6 +271,13 @@ export default function ReelEditor({
       </div>
 
       {/* --- the rendered video --- */}
+      {isReel && status === "waiting_audio" && (
+        <p className="text-sm text-amber-200">
+          This Reel is waiting for audio. Add a track (or press "Pick audio for
+          me"); the video renders by itself as soon as there is one. The
+          picture, caption and SEO are ready.
+        </p>
+      )}
       {isReel && working && (
         <p className="text-sm text-white/70">
           The video is being made on the server (usually under a minute). You
@@ -301,6 +342,9 @@ export default function ReelEditor({
                 ? `${video.durationSec.toFixed(1)} s`
                 : null,
               megabytes(video.bytes),
+              video.audioMaxDb !== null
+                ? `peak ${video.audioMaxDb.toFixed(1)} dB`
+                : null,
               "checked with FFprobe",
             ]
               .filter(Boolean)
@@ -321,7 +365,7 @@ export default function ReelEditor({
                 {audioLength ? ` · ${clockTime(audioLength)}` : ""}
               </span>
             ) : (
-              <span>No audio (silent video)</span>
+              <span>No audio yet</span>
             )}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -334,6 +378,19 @@ export default function ReelEditor({
               <Library className="h-4 w-4" aria-hidden="true" />
               {clip ? "Change audio" : "Add audio"}
             </LiquidButton>
+            {canEdit && !clip && (
+              <LiquidButton
+                type="button"
+                variant="soft"
+                disabled={busy !== null || Boolean(errors.durationSec)}
+                requestState={busy === "auto" ? "loading" : "idle"}
+                loadingLabel="Picking…"
+                onClick={() => void autoPick()}
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Pick audio for me
+              </LiquidButton>
+            )}
             {clip && canEdit && (
               <LiquidButton
                 type="button"
@@ -346,19 +403,39 @@ export default function ReelEditor({
             )}
           </div>
         </div>
+        {post.reel?.autoAudio && post.reel.audioPick && clip && (
+          <p className="text-xs text-white/50">
+            Picked automatically
+            {post.reel.audioPick.reasons.length
+              ? `: ${post.reel.audioPick.reasons.join(" · ")}`
+              : "."}
+          </p>
+        )}
+        {!clip && (
+          <p className="text-xs text-white/50">
+            Reels are published with audio. Without it the Reel waits (unless
+            silent Reels are allowed in Blog Automation → Settings).
+          </p>
+        )}
         {errors["audio.audioId"] && (
           <p className="text-xs text-rose-300">{errors["audio.audioId"]}</p>
         )}
 
-        {clip && audio && !audio.missing && audio.url && (
+        {clip && audio && !audio.missing && audio.playbackUrl && (
           <>
-            <AudioWaveform
-              url={audio.url}
+            <AudioPlayer
+              url={audio.playbackUrl}
+              title={audio.title}
               selection={selection}
+              segmentLength={Math.min(
+                form.durationSec,
+                audioLength || form.durationSec,
+              )}
               loop={clip.loop}
               onSelectionChange={
                 canEdit
-                  ? (start, end) => setClip({ startSec: start, endSec: end })
+                  ? (start, end) =>
+                      setClip({ startSec: round2(start), endSec: round2(end) })
                   : undefined
               }
             />
@@ -582,6 +659,7 @@ export default function ReelEditor({
         canManage={canEdit}
         selectedId={clip?.audioId || null}
         onPick={canEdit ? pickAudio : undefined}
+        topic={post.campaign?.topic || post.title}
       />
 
       <JobConfirmDialog

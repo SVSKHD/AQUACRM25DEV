@@ -57,6 +57,7 @@ import {
   type StudioList,
 } from "../../utils/imageStudio";
 import ContentJobDrawer from "../modular/content/ContentJobDrawer";
+import CampaignBoard from "../modular/social/CampaignBoard";
 import ContentViewSwitch, {
   type ContentViewId,
 } from "../modular/content/ContentViewSwitch";
@@ -131,6 +132,8 @@ export default function ImageStudioTab({
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const reviewHandled = useCallback(() => setReviewId(null), []);
   // One id per press; kept after a network failure so a resend can't
   // queue the same post twice.
   const requestIdRef = useRef(newRequestId());
@@ -492,6 +495,8 @@ export default function ImageStudioTab({
           </LiquidPanel>
         )}
 
+        <CampaignBoard openPostId={reviewId} onOpenHandled={reviewHandled} />
+
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
             Queue
@@ -539,7 +544,9 @@ export default function ImageStudioTab({
               onCancel={() => setPending({ type: "cancel", job })}
               onRequeue={(mode) => setPending({ type: "requeue", job, mode })}
               onDetails={() => setDetailKey(job.key)}
-              onOpenPosts={() => navigate("/dashboard?tab=social-posts")}
+              onOpenPosts={() =>
+                job.socialPostId && setReviewId(job.socialPostId)
+              }
             />
           ))}
         </div>
@@ -787,7 +794,7 @@ function StudioCard({
         {job.socialPostId && (
           <LiquidButton type="button" variant="primary" onClick={onOpenPosts}>
             <Camera className="h-4 w-4" aria-hidden="true" />
-            Review in Social Posts
+            Review
           </LiquidButton>
         )}
         <LiquidButton type="button" onClick={onDetails}>

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, Send, XCircle } from "lucide-react";
+import {
+  CalendarClock,
+  ExternalLink,
+  RotateCcw,
+  Send,
+  XCircle,
+} from "lucide-react";
 import {
   LiquidBadge,
   LiquidButton,
@@ -19,14 +25,33 @@ import {
   istInputToIso,
   isoToIstInput,
   istLabel,
+  megabytes,
 } from "../../../utils/socialReels";
+import {
+  CLEANUP_LABELS,
+  STORY_LABELS,
+  nextPublishTimes,
+  storyRetryable,
+} from "../../../utils/socialV2";
 
 // Publish now / Schedule for later / Reschedule / Cancel for an approved
 // post. Times are typed and shown in Asia/Kolkata; the server stores UTC.
 // The server publishes a schedule only because a person set it here; edits
 // cancel it. Image posts keep their "Publish to Instagram" button; Reels
 // publish through "Publish now" here (the server runs it in the background
-// and waits for Instagram to finish processing the video).
+// and waits for Instagram to finish processing the video). After the Reel
+// (shared to the feed) the server posts the same video as a Story, tracked
+// separately: a failed or uncertain Story is retried on its own here, never
+// the Reel. Media cleanup status is shown once both are done.
+
+const STORY_CLASSES: Record<string, string> = {
+  pending: "bg-sky-500/20 text-sky-200",
+  publishing: "bg-sky-500/20 text-sky-200",
+  verified: "bg-emerald-500/20 text-emerald-200",
+  failed: "bg-rose-500/20 text-rose-200",
+  uncertain: "bg-amber-500/20 text-amber-200",
+  skipped: "bg-white/10 text-white/70",
+};
 
 const STATE_CLASSES: Record<string, string> = {
   scheduled: "bg-sky-500/20 text-sky-200",
@@ -62,16 +87,22 @@ export default function PublishPanel({
   const [at, setAt] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<"now" | "later" | "cancel" | null>(
-    null,
-  );
+  const [confirm, setConfirm] = useState<
+    "now" | "later" | "cancel" | "story" | null
+  >(null);
 
   useEffect(() => {
     setAt(state === "scheduled" ? isoToIstInput(schedule?.at || null) : "");
     setMessage(null);
   }, [post.postId, state, schedule?.at]);
 
-  if (post.status === "published" && state !== "published") return null;
+  const story = post.story;
+  const cleanup = post.cleanup;
+  const permalink =
+    post.campaign?.reelPermalink || post.instagram?.permalink || null;
+  const hasAfterPublish = Boolean(story || cleanup);
+  if (post.status === "published" && state !== "published" && !hasAfterPublish)
+    return null;
   const blockers = post.publishBlockers || [];
   const scheduled = state === "scheduled";
   const publishing = state === "publishing" || post.status === "publishing";
@@ -104,7 +135,8 @@ export default function PublishPanel({
   };
 
   // Nothing to show: not approved, never scheduled, no blockers to explain.
-  if (!showControls && !state && !publishing) return null;
+  if (!showControls && !state && !publishing && !hasAfterPublish) return null;
+  const suggestions = nextPublishTimes(new Date());
 
   return (
     <LiquidPanel className="mt-4 space-y-3 p-3">
@@ -159,6 +191,77 @@ export default function PublishPanel({
           )}
           {schedule.note && (
             <p className="text-xs text-white/50">{schedule.note}</p>
+          )}
+        </div>
+      )}
+
+      {hasAfterPublish && (
+        <div className="space-y-2 rounded-lg bg-white/5 p-2 text-sm text-white/80">
+          {permalink &&
+            /^https:\/\/(www\.)?instagram\.com\//.test(permalink) && (
+              <a
+                href={permalink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sky-300 underline"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                Open the Reel on Instagram
+              </a>
+            )}
+          {story && (
+            <div className="flex flex-wrap items-center gap-2">
+              <LiquidBadge className={STORY_CLASSES[story.state] || ""}>
+                {STORY_LABELS[story.state] || story.state}
+              </LiquidBadge>
+              {story.state === "pending" && story.nextAttemptAt && (
+                <span className="text-xs text-white/60">
+                  next try {istLabel(story.nextAttemptAt)}
+                  {story.attempts ? ` · attempt ${story.attempts + 1}` : ""}
+                </span>
+              )}
+              {story.state === "verified" && story.verifiedAt && (
+                <span className="text-xs text-white/60">
+                  checked on Instagram {istLabel(story.verifiedAt)}
+                </span>
+              )}
+              {story.lastError && story.state !== "verified" && (
+                <span className="w-full text-xs text-rose-200">
+                  {story.lastError.message || story.lastError.code}
+                </span>
+              )}
+              {story.state === "uncertain" && (
+                <span className="w-full text-xs text-amber-200">
+                  Instagram may have posted the Story without confirming. Check
+                  the account's Stories before retrying, or it may appear twice.
+                </span>
+              )}
+              {canPublish && storyRetryable(story) && (
+                <LiquidButton
+                  type="button"
+                  variant="soft"
+                  disabled={busy !== null}
+                  requestState={busy === "story" ? "loading" : "idle"}
+                  loadingLabel="Queuing…"
+                  onClick={() => setConfirm("story")}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  Retry the Story only
+                </LiquidButton>
+              )}
+            </div>
+          )}
+          {cleanup && (
+            <p className="text-xs text-white/60">
+              {CLEANUP_LABELS[cleanup.state] || cleanup.state}
+              {cleanup.state === "completed"
+                ? ` · ${cleanup.deleted} file${cleanup.deleted === 1 ? "" : "s"} removed from Cloudinary (${megabytes(cleanup.bytesRecovered) || "0 MB"})`
+                : ""}
+              {cleanup.kept.length
+                ? ` · ${cleanup.kept.length} kept (still used elsewhere)`
+                : ""}
+              {cleanup.lastError ? ` · ${cleanup.lastError.message}` : ""}
+            </p>
           )}
         </div>
       )}
@@ -221,6 +324,23 @@ export default function PublishPanel({
               </LiquidButton>
             )}
           </div>
+          {!blocked && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/50">Suggested:</span>
+              {suggestions.map((s) => (
+                <LiquidButton
+                  key={s.slot}
+                  type="button"
+                  variant={at === s.input ? "primary" : "ghost"}
+                  aria-pressed={at === s.input}
+                  disabled={busy !== null}
+                  onClick={() => setAt(s.input)}
+                >
+                  {s.label}
+                </LiquidButton>
+              ))}
+            </div>
+          )}
           {tooSoon && (
             <p className="text-xs text-amber-200">
               Pick a time at least a minute from now, or use Publish now.
@@ -240,7 +360,7 @@ export default function PublishPanel({
       <JobConfirmDialog
         open={confirm === "now"}
         title="Post this Reel to Instagram now?"
-        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown, and is also shown in the feed. Instagram posts can't be edited after posting.`}
+        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown, and is also shown in the feed. The same video then goes to the account's Story (when Stories are on in Blog Automation → Settings). Instagram posts can't be edited after posting.`}
         confirmLabel="Publish now"
         tone="warning"
         onConfirm={() => {
@@ -266,6 +386,26 @@ export default function PublishPanel({
             "later",
             () => socialPostsService.schedule(post, atIso),
             `Scheduled for ${istLabel(atIso)}.`,
+          );
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+      <JobConfirmDialog
+        open={confirm === "story"}
+        title="Post the Story again?"
+        message={
+          story?.state === "uncertain"
+            ? "Instagram didn't confirm the last Story. Retry only if it isn't on the account's Stories, or it will appear twice. The Reel is not posted again."
+            : "Only the Story is retried; the Reel is not posted again."
+        }
+        confirmLabel="Retry the Story"
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void run(
+            "story",
+            () => socialPostsService.retryStory(post.postId),
+            "Story queued again.",
           );
         }}
         onCancel={() => setConfirm(null)}
