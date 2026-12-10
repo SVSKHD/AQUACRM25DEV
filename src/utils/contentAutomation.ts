@@ -6,6 +6,7 @@ import {
   validateImageGeneration,
   type ImageGenerationSettings,
 } from "./imageGeneration";
+import { validateSocialSettings, type SocialSettings } from "./socialV2";
 
 export type ContentSlot = { name: string; prepareAt: string; draftBy: string };
 
@@ -49,6 +50,8 @@ export type ContentSettings = {
   festivals?: FestivalSettings;
   /** Paid image generation (OpenAI); missing on older servers. */
   imageGeneration?: ImageGenerationSettings;
+  /** Social media V2 (Reels, Stories, audio, cleanup, SEO); missing on older servers. */
+  social?: SocialSettings;
 };
 
 /** "gemini_photo" is what servers before the OpenAI switch send. */
@@ -308,6 +311,8 @@ export const validateContentSettings = (
   }
   if (settings.imageGeneration)
     Object.assign(errors, validateImageGeneration(settings.imageGeneration));
+  if (settings.social)
+    Object.assign(errors, validateSocialSettings(settings.social));
   const link = settings.links.crmDraftUrl.trim();
   if (link && (!/^https:\/\/\S+$/.test(link) || !link.includes("{id}")))
     errors["links.crmDraftUrl"] =

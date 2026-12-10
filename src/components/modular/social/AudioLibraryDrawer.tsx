@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Music, Pencil, Trash2, Upload, X } from "lucide-react";
+import {
+  Link2,
+  Music,
+  Pencil,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import SidebarDialog from "../../ui/SidebarDialog";
 import {
   LiquidBadge,
@@ -14,7 +22,8 @@ import {
 } from "../../ui/liquid";
 import { useToast } from "../../Toast";
 import JobConfirmDialog from "../jobs/JobConfirmDialog";
-import AudioWaveform from "./AudioWaveform";
+import AudioPlayer from "./AudioPlayer";
+import AudioStoragePanel from "./AudioStoragePanel";
 import {
   socialPostsService,
   uploadToStorage,
@@ -24,19 +33,33 @@ import {
   AUDIO_ACCEPT,
   AUDIO_CATEGORIES,
   REEL_ERRORS,
+  audioCategoryLabel,
   clockTime,
   megabytes,
   type SocialAudio,
 } from "../../../utils/socialReels";
+import type { AudioRecommendation } from "../../../utils/socialV2";
 
-// Audio Library: licensed music, voice-overs and sound effects for Reels.
-// The file goes straight from the browser to media storage with a one-time
-// signed ticket; the server then checks it with FFprobe and stores only the
-// details and the reference. Opened from the Reel editor ("pick" mode adds
-// "Use this audio") or on its own.
+// Audio Library: licensed music and voice-overs for Reels. Upload: the file
+// goes straight from the browser to media storage with a one-time signed
+// ticket; the server checks it with FFprobe, dedupes by SHA-256 and keeps a
+// permanent copy on Aureon. Import: the server downloads a licensed track
+// from a trusted https link. Playback is a native player (AudioPlayer) on a
+// short-lived signed link; no storage paths reach the browser. Opened from
+// the Reel editor ("pick" mode adds "Use this audio" and tracks recommended
+// for the post's topic) or on its own.
 
-const categoryLabel = (id: string) =>
-  AUDIO_CATEGORIES.find((c) => c.id === id)?.label || id;
+const categoryLabel = audioCategoryLabel;
+
+const tagsFromText = (text: string) =>
+  Array.from(
+    new Set(
+      text
+        .split(",")
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ).slice(0, 12);
 
 const titleFromFile = (name: string) =>
   name
@@ -46,15 +69,24 @@ const titleFromFile = (name: string) =>
     .trim()
     .slice(0, 120);
 
-type Draft = AudioDetails & { licenceConfirmed: boolean };
+type Draft = Omit<AudioDetails, "tags"> & {
+  licenceConfirmed: boolean;
+  tagsText: string;
+};
 const EMPTY_DRAFT: Draft = {
   title: "",
-  category: "music",
+  category: "instrumental",
   artist: "",
   licence: "",
   notes: "",
+  tagsText: "",
   licenceConfirmed: false,
 };
+const detailsOf = ({ licenceConfirmed: _c, tagsText, ...rest }: Draft) => ({
+  ...rest,
+  title: rest.title.trim(),
+  tags: tagsFromText(tagsText),
+});
 
 const errorText = (result: { error?: string; code?: string }) =>
   (result.code && REEL_ERRORS[result.code]) ||
@@ -67,12 +99,15 @@ export default function AudioLibraryDrawer({
   canManage,
   selectedId = null,
   onPick,
+  topic = "",
 }: {
   open: boolean;
   onClose: () => void;
   canManage: boolean;
   selectedId?: string | null;
   onPick?: (audio: SocialAudio) => void;
+  /** The post's topic, for "Recommended for this post" in pick mode. */
+  topic?: string;
 }) {
   const { showToast } = useToast();
   const [audio, setAudio] = useState<SocialAudio[]>([]);
@@ -83,8 +118,12 @@ export default function AudioLibraryDrawer({
   const [query, setQuery] = useState("");
   const [previewId, setPreviewId] = useState<string | null>(null);
 
-  // upload
+  const [recommended, setRecommended] = useState<AudioRecommendation[]>([]);
+
+  // upload / import
   const [file, setFile] = useState<File | null>(null);
+  const [linkMode, setLinkMode] = useState(false);
+  const [link, setLink] = useState("");
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -92,7 +131,7 @@ export default function AudioLibraryDrawer({
 
   // edit / remove
   const [editing, setEditing] = useState<SocialAudio | null>(null);
-  const [editDraft, setEditDraft] = useState<AudioDetails>(EMPTY_DRAFT);
+  const [editDraft, setEditDraft] = useState<Draft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState<string | null>(null);
   const [removing, setRemoving] = useState<SocialAudio | null>(null);
   const [inUse, setInUse] = useState<{ title: string; posts: string[] } | null>(
@@ -120,6 +159,18 @@ export default function AudioLibraryDrawer({
     if (open) void load();
   }, [open, load]);
 
+  // Recommendations only matter when picking audio for a post.
+  useEffect(() => {
+    if (!open || !onPick) return;
+    let cancelled = false;
+    void socialPostsService.audioRecommendations(topic).then((result) => {
+      if (!cancelled) setRecommended(result.data?.slice(0, 3) || []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, onPick, topic, audio.length]);
+
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const shown = useMemo(() => {
@@ -128,7 +179,9 @@ export default function AudioLibraryDrawer({
       (a) =>
         (!category || a.category === category) &&
         words.every((w) =>
-          `${a.title} ${a.artist} ${a.notes}`.toLowerCase().includes(w),
+          `${a.title} ${a.artist} ${a.notes} ${a.tags.join(" ")}`
+            .toLowerCase()
+            .includes(w),
         ),
     );
   }, [audio, category, query]);
@@ -143,6 +196,7 @@ export default function AudioLibraryDrawer({
       return;
     }
     setFile(picked);
+    setLinkMode(false);
     setDraft((d) => ({ ...d, title: d.title || titleFromFile(picked.name) }));
   };
 
@@ -150,6 +204,8 @@ export default function AudioLibraryDrawer({
     abortRef.current?.abort();
     abortRef.current = null;
     setFile(null);
+    setLinkMode(false);
+    setLink("");
     setDraft(EMPTY_DRAFT);
     setProgress(null);
     setUploadError(null);
@@ -185,24 +241,53 @@ export default function AudioLibraryDrawer({
       setUploadError(sent.error);
       return;
     }
-    const { licenceConfirmed: _confirmed, ...details } = draft;
-    const saved = await socialPostsService.registerAudio(ticket.data.publicId, {
-      ...details,
-      title: details.title.trim(),
-    });
+    const saved = await socialPostsService.registerAudio(
+      ticket.data.publicId,
+      detailsOf(draft),
+    );
     setProgress(null);
+    added(saved);
+  };
+
+  // Shared end of upload and import: same track twice → the existing one.
+  const added = (saved: {
+    data?: SocialAudio;
+    error?: string;
+    code?: string;
+  }) => {
     if (saved.error || !saved.data) {
       setUploadError(errorText(saved));
       return;
     }
-    showToast(`Added "${saved.data.title}" to the library.`, "success");
-    const added = saved.data;
+    showToast(`"${saved.data.title}" is in the library.`, "success");
+    const item = saved.data;
     setAudio((list) => [
-      added,
-      ...list.filter((a) => a.audioId !== added.audioId),
+      item,
+      ...list.filter((a) => a.audioId !== item.audioId),
     ]);
     resetUpload();
-    setPreviewId(added.audioId);
+    setPreviewId(item.audioId);
+  };
+
+  const importLink = async () => {
+    const url = link.trim();
+    if (!/^https:\/\//i.test(url)) {
+      setUploadError("Paste an https link to the audio file.");
+      return;
+    }
+    if (draft.title.trim().length < 2) {
+      setUploadError("Give the audio a title.");
+      return;
+    }
+    if (!draft.licenceConfirmed) {
+      setUploadError(REEL_ERRORS.LICENCE_REQUIRED);
+      return;
+    }
+    setUploadError(null);
+    setProgress(0.5);
+    const saved = await socialPostsService.importAudio(url, detailsOf(draft));
+    setProgress(null);
+    added(saved);
   };
 
   const startEdit = (item: SocialAudio) => {
@@ -213,16 +298,18 @@ export default function AudioLibraryDrawer({
       artist: item.artist,
       licence: item.licence,
       notes: item.notes,
+      tagsText: item.tags.join(", "),
+      licenceConfirmed: true,
     });
   };
 
   const saveEdit = async () => {
     if (!editing) return;
     setBusy(`edit:${editing.audioId}`);
-    const result = await socialPostsService.updateAudio(editing.audioId, {
-      ...editDraft,
-      title: editDraft.title.trim(),
-    });
+    const result = await socialPostsService.updateAudio(
+      editing.audioId,
+      detailsOf(editDraft),
+    );
     setBusy(null);
     if (result.error || !result.data) {
       showToast(errorText(result), "error");
@@ -260,6 +347,7 @@ export default function AudioLibraryDrawer({
   };
 
   const uploading = progress !== null;
+  const formOpen = file !== null || linkMode;
 
   return (
     <SidebarDialog
@@ -267,7 +355,7 @@ export default function AudioLibraryDrawer({
       onClose={onClose}
       busy={uploading}
       title="Audio Library"
-      description="Licensed music, voice-overs and sound effects for Reels. MP3, WAV, AAC or M4A."
+      description="Licensed music and voice-overs for Reels. MP3, WAV, AAC or M4A."
       size="md"
       widthStorageKey="aquacrm:social-audio-width"
     >
@@ -293,20 +381,44 @@ export default function AudioLibraryDrawer({
               <Upload className="h-4 w-4" aria-hidden="true" />
               {file ? "Choose another file" : "Upload audio"}
             </LiquidFileButton>
+            {!formOpen && (
+              <LiquidButton
+                type="button"
+                variant="soft"
+                onClick={() => {
+                  setUploadError(null);
+                  setLinkMode(true);
+                }}
+              >
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                Import from a link
+              </LiquidButton>
+            )}
             {file && (
               <span className="min-w-0 break-all text-xs text-white/70">
                 {file.name} · {megabytes(file.size)}
               </span>
             )}
           </div>
-          {!file && (
+          {!formOpen && (
             <p className="text-xs text-white/60">
               Only upload audio Aquakart has the right to use on Instagram
               (bought or licensed for commercial use, or made by us). Up to{" "}
               {megabytes(maxBytes)}.
             </p>
           )}
-          {file && (
+          {linkMode && (
+            <LiquidInput
+              label="Link to the audio file (https, from a trusted site)"
+              value={link}
+              type="url"
+              maxLength={1000}
+              disabled={uploading}
+              placeholder="https://…/track.mp3"
+              onChange={(e) => setLink(e.target.value)}
+            />
+          )}
+          {formOpen && (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <LiquidInput
@@ -350,6 +462,17 @@ export default function AudioLibraryDrawer({
                     setDraft((d) => ({ ...d, licence: e.target.value }))
                   }
                 />
+                <LiquidInput
+                  label="Tags (comma separated, optional)"
+                  value={draft.tagsText}
+                  maxLength={300}
+                  disabled={uploading}
+                  placeholder="water, calm, kitchen"
+                  wrapperClassName="sm:col-span-2"
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, tagsText: e.target.value }))
+                  }
+                />
               </div>
               <LiquidCheckbox
                 checked={draft.licenceConfirmed}
@@ -386,11 +509,13 @@ export default function AudioLibraryDrawer({
                   disabled={uploading || !draft.licenceConfirmed}
                   requestState={uploading ? "loading" : "idle"}
                   loadingLabel={
-                    (progress || 0) >= 0.95
-                      ? "Checking the file…"
-                      : "Uploading…"
+                    linkMode
+                      ? "Importing and checking…"
+                      : (progress || 0) >= 0.95
+                        ? "Checking the file…"
+                        : "Uploading…"
                   }
-                  onClick={() => void upload()}
+                  onClick={() => void (linkMode ? importLink() : upload())}
                 >
                   Add to library
                 </LiquidButton>
@@ -405,9 +530,45 @@ export default function AudioLibraryDrawer({
               </div>
             </>
           )}
-          {!file && uploadError && (
+          {!formOpen && uploadError && (
             <p className="text-sm text-rose-300">{uploadError}</p>
           )}
+        </LiquidPanel>
+      )}
+
+      {canManage && <AudioStoragePanel onChanged={() => void load()} />}
+
+      {onPick && recommended.length > 0 && (
+        <LiquidPanel className="mb-4 space-y-2 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+            Recommended for this post
+          </p>
+          <ul className="space-y-2">
+            {recommended.map((r) => (
+              <li
+                key={r.audio.audioId}
+                className="flex flex-wrap items-center gap-2 text-sm text-white/80"
+              >
+                <span className="min-w-0 flex-1 break-words">
+                  {r.audio.title}
+                  {r.reasons.length > 0 && (
+                    <span className="block text-xs text-white/50">
+                      {r.reasons.join(" · ")}
+                    </span>
+                  )}
+                </span>
+                <LiquidButton
+                  type="button"
+                  variant={selectedId === r.audio.audioId ? "soft" : "primary"}
+                  disabled={selectedId === r.audio.audioId}
+                  onClick={() => onPick(r.audio)}
+                >
+                  {selectedId === r.audio.audioId ? "In use" : "Use"}
+                </LiquidButton>
+              </li>
+            ))}
+          </ul>
         </LiquidPanel>
       )}
 
@@ -426,7 +587,7 @@ export default function AudioLibraryDrawer({
       </div>
       <LiquidInput
         aria-label="Search the library"
-        placeholder="Search by title, artist or notes"
+        placeholder="Search by title, artist, tags or notes"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         wrapperClassName="mb-3"
@@ -436,7 +597,7 @@ export default function AudioLibraryDrawer({
         <p className="text-sm text-white/60">
           {audio.length
             ? "Nothing matches."
-            : "The library is empty. Upload licensed audio to use in Reels."}
+            : "The library is empty. Upload or import licensed audio to use in Reels."}
         </p>
       )}
       {loading && audio.length === 0 && (
@@ -478,14 +639,39 @@ export default function AudioLibraryDrawer({
                         Licence: {item.licence}
                       </p>
                     )}
+                    <p className="text-xs text-white/50">
+                      {[
+                        item.storage.aureon
+                          ? "Saved on Aureon"
+                          : item.storage.cloudinary
+                            ? "Cloudinary only"
+                            : "No stored copy",
+                        item.usageCount
+                          ? `used ${item.usageCount}×`
+                          : "not used yet",
+                        item.tags.length ? item.tags.join(", ") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
                   <LiquidBadge className="shrink-0 bg-white/10 text-white/80">
                     {categoryLabel(item.category)}
                   </LiquidBadge>
                 </div>
 
-                {previewId === item.audioId && item.url && (
-                  <AudioWaveform url={item.url} height={56} />
+                {previewId === item.audioId && item.playbackUrl && (
+                  <AudioPlayer
+                    url={item.playbackUrl}
+                    title={item.title}
+                    compact
+                  />
+                )}
+                {previewId === item.audioId && !item.playbackUrl && (
+                  <p className="text-xs text-amber-200">
+                    No playable copy of this track is available right now. Check
+                    Audio storage.
+                  </p>
                 )}
 
                 {isEditing && (
@@ -513,6 +699,13 @@ export default function AudioLibraryDrawer({
                           {c.label}
                         </option>
                       ))}
+                      {!AUDIO_CATEGORIES.some(
+                        (c) => c.id === editDraft.category,
+                      ) && (
+                        <option value={editDraft.category}>
+                          {categoryLabel(editDraft.category)} (old category)
+                        </option>
+                      )}
                     </LiquidSelect>
                     <LiquidInput
                       label="Artist"
@@ -530,6 +723,18 @@ export default function AudioLibraryDrawer({
                         setEditDraft((d) => ({
                           ...d,
                           licence: e.target.value,
+                        }))
+                      }
+                    />
+                    <LiquidInput
+                      label="Tags (comma separated)"
+                      value={editDraft.tagsText}
+                      maxLength={300}
+                      wrapperClassName="sm:col-span-2"
+                      onChange={(e) =>
+                        setEditDraft((d) => ({
+                          ...d,
+                          tagsText: e.target.value,
                         }))
                       }
                     />
@@ -650,7 +855,7 @@ export default function AudioLibraryDrawer({
       <JobConfirmDialog
         open={removing !== null}
         title="Remove this audio?"
-        message={`"${removing?.title || ""}" is removed from the library and storage. Published Reels keep their sound.`}
+        message={`"${removing?.title || ""}" is removed from the library. Published Reels keep their sound.`}
         confirmLabel="Remove"
         tone="danger"
         onConfirm={() => removing && void remove(removing)}

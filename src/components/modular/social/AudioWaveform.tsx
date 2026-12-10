@@ -3,44 +3,62 @@ import { useWavesurfer } from "@wavesurfer/react";
 import RegionsPlugin, {
   type Region,
 } from "wavesurfer.js/dist/plugins/regions.esm.js";
-import { Pause, Play, Repeat } from "lucide-react";
-import { LiquidButton } from "../../ui/liquid";
-import { clockTime } from "../../../utils/socialReels";
 
-// Waveform of an Audio Library file (WaveSurfer v7). With `selection`, a
-// draggable/resizable region marks the part used in the Reel (trim); "Play
-// selection" plays just that part, looping when `loop` is on.
+// Waveform picture of an Audio Library track (WaveSurfer v7), optional.
+// It never plays sound: WaveSurfer gets its own muted media element, and the
+// real playback is the parent's native <audio> (AudioPlayer). So if the
+// file can't be fetched or decoded for the waveform (CORS, codec, size), the
+// track still plays and only the picture is missing.
+// - currentTime: the player's position, drawn as progress
+// - onSeek: a click/drag on the waveform
+// - selection + onSelectionChange: a draggable/resizable region (the part
+//   of the track used in the Reel)
 
 type Props = {
   url: string;
   height?: number;
+  currentTime?: number;
+  onSeek?: (time: number) => void;
   selection?: { start: number; end: number } | null;
   onSelectionChange?: (start: number, end: number) => void;
-  loop?: boolean;
+  onUnavailable?: (reason: string) => void;
 };
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export default function AudioWaveform({
   url,
-  height = 72,
+  height = 64,
+  currentTime = 0,
+  onSeek,
   selection = null,
   onSelectionChange,
-  loop = false,
+  onUnavailable,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  // Silent element owned by the waveform; never played.
+  const [media] = useState(() => {
+    const element = document.createElement("audio");
+    element.muted = true;
+    element.preload = "metadata";
+    element.crossOrigin = "anonymous";
+    return element;
+  });
   const regions = useMemo(() => RegionsPlugin.create(), []);
   const plugins = useMemo(() => [regions], [regions]);
   const regionRef = useRef<Region | null>(null);
-  const loopRef = useRef(loop);
   const onChangeRef = useRef(onSelectionChange);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  loopRef.current = loop;
+  const onSeekRef = useRef(onSeek);
+  const onUnavailableRef = useRef(onUnavailable);
+  const [failed, setFailed] = useState(false);
   onChangeRef.current = onSelectionChange;
+  onSeekRef.current = onSeek;
+  onUnavailableRef.current = onUnavailable;
 
-  const { wavesurfer, isReady, isPlaying, currentTime } = useWavesurfer({
+  const { wavesurfer, isReady } = useWavesurfer({
     container: containerRef,
     url,
+    media,
     height,
     waveColor: "rgba(100, 116, 139, 0.55)",
     progressColor: "rgba(14, 165, 233, 0.9)",
@@ -55,14 +73,32 @@ export default function AudioWaveform({
 
   useEffect(() => {
     if (!wavesurfer) return undefined;
-    setLoadError(null);
-    return wavesurfer.on("error", () =>
-      setLoadError("The audio couldn't be loaded for the waveform."),
-    );
-  }, [wavesurfer]);
+    setFailed(false);
+    const offError = wavesurfer.on("error", (error) => {
+      setFailed(true);
+      onUnavailableRef.current?.(
+        String((error as Error)?.message || error || "decode failed"),
+      );
+    });
+    const offInteraction = wavesurfer.on("interaction", (time) => {
+      media.pause();
+      onSeekRef.current?.(time);
+    });
+    return () => {
+      offError();
+      offInteraction();
+    };
+  }, [wavesurfer, media]);
 
-  // The selection region: created once the audio is ready, then kept in
-  // step with the form (typed start/end).
+  useEffect(() => () => media.removeAttribute("src"), [media]);
+
+  // Progress follows the real player.
+  useEffect(() => {
+    if (!wavesurfer || !isReady) return;
+    if (Math.abs(wavesurfer.getCurrentTime() - currentTime) > 0.05)
+      wavesurfer.setTime(currentTime);
+  }, [wavesurfer, isReady, currentTime]);
+
   useEffect(() => {
     if (!isReady) return;
     if (!selection) {
@@ -87,72 +123,33 @@ export default function AudioWaveform({
     }
   }, [isReady, regions, selection]);
 
-  useEffect(() => {
-    const offUpdate = regions.on("region-updated", (region) =>
-      onChangeRef.current?.(round2(region.start), round2(region.end)),
+  useEffect(
+    () =>
+      regions.on("region-updated", (region) =>
+        onChangeRef.current?.(round2(region.start), round2(region.end)),
+      ),
+    [regions],
+  );
+
+  if (failed)
+    return (
+      <p className="text-xs text-neutral-500 dark:text-white/50">
+        Waveform unavailable for this file. Playback and the start/end fields
+        still work.
+      </p>
     );
-    const offOut = regions.on("region-out", (region) => {
-      if (loopRef.current) region.play();
-      else wavesurfer?.pause();
-    });
-    return () => {
-      offUpdate();
-      offOut();
-    };
-  }, [regions, wavesurfer]);
-
-  const playSelection = () => {
-    if (!wavesurfer) return;
-    if (isPlaying) {
-      wavesurfer.pause();
-      return;
-    }
-    if (regionRef.current) regionRef.current.play();
-    else void wavesurfer.play();
-  };
-
   return (
-    <div className="space-y-2">
+    <div>
       <div
         ref={containerRef}
         className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white/60 px-1 dark:border-white/10 dark:bg-white/5"
         style={{ minHeight: height }}
       />
-      {loadError && (
-        <p className="text-xs text-rose-700 dark:text-rose-200">{loadError}</p>
+      {!isReady && (
+        <p className="mt-1 text-xs text-neutral-500 dark:text-white/50">
+          Drawing the waveform…
+        </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600 dark:text-white/60">
-        <LiquidButton
-          type="button"
-          variant="soft"
-          disabled={!isReady}
-          onClick={playSelection}
-        >
-          {isPlaying ? (
-            <Pause className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Play className="h-4 w-4" aria-hidden="true" />
-          )}
-          {isPlaying ? "Pause" : selection ? "Play selection" : "Play"}
-        </LiquidButton>
-        {loop && selection && (
-          <span className="inline-flex items-center gap-1">
-            <Repeat className="h-3.5 w-3.5" aria-hidden="true" /> Loops
-          </span>
-        )}
-        <span className="tabular-nums">
-          {isReady
-            ? `${clockTime(currentTime)} / ${clockTime(wavesurfer?.getDuration() || 0)}`
-            : "Loading waveform…"}
-        </span>
-        {selection && (
-          <span className="tabular-nums">
-            Selected {clockTime(selection.start)}–{clockTime(selection.end)} (
-            {round2(selection.end - selection.start)} s). Drag the blue area or
-            its edges.
-          </span>
-        )}
-      </div>
     </div>
   );
 }

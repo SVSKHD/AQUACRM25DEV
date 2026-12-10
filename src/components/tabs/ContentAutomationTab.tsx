@@ -24,6 +24,7 @@ import {
 import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import ContentViewSwitch from "../modular/content/ContentViewSwitch";
 import ImageGenerationPanel from "../modular/content/ImageGenerationPanel";
+import SocialSettingsPanel from "../modular/content/SocialSettingsPanel";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
   MAX_FESTIVALS,
@@ -515,6 +516,25 @@ export default function ContentAutomationTab({
               change={(mutate) =>
                 update((draft) => {
                   if (draft.imageGeneration) mutate(draft.imageGeneration);
+                })
+              }
+            />
+          </Section>
+        )}
+
+        {form.social && (
+          <Section
+            title="Social media (Reels, Stories, audio, cleanup, SEO)"
+            description="How automatic Instagram posts are made and looked after. Nothing is published without approval in Image Studio or Social Posts."
+          >
+            <SocialSettingsPanel
+              social={form.social}
+              readOnly={readOnly}
+              err={err}
+              numberValue={numberValue}
+              change={(mutate) =>
+                update((draft) => {
+                  if (draft.social) mutate(draft.social);
                 })
               }
             />

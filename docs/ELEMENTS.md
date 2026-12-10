@@ -282,6 +282,8 @@ The separate **SEO** tab (`SeoTab.tsx`) uses `seoMappingService.ts` on `/v1/admi
 | `hooks/useAIConfigured.ts`                  | Session-cached AI status; `AIAssist` renders nothing (the robot variant shows a dimmed, non-clickable robot) until it is true                                                                                                                                                   |
 | `utils/invoiceViews.ts`                     | `resolvePersistedInvoiceId`, `getAdminInvoicePath`, `getCustomerInvoiceUrl` (`https://aquakart.co.in/invoice/:id`)                                                                                                                                                              |
 | `utils/permissions.ts`                      | `SUPER_ADMIN_ROLE`, `isAdminUser` (currently unused), `resolveStaffPermission`                                                                                                                                                                                                  |
+| `utils/mediaPlayback.ts`                    | `claimPlayback` / `releasePlayback` (one audio/video plays at a time in the CRM), `mediaErrorMessage(code)`, `segmentFrom(from, duration, length)`, `defaultSegment`. Used by `modular/social/AudioPlayer.tsx` (native `<audio>`, no crossOrigin; waveform optional)            |
+| `utils/socialV2.ts`                         | Social V2 normalisers (Story, SEO, cleanup, campaign, audio health, recommendations, maintenance report), `campaignStages` / `campaignActive` (Image Studio campaign board), `nextPublishTimes`, `addHashtags`, `validateSocialSettings`                                        |
 
 ---
 

@@ -6,6 +6,16 @@ import {
   type PublishSchedule,
   type SocialReel,
 } from "./socialReels";
+import {
+  normalizeCampaign,
+  normalizeCleanup,
+  normalizeSeo,
+  normalizeStory,
+  type SocialCampaign,
+  type SocialCleanup,
+  type SocialSeo,
+  type SocialStory,
+} from "./socialV2";
 
 // Social post drafts (/v1/crm/social-posts): types, a defensive normaliser
 // and display helpers for the CRM review screen. Drafts come from the MCP
@@ -64,6 +74,12 @@ export type SocialPost = {
   publishSchedule: PublishSchedule | null;
   /** What still blocks publishing; null when the server doesn't say. */
   publishBlockers: PublishBlocker[] | null;
+  /** V2 (null on older servers): the Reel's Story, SEO research, media
+   *  cleanup and the campaign snapshot. */
+  story: SocialStory | null;
+  seo: SocialSeo | null;
+  cleanup: SocialCleanup | null;
+  campaign: SocialCampaign | null;
 };
 
 export type SocialPostList = {
@@ -156,6 +172,10 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
     reel: raw.format === "reel" ? normalizeReel(raw.reel) : null,
     publishSchedule: normalizeSchedule(raw.publishSchedule),
     publishBlockers: normalizeBlockers(raw.publishBlockers),
+    story: normalizeStory(raw.story),
+    seo: normalizeSeo(raw.seo),
+    cleanup: normalizeCleanup(raw.cleanup),
+    campaign: normalizeCampaign(raw.campaign),
   };
 };
 
