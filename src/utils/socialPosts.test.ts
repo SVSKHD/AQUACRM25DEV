@@ -72,6 +72,8 @@ describe("social posts", () => {
         data: { success: true, post: { ...POST, status: "approved" } },
       }),
       patch: vi.fn().mockResolvedValue({ data: { success: true, post: POST } }),
+      put: vi.fn(),
+      delete: vi.fn(),
     };
     const service = createSocialPostsService(transport);
     await service.list({ status: "draft" });
