@@ -216,11 +216,14 @@ export default function ReelEditor({
     onChanged(result.data);
   };
 
+  // Post as a picture, no video. 9:16 Reel artwork gets a 4:5 version on
+  // the server (Instagram feed pictures can't be 9:16); the original is kept
+  // for a Reel later.
   const removeReel = async () => {
     const ok = await run(
       "remove",
-      () => socialPostsService.removeReel(post),
-      "Back to a picture post.",
+      () => socialPostsService.usePicture(post),
+      "Ready as a picture post. Approve it to publish.",
     );
     if (ok) {
       setForm(DEFAULT_REEL_CONFIG);
@@ -234,17 +237,36 @@ export default function ReelEditor({
     return (
       <LiquidPanel className="mt-4 flex flex-wrap items-center justify-between gap-3 p-3">
         <p className="text-sm text-white/70">
-          Turn this picture into a 9:16 Instagram Reel with music or a
-          voice-over.
+          {post.needsFeedPicture
+            ? "This artwork is 9:16 (made for a Reel). Make a Reel with audio, or post it as a picture now: a 4:5 version is made with the whole artwork, no video."
+            : post.reelArtwork
+              ? "Posting as a 4:5 picture. A Reel uses the full 9:16 artwork again."
+              : "Turn this picture into a 9:16 Instagram Reel with music or a voice-over."}
         </p>
-        <LiquidButton
-          type="button"
-          variant="soft"
-          onClick={() => setOpen(true)}
-        >
-          <Clapperboard className="h-4 w-4" aria-hidden="true" />
-          Make a Reel
-        </LiquidButton>
+        <div className="flex flex-wrap gap-2">
+          {post.needsFeedPicture && (
+            <LiquidButton
+              type="button"
+              variant="primary"
+              disabled={busy !== null}
+              requestState={busy === "remove" ? "loading" : "idle"}
+              loadingLabel="Making the picture…"
+              onClick={() => void removeReel()}
+            >
+              <ImageIcon className="h-4 w-4" aria-hidden="true" />
+              Post as a picture (no video)
+            </LiquidButton>
+          )}
+          <LiquidButton
+            type="button"
+            variant="soft"
+            onClick={() => setOpen(true)}
+          >
+            <Clapperboard className="h-4 w-4" aria-hidden="true" />
+            Make a Reel
+          </LiquidButton>
+        </div>
+        {message && <p className="w-full text-sm text-rose-300">{message}</p>}
       </LiquidPanel>
     );
   }
@@ -634,7 +656,9 @@ export default function ReelEditor({
               onClick={() => setConfirm("remove")}
             >
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
-              Back to picture post
+              {status === "waiting_audio"
+                ? "No audio? Post as a picture"
+                : "Post as a picture (no video)"}
             </LiquidButton>
           ) : (
             <LiquidButton
@@ -680,9 +704,9 @@ export default function ReelEditor({
       />
       <JobConfirmDialog
         open={confirm === "remove"}
-        title="Go back to a picture post?"
-        message="The Reel settings and its video are removed; the post is published as the square picture. An approval or schedule is removed too."
-        confirmLabel="Back to picture post"
+        title="Post as a picture instead?"
+        message="The Reel settings and any video are removed and the post goes out as a picture (9:16 artwork gets a 4:5 version with the whole artwork; the original is kept for a Reel later). An approval or schedule is removed too, so approve it again."
+        confirmLabel="Post as a picture"
         tone="warning"
         onConfirm={() => {
           setConfirm(null);

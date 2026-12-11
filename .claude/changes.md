@@ -1,5 +1,19 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-11 — Social Posts: reject asks for a reason; delete rejected posts
+
+- What: Reject in the review drawer now opens a "Why are you rejecting this post? (required)" box; "Reject post" stays disabled until a reason is typed (the server already required one). The old optional note is now "Approval note (optional)" and shows only when approving is possible. Rejected posts get "Delete post" (danger, confirm dialog naming the rejection reason; `DELETE /social-posts/:id?expectedRevision=`); the drawer then closes. `socialActions().remove`, `socialPostsService.remove`, `SOCIAL_POST_NOT_DELETABLE` message.
+- Files: src/components/tabs/SocialPostsTab.tsx, src/services/socialPostsService.ts, src/utils/socialPosts.ts + test (+2, 1 updated), docs.md
+- Why: user wants a reason on every rejection and to be able to delete rejected posts (backend AQUAKARTBACKEND feat/picture-without-audio, `deleteSocialPost`).
+- Watch: needs the backend deployed (older servers 404 on DELETE). Only rejected posts can be deleted; nothing on Instagram changes.
+
+### 2026-12-11 — Social Posts: post as a picture when there is no audio (no video)
+
+- What: the Reel editor's "Back to picture post" is now "Post as a picture (no video)" ("No audio? Post as a picture" while waiting for audio) and calls `POST /social-posts/:id/picture`: the Reel settings and video are dropped and 9:16 Reel artwork gets a 4:5 version made on the server (whole artwork, logo kept), with the original kept for a later Reel. Picture posts stuck with 9:16 artwork (`needsFeedPicture`) show "Post as a picture (no video)" next to "Make a Reel" with an explanation; errors show in that panel. New `usePicture` service call, `needsFeedPicture` / `reelArtwork` on posts.
+- Files: src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`usePicture`), src/utils/socialPosts.ts + test (+2), docs.md
+- Why: user wants ready posts without audio to be publishable without generating a video (backend AQUAKARTBACKEND feat/picture-without-audio; automatic posts now become picture posts when no audio is available).
+- Watch: needs the backend deployed (older servers 404 on /picture). Any change needs approval again.
+
 ### 2026-12-10 — Blog Automation: topic mix (70 % softeners/sand/iron filters, 30 % RO); Story tick for every post
 
 - What: (1) Settings → "Topic mix" (`TopicMixPanel`, `settings.topicMix`): steer blog topics by product on/off, per focus the label, share (with %), what the blogs cover (told to Claude) and keywords; add/remove focus areas (1–6); a preview lists each slot's focus (3 slots at 70/30: morning softeners/filters, afternoon RO, evening softeners/filters). Checks mirror the server's field paths. (2) Slot board: a "Topic mix" line with the shares, and each slot/spare card shows "Focus" (picked) or "Planned focus". (3) Social Posts → Publish panel: "Also post it to the Story when it is published" tick for picture posts and Reels before publishing (`PUT /social-posts/:id/story-option`); untouched follows Settings → Social media (on by default). Publish/schedule confirms say whether a Story follows. The Social media setting's label now says it covers all posts.
@@ -165,17 +179,3 @@
 - Files: src/components/modular/invoices/EasyDraftsDrawer.tsx (new), src/components/modular/invoices/EasyDraftsList.tsx (discard confirm, `emptyText`), src/components/ui/ResizableFloatingSidebar.tsx (`modal`, `onWidthChange`), src/styles/easyInvoice.css, src/pages/EasyInvoicePage.tsx, docs/ELEMENTS.md
 - Why: user wants the drafts in a drawer while the rest of the page stays usable, without an overlay.
 - Watch: other drawers are unchanged (`modal` defaults to true). The drawer surface is always dark, so its card colours are fixed light-on-dark.
-
-### 2026-11-27 — Easy invoice: photo / PDF card, read then discarded; paste screenshot, drag and drop
-
-- What: Photo / PDF now shows a card while the file is used (thumbnail for JPG/PNG/WebP, name, size, "Reading the file…" → "Read. Formatting the invoice…" → "Done. The file was discarded; only the text was kept.", hides after 6 s). The file and its preview URL are dropped as soon as the text is read; X discards at any time (stops a read in progress); a failed read keeps the file in the tab only for "Try again". Pasting a screenshot/copied file into the box or dropping a file anywhere on the page reads it the same way. Drafts and the device backup only ever hold the text. Backend unchanged: it already reads the upload in memory, sends it inline to Gemini and clears the buffer.
-- Files: src/components/modular/invoices/EasyAttachment.tsx (new), src/pages/EasyInvoicePage.tsx, src/styles/easyInvoice.css
-- Why: user wants to add a photo or PDF and have it discarded once reading and formatting are done.
-- Watch: Photo / PDF still needs the backend read-document endpoint deployed (uncommitted in AQUAKARTBACKEND feat/quick-invoice-document).
-
-### 2026-11-27 — Easy invoice: shared drafts, devices used, who is editing (lock + Take over)
-
-- What: Easy invoice drafts now live on the server (`/v1/crm/easy-invoice-drafts`, backend AQUAKARTBACKEND feat/easy-invoice-drafts) and autosave 1.2 s after each change; the URL carries `?draft=<id>`. "Drafts left off" on the page lists every open draft for all staff: title, phone, items/total, started by / last edited by with times, devices used (label · staff · last seen, "this device"), and a live "Ravi K is editing on iPhone · Safari" badge. One editor at a time: opening a draft someone else holds shows it read-only (updates every 5 s) with "Take over" (confirm); the old editor's page turns read-only with "Sita took over this draft on Windows · Chrome. Your changes up to then are saved." Toasts when someone starts editing, takes over, stops editing, or finishes/discards a draft. Heartbeat every 15 s keeps the lock; it frees itself 45 s after the tab closes (a keepalive release is also sent on pagehide). "Clear" becomes "New" for a saved draft (it stays in the list); creating the invoice closes the draft for everyone. The device id is a random per-browser id (`aqua:device-id`); the label comes from the user agent. Local IndexedDB backup stays (offline: "Not synced" note, syncs on the next change).
-- Files: src/services/easyInvoiceDrafts.ts (new, `createEasyDraftsService`) + test, src/hooks/useSharedEasyDraft.ts (new: `useSharedEasyDraft`, `useEasyDraftsList`), src/components/modular/invoices/EasyDraftsList.tsx (new), src/utils/easyDrafts.ts (new) + easyDrafts.test.ts, src/utils/deviceInfo.ts (new), src/pages/EasyInvoicePage.tsx, src/styles/easyInvoice.css, docs.md
-- Why: user wants to see which devices were used, pick up drafts left off on any device, and be notified when someone is editing. Chose: all staff see all drafts; lock + Take over; notifications on the page (no bell, no WhatsApp).
-- Watch: needs the backend branch deployed (404 → "Shared drafts aren't available on the server yet", work stays on this device). Presence is polling, so notices lag up to ~10 s. `vi.mock` doesn't take effect in this repo's vitest setup (why `quickInvoice.test.ts` fails); inject transports instead, like `createEasyDraftsService(transport, device)`.
