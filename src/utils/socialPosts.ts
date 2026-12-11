@@ -269,6 +269,8 @@ export const socialStatusLabel = (status: string) =>
 export const SOCIAL_ERRORS: Record<string, string> = {
   REVISION_CONFLICT:
     "Someone changed this post meanwhile. It has been reloaded; try again.",
+  SOCIAL_POST_NOT_DELETABLE:
+    "Only rejected posts can be deleted. Reject it with a reason first.",
   INVALID_CAPTION: "The caption breaks Instagram's rules.",
   SOCIAL_POST_NOT_EDITABLE: "This post can't be edited any more.",
   SOCIAL_POST_NOT_APPROVED: "Approve the post before publishing it.",
@@ -291,4 +293,6 @@ export const socialActions = (post: Pick<SocialPost, "status">) => ({
   approve: post.status === "draft",
   reject: post.status === "draft" || post.status === "approved",
   publish: post.status === "approved",
+  // Only rejected posts can be deleted (after a reason was given).
+  remove: post.status === "rejected",
 });

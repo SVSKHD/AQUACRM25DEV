@@ -5,6 +5,7 @@ import {
   Camera,
   RefreshCw,
   Send,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
@@ -136,10 +137,13 @@ export function ReviewDrawer({
   post,
   onClose,
   onChanged,
+  onDeleted,
 }: {
   post: SocialPost | null;
   onClose: () => void;
   onChanged: (post: SocialPost) => void;
+  /** After a rejected post is deleted; defaults to onClose. */
+  onDeleted?: (postId: string) => void;
 }) {
   const { showToast } = useToast();
   const canEdit = usePermission("social.manage");
@@ -152,6 +156,10 @@ export function ReviewDrawer({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  // Rejecting asks for a reason first (the server requires one).
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [reelBusy, setReelBusy] = useState(false);
 
   // A new post resets the form; a refresh of the same post (render
@@ -169,6 +177,8 @@ export function ReviewDrawer({
       setCaption(next.caption);
       setAltText(next.altText);
       setNote("");
+      setReason("");
+      setRejecting(false);
       setError(null);
       return;
     }
@@ -209,6 +219,40 @@ export function ReviewDrawer({
     }
     showToast(done, "success");
     onChanged(result.data);
+  };
+
+  const reject = async () => {
+    const text = reason.trim();
+    if (!text) return;
+    await act(
+      "reject",
+      () => socialPostsService.review(post, "reject", text),
+      "Rejected. You can delete it now if it isn't needed.",
+    );
+    setRejecting(false);
+    setReason("");
+  };
+
+  const remove = async () => {
+    setBusy("delete");
+    setError(null);
+    const result = await socialPostsService.remove(post);
+    setBusy(null);
+    if (result.error) {
+      setError(
+        (result.code && SOCIAL_ERRORS[result.code]) ||
+          result.error ||
+          "That didn't work.",
+      );
+      if (result.code === "REVISION_CONFLICT") {
+        const fresh = await socialPostsService.get(post.postId);
+        if (fresh.data) onChanged(fresh.data);
+      }
+      return;
+    }
+    showToast("Post deleted.", "success");
+    if (onDeleted) onDeleted(post.postId);
+    else onClose();
   };
 
   const save = () =>
@@ -255,16 +299,24 @@ export function ReviewDrawer({
               disabled={busy !== null || dirty}
               requestState={busy === "reject" ? "loading" : "idle"}
               loadingLabel="Rejecting…"
-              onClick={() =>
-                void act(
-                  "reject",
-                  () => socialPostsService.review(post, "reject", note),
-                  "Rejected.",
-                )
-              }
+              aria-expanded={rejecting}
+              onClick={() => setRejecting(true)}
             >
               <XCircle className="h-4 w-4" aria-hidden="true" />
               Reject
+            </LiquidButton>
+          )}
+          {canReview && can.remove && (
+            <LiquidButton
+              type="button"
+              variant="danger"
+              disabled={busy !== null}
+              requestState={busy === "delete" ? "loading" : "idle"}
+              loadingLabel="Deleting…"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Delete post
             </LiquidButton>
           )}
           {canReview && can.approve && (
@@ -313,6 +365,46 @@ export function ReviewDrawer({
         title="Not done"
         onDismiss={() => setError(null)}
       />
+      {rejecting && canReview && can.reject && (
+        <LiquidPanel className="mb-3 space-y-2 p-3">
+          <LiquidTextarea
+            label="Why are you rejecting this post? (required)"
+            value={reason}
+            rows={2}
+            maxLength={1000}
+            autoFocus
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <p className="text-xs text-neutral-600 dark:text-white/60">
+            The reason is kept with the post. Rejected posts can then be
+            deleted.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <LiquidButton
+              type="button"
+              variant="danger"
+              disabled={!reason.trim() || busy !== null}
+              requestState={busy === "reject" ? "loading" : "idle"}
+              loadingLabel="Rejecting…"
+              onClick={() => void reject()}
+            >
+              <XCircle className="h-4 w-4" aria-hidden="true" />
+              Reject post
+            </LiquidButton>
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={() => {
+                setRejecting(false);
+                setReason("");
+              }}
+            >
+              Cancel
+            </LiquidButton>
+          </div>
+        </LiquidPanel>
+      )}
       {dirty && (can.approve || can.publish) && (
         <p className="mb-3 text-sm text-amber-700 dark:text-amber-200">
           Save the caption first; approving or posting uses the saved text.
@@ -395,9 +487,9 @@ export function ReviewDrawer({
             onCaption={setCaption}
             onChanged={onChanged}
           />
-          {canReview && (can.approve || can.reject) && (
+          {canReview && can.approve && (
             <LiquidTextarea
-              label="Review note (optional)"
+              label="Approval note (optional)"
               value={note}
               rows={2}
               onChange={(event) => setNote(event.target.value)}
@@ -449,6 +541,18 @@ export function ReviewDrawer({
           );
         }}
         onCancel={() => setConfirmPublish(false)}
+      />
+      <JobConfirmDialog
+        open={confirmDelete}
+        title="Delete this rejected post?"
+        message={`"${post.title}" is removed from Social Posts for good${post.review?.note ? ` (rejected: ${post.review.note})` : ""}. Nothing is posted or removed on Instagram. Its generated files are cleared by the weekly media cleanup.`}
+        confirmLabel="Delete post"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void remove();
+        }}
+        onCancel={() => setConfirmDelete(false)}
       />
     </SidebarDialog>
   );

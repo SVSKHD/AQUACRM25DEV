@@ -352,6 +352,20 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // Deletes a REJECTED post (the server refuses any other status).
+  async remove(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<true>> {
+    const response = await transport.delete<Envelope>(
+      postPath(
+        post.postId,
+        `?expectedRevision=${encodeURIComponent(post.revision)}`,
+      ),
+    );
+    if (response.error) return failure(response);
+    return { data: true };
+  },
+
   async removeAudio(audioId: string): Promise<Result<true>> {
     const response = await transport.delete<Envelope>(
       `/social-posts/audio/${encodeURIComponent(audioId)}`,

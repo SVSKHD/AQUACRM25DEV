@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-11-27 — Easy invoice: photo / PDF card, read then discarded; paste screenshot, drag and drop
+
+- What: Photo / PDF now shows a card while the file is used (thumbnail for JPG/PNG/WebP, name, size, "Reading the file…" → "Read. Formatting the invoice…" → "Done. The file was discarded; only the text was kept.", hides after 6 s). The file and its preview URL are dropped as soon as the text is read; X discards at any time (stops a read in progress); a failed read keeps the file in the tab only for "Try again". Pasting a screenshot/copied file into the box or dropping a file anywhere on the page reads it the same way. Drafts and the device backup only ever hold the text. Backend unchanged: it already reads the upload in memory, sends it inline to Gemini and clears the buffer.
+- Files: src/components/modular/invoices/EasyAttachment.tsx (new), src/pages/EasyInvoicePage.tsx, src/styles/easyInvoice.css
+- Why: user wants to add a photo or PDF and have it discarded once reading and formatting are done.
+- Watch: Photo / PDF still needs the backend read-document endpoint deployed (uncommitted in AQUAKARTBACKEND feat/quick-invoice-document).
+
 ### 2026-11-27 — Easy invoice: shared drafts, devices used, who is editing (lock + Take over)
 
 - What: Easy invoice drafts now live on the server (`/v1/crm/easy-invoice-drafts`, backend AQUAKARTBACKEND feat/easy-invoice-drafts) and autosave 1.2 s after each change; the URL carries `?draft=<id>`. "Drafts left off" on the page lists every open draft for all staff: title, phone, items/total, started by / last edited by with times, devices used (label · staff · last seen, "this device"), and a live "Ravi K is editing on iPhone · Safari" badge. One editor at a time: opening a draft someone else holds shows it read-only (updates every 5 s) with "Take over" (confirm); the old editor's page turns read-only with "Sita took over this draft on Windows · Chrome. Your changes up to then are saved." Toasts when someone starts editing, takes over, stops editing, or finishes/discards a draft. Heartbeat every 15 s keeps the lock; it frees itself 45 s after the tab closes (a keepalive release is also sent on pagehide). "Clear" becomes "New" for a saved draft (it stays in the list); creating the invoice closes the draft for everyone. The device id is a random per-browser id (`aqua:device-id`); the label comes from the user agent. Local IndexedDB backup stays (offline: "Not synced" note, syncs on the next change).

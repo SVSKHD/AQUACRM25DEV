@@ -52,6 +52,7 @@ describe("social posts", () => {
       approve: true,
       reject: true,
       publish: false,
+      remove: false,
     });
     expect(socialActions({ status: "approved" }).publish).toBe(true);
     expect(socialActions({ status: "published" })).toEqual({
@@ -59,6 +60,7 @@ describe("social posts", () => {
       approve: false,
       reject: false,
       publish: false,
+      remove: false,
     });
     expect(socialStatusLabel("draft")).toBe("Waiting for approval");
   });
@@ -208,5 +210,57 @@ describe("picture instead of a Reel", () => {
       expectedRevision: "rev-1",
     });
     expect(result.data?.format).toBe("image");
+  });
+});
+
+describe("reject with a reason, then delete", () => {
+  it("offers delete only for rejected posts", () => {
+    expect(socialActions({ status: "rejected" }).remove).toBe(true);
+    expect(socialActions({ status: "draft" }).remove).toBe(false);
+    expect(socialActions({ status: "approved" }).remove).toBe(false);
+    expect(socialActions({ status: "published" }).remove).toBe(false);
+  });
+
+  it("sends the reason when rejecting and deletes with DELETE /social-posts/:id", async () => {
+    const reply = {
+      data: {
+        post: {
+          postId: "p1",
+          title: "t",
+          platforms: ["instagram"],
+          status: "rejected",
+          revision: "r2",
+        },
+      },
+    };
+    const post = vi.fn().mockResolvedValue(reply);
+    const del = vi.fn().mockResolvedValue({ data: { deleted: true } });
+    const service = createSocialPostsService({
+      get: vi.fn(),
+      post,
+      patch: vi.fn(),
+      put: vi.fn(),
+      delete: del,
+    });
+    await service.review(
+      { postId: "p1", revision: "r1" },
+      "reject",
+      "Off-brand picture",
+    );
+    expect(post).toHaveBeenCalledWith("/social-posts/p1/reject", {
+      expectedRevision: "r1",
+      note: "Off-brand picture",
+    });
+    const removed = await service.remove({ postId: "p1", revision: "r2" });
+    expect(del).toHaveBeenCalledWith("/social-posts/p1?expectedRevision=r2");
+    expect(removed.data).toBe(true);
+    del.mockResolvedValueOnce({
+      error: "no",
+      code: "SOCIAL_POST_NOT_DELETABLE",
+      status: 409,
+    });
+    expect((await service.remove({ postId: "p1", revision: "r2" })).code).toBe(
+      "SOCIAL_POST_NOT_DELETABLE",
+    );
   });
 });
