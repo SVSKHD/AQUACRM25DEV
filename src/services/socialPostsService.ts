@@ -167,6 +167,18 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // Post as a picture, no video: drops the Reel settings and video; 9:16
+  // Reel artwork gets a 4:5 version made on the server.
+  async usePicture(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(post.postId, "/picture"), {
+        expectedRevision: post.revision,
+      }),
+    );
+  },
+
   async removeReel(
     post: Pick<SocialPost, "postId" | "revision">,
   ): Promise<Result<SocialPost>> {

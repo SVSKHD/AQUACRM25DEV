@@ -80,6 +80,15 @@ export type SocialPost = {
   /** The post's own "also post to the Story" tick: true/false, or null to
    *  follow settings.social.reels.publishStory (on unless switched off). */
   storyOnPublish: boolean | null;
+  /** Picture post whose poster is 9:16 Reel artwork: needs a Reel or "Post
+   *  as a picture" (the server makes a 4:5 version) before approval. */
+  needsFeedPicture: boolean;
+  /** The 9:16 original while the post uses its 4:5 version. */
+  reelArtwork: {
+    imageUrl: string;
+    width: number | null;
+    height: number | null;
+  } | null;
   seo: SocialSeo | null;
   cleanup: SocialCleanup | null;
   campaign: SocialCampaign | null;
@@ -178,6 +187,17 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
     story: normalizeStory(raw.story),
     storyOnPublish:
       typeof raw.storyOnPublish === "boolean" ? raw.storyOnPublish : null,
+    needsFeedPicture: raw.needsFeedPicture === true,
+    reelArtwork:
+      raw.reelArtwork &&
+      typeof raw.reelArtwork === "object" &&
+      typeof (raw.reelArtwork as Raw).imageUrl === "string"
+        ? {
+            imageUrl: (raw.reelArtwork as Raw).imageUrl as string,
+            width: Number((raw.reelArtwork as Raw).width) || null,
+            height: Number((raw.reelArtwork as Raw).height) || null,
+          }
+        : null,
     seo: normalizeSeo(raw.seo),
     cleanup: normalizeCleanup(raw.cleanup),
     campaign: normalizeCampaign(raw.campaign),

@@ -163,3 +163,50 @@ describe("social post origin", () => {
     );
   });
 });
+
+describe("picture instead of a Reel", () => {
+  const base = {
+    postId: "p",
+    title: "t",
+    platforms: ["instagram"],
+    status: "draft",
+    revision: "r",
+  };
+
+  it("reads needsFeedPicture and the kept 9:16 artwork", () => {
+    const stuck = normalizeSocialPost({ ...base, needsFeedPicture: true });
+    expect(stuck?.needsFeedPicture).toBe(true);
+    expect(stuck?.reelArtwork).toBeNull();
+    const picture = normalizeSocialPost({
+      ...base,
+      reelArtwork: {
+        imageUrl: "https://res.cloudinary.com/x.jpg",
+        width: 1080,
+        height: 1920,
+      },
+    });
+    expect(picture?.needsFeedPicture).toBe(false);
+    expect(picture?.reelArtwork?.height).toBe(1920);
+  });
+
+  it("posts as a picture with POST /social-posts/:id/picture", async () => {
+    const post = vi
+      .fn()
+      .mockResolvedValue({ data: { post: { ...base, format: "image" } } });
+    const service = createSocialPostsService({
+      get: vi.fn(),
+      post,
+      patch: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    });
+    const result = await service.usePicture({
+      postId: "p1",
+      revision: "rev-1",
+    });
+    expect(post).toHaveBeenCalledWith("/social-posts/p1/picture", {
+      expectedRevision: "rev-1",
+    });
+    expect(result.data?.format).toBe("image");
+  });
+});
