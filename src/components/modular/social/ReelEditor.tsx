@@ -5,7 +5,6 @@ import {
   Library,
   Music,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import {
   LiquidBadge,
@@ -27,6 +26,7 @@ import {
 } from "../../../services/socialPostsService";
 import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
 import {
+  AUDIO_MODES,
   DEFAULT_REEL_CONFIG,
   MAX_DURATION,
   MAX_FADE,
@@ -39,8 +39,13 @@ import {
   checkReelConfig,
   clockTime,
   defaultClip,
+  istLabel,
   megabytes,
+  profileLabel,
+  reelSaveMessage,
   sameReelConfig,
+  savedAudioMode,
+  type AudioMode,
   type ReelAudioClip,
   type ReelConfig,
   type SocialAudio,
@@ -49,12 +54,14 @@ import {
 // Reel settings for a Social Posts draft: audio from the library (native
 // player, waveform when it loads, the segment selection), volume, loop and
 // fades; length (10 s by default), motion (still by default) and background.
-// "Pick audio for me" lets the server choose a licensed track for the topic.
+// Audio mode (V3): Automatic (default) lets the server choose a licensed
+// track for the topic and makes a silent Reel when none fits; Choose a
+// track uses the one picked here; No audio is an intentional silent Reel.
+// Audio is never required: a Reel only waits for audio when silent Reels
+// are switched off in Blog Automation → Settings.
 // "Generate video" saves them and the server renders the MP4 (FFmpeg, one
-// at a time). Without audio the Reel waits for audio (renders by itself
-// once a track is added) unless silent Reels are allowed. Saving different
-// settings drops the old video, the approval and any schedule. The player
-// shows the rendered MP4 itself.
+// at a time). Saving different settings drops the old video, the approval
+// and any schedule. The player shows the rendered MP4 itself.
 
 const RENDER_CLASSES: Record<string, string> = {
   waiting_audio: "bg-amber-500/20 text-amber-200",
@@ -106,6 +113,8 @@ export default function ReelEditor({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"generate" | "remove" | null>(null);
+  const savedMode = savedAudioMode(isReel ? post.reel : null);
+  const [mode, setMode] = useState<AudioMode>(savedMode);
 
   // Adopt settings saved elsewhere (another reviewer, a reload) unless the
   // form holds unsaved changes.
@@ -119,6 +128,7 @@ export default function ReelEditor({
       !previous || sameReelConfig(current, previous) ? saved : current,
     );
     setAudio(post.reel?.audio || null);
+    setMode(savedAudioMode(post.reel));
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.reel?.configHash]);
@@ -137,7 +147,8 @@ export default function ReelEditor({
     [form, clip, audio],
   );
   const errors = { ...serverErrors, ...localErrors };
-  const dirty = !saved || !sameReelConfig(form, saved);
+  const dirty = !saved || !sameReelConfig(form, saved) || mode !== savedMode;
+  const needsTrack = mode === "manual" && !clip;
   const render = post.reel?.render;
   const video = post.reel?.video || null;
   const approvedOrScheduled =
@@ -149,6 +160,7 @@ export default function ReelEditor({
   const pickAudio = (picked: SocialAudio) => {
     setAudio(picked);
     setForm((f) => ({ ...f, audio: defaultClip(picked, f.durationSec) }));
+    setMode("manual");
     setServerErrors({});
     setLibraryOpen(false);
   };
@@ -179,40 +191,46 @@ export default function ReelEditor({
     return true;
   };
 
-  const generate = () =>
-    run(
-      "generate",
-      () => socialPostsService.saveReel(post, form),
-      approvedOrScheduled
-        ? "Saved. The video is rendering; approve it again when it's ready."
-        : "Saved. The video is rendering.",
-    );
+  const changeMode = (next: AudioMode) => {
+    setMode(next);
+    setServerErrors({});
+    // No audio and Automatic start without a track (Automatic: the server
+    // picks one); Choose a track keeps the current one.
+    if (next !== "manual") setForm((f) => ({ ...f, audio: null }));
+    if (next === "manual" && !clip) setLibraryOpen(true);
+  };
 
-  // The server picks the track; the form then shows what it chose.
-  const autoPick = async () => {
-    setBusy("auto");
+  const generate = async () => {
+    setBusy("generate");
     setMessage(null);
     setServerErrors({});
     const result = await socialPostsService.saveReel(post, form, {
-      autoAudio: true,
+      audioMode: mode,
     });
     setBusy(null);
     if (result.error || !result.data) {
+      const field =
+        typeof result.details?.field === "string" ? result.details.field : null;
+      if (field) setServerErrors({ [field]: result.error || "Check this" });
       setMessage(errorText(result));
+      if (result.code === "REVISION_CONFLICT") {
+        const fresh = await socialPostsService.get(post.postId);
+        if (fresh.data) onChanged(fresh.data);
+      }
       return;
     }
     const reel = result.data.reel;
     if (reel) {
+      // Show what the server chose (Automatic may have picked a track).
       savedRef.current = reel.config;
       setForm(reel.config);
       setAudio(reel.audio);
+      setMode(savedAudioMode(reel));
     }
-    showToast(
-      reel?.audio
-        ? `Picked "${reel.audio.title}". The video is rendering.`
-        : "No licensed track fits yet. Upload one and the Reel renders by itself.",
-      reel?.audio ? "success" : "info",
-    );
+    const [text, tone] = reelSaveMessage(reel, {
+      reapprove: approvedOrScheduled,
+    });
+    showToast(text, tone);
     onChanged(result.data);
   };
 
@@ -295,9 +313,10 @@ export default function ReelEditor({
       {/* --- the rendered video --- */}
       {isReel && status === "waiting_audio" && (
         <p className="text-sm text-amber-200">
-          This Reel is waiting for audio. Add a track (or press "Pick audio for
-          me"); the video renders by itself as soon as there is one. The
-          picture, caption and SEO are ready.
+          This Reel is waiting for audio because silent Reels are switched off
+          in Blog Automation → Settings. Add a track, switch silent Reels on, or
+          choose "No audio"; the video renders by itself once one of these is
+          done. The picture, caption and SEO are ready.
         </p>
       )}
       {isReel && working && (
@@ -305,7 +324,16 @@ export default function ReelEditor({
           The video is being made on the server (usually under a minute). You
           can close this drawer; it keeps going.
           {render?.attempts ? ` Attempt ${render.attempts}.` : ""}
+          {render?.nextAttemptAt
+            ? ` Next try ${istLabel(render.nextAttemptAt)}.`
+            : ""}
+          {render?.profile && render.profile !== "standard"
+            ? ` Profile: ${profileLabel(render.profile)}.`
+            : ""}
         </p>
+      )}
+      {isReel && post.reel?.audioNote && !clip && (
+        <p className="text-sm text-white/70">{post.reel.audioNote}</p>
       )}
       {isReel && status === "failed" && (
         <div className="space-y-2 text-sm text-rose-200">
@@ -315,6 +343,13 @@ export default function ReelEditor({
               ? `: ${render.error.message || render.error.code}`
               : "."}
           </p>
+          {render?.validation && !render.validation.ok && (
+            <ul className="list-disc pl-5 text-xs text-rose-200/90">
+              {render.validation.problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          )}
           {canEdit && (
             <LiquidButton
               type="button"
@@ -358,8 +393,14 @@ export default function ReelEditor({
               video.fps ? `${video.fps} fps` : null,
               video.videoCodec?.toUpperCase(),
               video.audioCodec
-                ? `${video.audioCodec.toUpperCase()}${video.audioSampleRate ? ` ${video.audioSampleRate / 1000} kHz` : ""}`
+                ? `${video.audioCodec.toUpperCase()}${video.audioSampleRate ? ` ${video.audioSampleRate / 1000} kHz` : ""}${video.audioBitRate ? ` ${Math.round(video.audioBitRate / 1000)} kbps` : ""}`
+                : video.hasAudio
+                  ? null
+                  : "video only (no audio stream)",
+              video.videoBitRate
+                ? `${(video.videoBitRate / 1e6).toFixed(1)} Mbps`
                 : null,
+              video.profile ? profileLabel(video.profile) : null,
               video.durationSec !== null
                 ? `${video.durationSec.toFixed(1)} s`
                 : null,
@@ -377,6 +418,21 @@ export default function ReelEditor({
 
       {/* --- audio --- */}
       <section className="space-y-3">
+        <LiquidSelect
+          label="Audio"
+          value={mode}
+          disabled={readOnly}
+          onChange={(e) => changeMode(e.target.value as AudioMode)}
+        >
+          {AUDIO_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </LiquidSelect>
+        <p className="text-xs text-white/50">
+          {AUDIO_MODES.find((m) => m.id === mode)?.hint}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-2 text-sm text-white/80">
             <Music className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -387,7 +443,13 @@ export default function ReelEditor({
                 {audioLength ? ` · ${clockTime(audioLength)}` : ""}
               </span>
             ) : (
-              <span>No audio yet</span>
+              <span>
+                {mode === "none"
+                  ? "No audio (silent Reel)"
+                  : mode === "automatic"
+                    ? "Picked when the video is generated"
+                    : "No track chosen yet"}
+              </span>
             )}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -400,32 +462,19 @@ export default function ReelEditor({
               <Library className="h-4 w-4" aria-hidden="true" />
               {clip ? "Change audio" : "Add audio"}
             </LiquidButton>
-            {canEdit && !clip && (
-              <LiquidButton
-                type="button"
-                variant="soft"
-                disabled={busy !== null || Boolean(errors.durationSec)}
-                requestState={busy === "auto" ? "loading" : "idle"}
-                loadingLabel="Picking…"
-                onClick={() => void autoPick()}
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                Pick audio for me
-              </LiquidButton>
-            )}
             {clip && canEdit && (
               <LiquidButton
                 type="button"
                 variant="ghost"
                 disabled={readOnly}
-                onClick={() => setForm((f) => ({ ...f, audio: null }))}
+                onClick={() => changeMode("none")}
               >
                 No audio
               </LiquidButton>
             )}
           </div>
         </div>
-        {post.reel?.autoAudio && post.reel.audioPick && clip && (
+        {mode === "automatic" && post.reel?.audioPick && clip && (
           <p className="text-xs text-white/50">
             Picked automatically
             {post.reel.audioPick.reasons.length
@@ -433,10 +482,10 @@ export default function ReelEditor({
               : "."}
           </p>
         )}
-        {!clip && (
-          <p className="text-xs text-white/50">
-            Reels are published with audio. Without it the Reel waits (unless
-            silent Reels are allowed in Blog Automation → Settings).
+        {needsTrack && (
+          <p className="text-xs text-amber-200">
+            Choose a track in the Audio Library, or switch to Automatic or No
+            audio.
           </p>
         )}
         {errors["audio.audioId"] && (
@@ -605,8 +654,10 @@ export default function ReelEditor({
         />
       </section>
       <p className="text-xs text-white/50">
-        1080×1920 at 30 fps, H.264 with AAC 48 kHz sound. The whole picture is
-        kept; the background fills the rest of the 9:16 frame.
+        1080×1920 at 30 fps, H.264 (Instagram's Reel spec); sound is AAC 48 kHz
+        when there is audio. A silent Reel carries a silent track or no audio
+        stream (Blog Automation → Settings). The whole picture is kept; the
+        background fills the rest of the 9:16 frame.
       </p>
 
       {message && <p className="text-sm text-rose-300">{message}</p>}
@@ -619,6 +670,7 @@ export default function ReelEditor({
             disabled={
               busy !== null ||
               Object.keys(localErrors).length > 0 ||
+              needsTrack ||
               (!dirty && status !== null && status !== "failed")
             }
             requestState={busy === "generate" ? "loading" : "idle"}
@@ -640,6 +692,7 @@ export default function ReelEditor({
               onClick={() => {
                 setForm(saved);
                 setAudio(post.reel?.audio || null);
+                setMode(savedMode);
                 setServerErrors({});
               }}
             >
@@ -656,9 +709,7 @@ export default function ReelEditor({
               onClick={() => setConfirm("remove")}
             >
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
-              {status === "waiting_audio"
-                ? "No audio? Post as a picture"
-                : "Post as a picture (no video)"}
+              Post as a picture (no video)
             </LiquidButton>
           ) : (
             <LiquidButton
@@ -668,6 +719,7 @@ export default function ReelEditor({
               onClick={() => {
                 setForm(DEFAULT_REEL_CONFIG);
                 setAudio(null);
+                setMode("automatic");
                 setOpen(false);
               }}
             >

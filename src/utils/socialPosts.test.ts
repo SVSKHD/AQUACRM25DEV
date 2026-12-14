@@ -4,6 +4,7 @@ import {
   normalizeSocialPostList,
   originSummary,
   publishFailure,
+  publishOutcomeToast,
   socialActions,
   socialErrorText,
   socialStatusLabel,
@@ -285,16 +286,20 @@ describe("publish failures", () => {
   });
 
   it("shows a failed publish only on an approved post", () => {
-    const instagram = {
-      status: "failed",
-      permalink: null,
-      publishedAt: null,
-      lastError: {
-        code: "META_UNAVAILABLE",
-        message: "An unknown error has occurred.",
-        at: "2026-12-14T06:06:46.000Z",
+    const instagram = normalizeSocialPost({
+      postId: "p1",
+      publishing: {
+        instagram: {
+          status: "failed",
+          outcome: "not_sent",
+          lastError: {
+            code: "META_UNAVAILABLE",
+            message: "An unknown error has occurred.",
+            at: "2026-12-14T06:06:46.000Z",
+          },
+        },
       },
-    };
+    })!.instagram!;
     expect(publishFailure({ status: "approved", instagram })).toMatchObject({
       code: "META_UNAVAILABLE",
       instagramSaid: "An unknown error has occurred.",
@@ -325,5 +330,117 @@ describe("publish failures", () => {
       },
     });
     expect(post?.instagram?.lastError?.at).toBe("2026-12-14T06:06:46.000Z");
+  });
+
+  it("reads V3 publish details: step, outcome, attempt, Meta error", () => {
+    const post = normalizeSocialPost({
+      postId: "p2",
+      status: "approved",
+      publishState: "failed",
+      publishing: {
+        instagram: {
+          status: "failed",
+          outcome: "failed",
+          attempt: 2,
+          lastError: {
+            code: "CONTAINER_FAILED",
+            message: "Instagram could not process the video (2207026): bad",
+            at: "2026-12-14T06:00:00.000Z",
+            retryable: false,
+            step: "processing",
+            httpStatus: 400,
+            graphCode: 9004,
+            graphSubcode: 2207026,
+            fbtraceId: "AbC123",
+            containerStatus: "ERROR",
+            metaErrorCode: "2207026",
+          },
+        },
+      },
+    })!;
+    expect(post.publishState).toBe("failed");
+    expect(post.instagram).toMatchObject({ outcome: "failed", attempt: 2 });
+    const failure = publishFailure({ ...post, format: "reel" })!;
+    expect(failure.uncertain).toBe(false);
+    expect(failure.kind).toBe("Reel");
+    expect(failure.message).toMatch(/couldn't process the video/);
+    expect(failure.message).not.toMatch(/picture/);
+    expect(failure.instagramSaid).toMatch(/2207026/);
+    expect(failure.details).toEqual(
+      expect.arrayContaining([
+        "Step: processing",
+        "HTTP 400",
+        "Meta code 9004 / subcode 2207026",
+        "Container: ERROR (2207026)",
+        "Trace id: AbC123",
+      ]),
+    );
+    expect(failure.attempt).toBe(2);
+  });
+
+  it("shows an uncertain publish without offering a repost", () => {
+    const post = normalizeSocialPost({
+      postId: "p3",
+      status: "approved",
+      publishState: "uncertain",
+      publishing: {
+        instagram: {
+          status: "failed",
+          outcome: "uncertain",
+          lastError: { code: "PUBLISH_UNCERTAIN", message: "timeout" },
+        },
+      },
+    })!;
+    const failure = publishFailure(post)!;
+    expect(failure.uncertain).toBe(true);
+    expect(failure.message).toMatch(/don't post it again/);
+  });
+
+  it("shows a failed Reel schedule as a failure too", () => {
+    const post = normalizeSocialPost({
+      postId: "p4",
+      status: "approved",
+      format: "reel",
+      reel: { config: {}, render: { status: "ready" } },
+      publishSchedule: {
+        state: "failed",
+        mode: "now",
+        attempts: 3,
+        lastError: { code: "META_UNAVAILABLE", message: "down" },
+      },
+    })!;
+    expect(publishFailure(post)).toMatchObject({
+      code: "META_UNAVAILABLE",
+      kind: "Reel",
+      uncertain: false,
+    });
+  });
+
+  it("ignores an unknown publishState and says Posted only when verified", () => {
+    expect(
+      normalizeSocialPost({ postId: "p5", publishState: "weird" })!
+        .publishState,
+    ).toBeNull();
+    expect(
+      publishOutcomeToast({
+        status: "published",
+        publishState: "verified",
+        instagram: null,
+      }),
+    ).toEqual(["Posted to Instagram.", "success"]);
+    expect(
+      publishOutcomeToast({
+        status: "publishing",
+        publishState: "processing",
+        instagram: null,
+      })[0],
+    ).not.toMatch(/Posted/);
+    expect(
+      publishOutcomeToast({
+        status: "approved",
+        publishState: "uncertain",
+        instagram: null,
+      })[0],
+    ).toMatch(/being checked/);
   });
 });

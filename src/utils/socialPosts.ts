@@ -1,7 +1,10 @@
 import {
+  metaDetails,
   normalizeBlockers,
+  normalizeErrorView,
   normalizeReel,
   normalizeSchedule,
+  type MetaErrorView,
   type PublishBlocker,
   type PublishSchedule,
   type SocialReel,
@@ -29,8 +32,56 @@ export type SocialPublish = {
   status: string;
   permalink: string | null;
   publishedAt: string | null;
-  lastError: { code: string; message: string; at: string | null } | null;
+  /** While posting: container | processing | publishing | verifying. */
+  step: string | null;
+  stepAt: string | null;
+  /** After a failure: not_sent (nothing reached Instagram), failed
+   *  (Instagram refused it) or uncertain (it may be posted; being checked). */
+  outcome: "not_sent" | "failed" | "uncertain" | null;
+  /** Fresh tries after a confirmed failure (0 = the first). */
+  attempt: number;
+  lastError: MetaErrorView | null;
 };
+
+// One state for the whole publish (backend publishStateOf). null = none of
+// these (draft, approved and idle, ...). Older servers: always null.
+export type PublishState =
+  | "queued"
+  | "scheduled"
+  | "rendering"
+  | "processing"
+  | "publishing"
+  | "verified"
+  | "uncertain"
+  | "failed";
+const PUBLISH_STATES: PublishState[] = [
+  "queued",
+  "scheduled",
+  "rendering",
+  "processing",
+  "publishing",
+  "verified",
+  "uncertain",
+  "failed",
+];
+export const PUBLISH_STATE_LABELS: Record<PublishState, string> = {
+  queued: "Queued to post",
+  scheduled: "Scheduled",
+  rendering: "Making the video",
+  processing: "Instagram is processing",
+  publishing: "Posting…",
+  verified: "Posted (verified)",
+  uncertain: "Checking with Instagram",
+  failed: "Not posted",
+};
+// While these last the drawer and list refresh by themselves.
+export const ACTIVE_PUBLISH_STATES: PublishState[] = [
+  "queued",
+  "rendering",
+  "processing",
+  "publishing",
+  "uncertain",
+];
 
 // Where the post came from (backend `origin`). kind: automation = Blog
 // Automation's Instagram square; google_drive = poster from the Drive folder;
@@ -65,6 +116,7 @@ export type SocialPost = {
   } | null;
   review: { decision: string; at: string | null; note: string } | null;
   instagram: SocialPublish | null;
+  publishState: PublishState | null;
   publishedAt: string | null;
   createdAt: string | null;
   checks: { check: string; message: string }[];
@@ -112,19 +164,19 @@ const list = (value: unknown) => (Array.isArray(value) ? value : []);
 
 const publishOf = (raw: unknown): SocialPublish | null => {
   if (!isObject(raw) || !str(raw.status)) return null;
-  const error = isObject(raw.lastError) ? raw.lastError : null;
+  const outcome = str(raw.outcome);
   return {
     status: str(raw.status)!,
     permalink: str(raw.permalink),
     publishedAt: str(raw.publishedAt),
-    lastError:
-      error && str(error.code)
-        ? {
-            code: str(error.code)!,
-            message: str(error.message) || "",
-            at: str(error.at),
-          }
+    step: str(raw.step),
+    stepAt: str(raw.stepAt),
+    outcome:
+      outcome === "not_sent" || outcome === "failed" || outcome === "uncertain"
+        ? outcome
         : null,
+    attempt: num(raw.attempt) ?? 0,
+    lastError: normalizeErrorView(raw.lastError),
   };
 };
 
@@ -175,6 +227,9 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
           }
         : null,
     instagram: publishOf(publishing.instagram),
+    publishState: PUBLISH_STATES.includes(raw.publishState as PublishState)
+      ? (raw.publishState as PublishState)
+      : null,
     publishedAt: str(raw.publishedAt),
     createdAt: str(raw.createdAt),
     checks: list(raw.checks)
@@ -298,6 +353,22 @@ export const SOCIAL_ERRORS: Record<string, string> = {
     "Instagram couldn't find the uploaded picture and nothing was posted. Try again.",
   INSTAGRAM_TOKEN_INVALID:
     "The Instagram login has expired. Reconnect Instagram at the top of this page, then try again.",
+  CONTAINER_FAILED:
+    "Instagram couldn't process the media and nothing was posted. See the details below.",
+  CONTAINER_PROCESSING:
+    "Instagram was still processing the media and nothing was posted yet. Try again in a few minutes.",
+  META_TIMEOUT:
+    "Instagram didn't answer in time and nothing was confirmed as posted. It is checked before any retry.",
+  PUBLISH_INTERRUPTED:
+    "The server restarted before anything reached Instagram. Nothing was posted; try again.",
+  PUBLISH_UNVERIFIED:
+    "Instagram may have posted this; it is being checked. Don't post it again.",
+  STORY_UNVERIFIED:
+    "The Story may have been posted; it is being checked. Don't post it again.",
+  SILENT_REELS_OFF:
+    "Silent Reels are switched off in Blog Automation → Settings. Choose a track or use Automatic.",
+  ASSET_CLEANED:
+    "The uploaded media was cleaned up. Generate the video again, then publish.",
   TIMEOUT:
     "The server took too long to answer. Refresh the post to see whether it was posted before trying again.",
   NETWORK_ERROR:
@@ -319,27 +390,89 @@ export const socialErrorText = (
     : known;
 };
 
-// An approved post whose last publish attempt failed: what to show on the
-// card and at the top of the drawer. null when there is nothing to show.
-export const publishFailure = (
-  post: Pick<SocialPost, "status" | "instagram">,
+// An approved post whose last publish attempt failed (picture or Reel, now
+// or scheduled), or whose outcome is uncertain: what to show on the card and
+// at the top of the drawer. null when there is nothing to show.
+export type PublishFailure = {
+  code: string;
+  message: string;
+  instagramSaid: string | null;
+  at: string | null;
+  /** Instagram may have posted it: don't offer a repost. */
+  uncertain: boolean;
+  /** "Reel" or "picture", for the wording. */
+  kind: "Reel" | "picture";
+  /** Sanitized technical lines (step, HTTP, Meta code, trace id). */
+  details: string[];
+  attempt: number;
+};
+
+const failureMessage = (
+  error: MetaErrorView,
+  uncertain: boolean,
+  kind: "Reel" | "picture",
 ) => {
-  const error = post.instagram?.lastError;
-  if (
-    post.status !== "approved" ||
-    post.instagram?.status !== "failed" ||
-    !error
-  )
-    return null;
+  if (uncertain)
+    return "Instagram may already have posted this. It is being checked; don't post it again.";
+  if (error.code === "CONTAINER_FAILED")
+    return `Instagram couldn't process the ${kind === "Reel" ? "video" : "picture"} and nothing was posted.`;
+  return (
+    SOCIAL_ERRORS[error.code] ||
+    "Publishing failed and nothing was posted. Try again."
+  );
+};
+
+export const publishFailure = (
+  post: Pick<SocialPost, "status" | "instagram"> &
+    Partial<Pick<SocialPost, "format" | "publishSchedule" | "publishState">>,
+): PublishFailure | null => {
+  if (post.status !== "approved") return null;
+  const kind = post.format === "reel" ? "Reel" : "picture";
+  const ig = post.instagram;
+  const schedule = post.publishSchedule;
+  const fromInstagram = ig?.status === "failed" ? ig.lastError : null;
+  const fromSchedule = schedule?.state === "failed" ? schedule.lastError : null;
+  const error = fromInstagram || fromSchedule;
+  if (!error) return null;
+  const uncertain =
+    post.publishState === "uncertain" ||
+    (ig?.status === "failed" && ig.outcome === "uncertain");
+  // Instagram's own words: the user-facing text Meta sent, else its message
+  // for Meta and container errors.
+  const fromMeta =
+    error.code.startsWith("META_") ||
+    error.code.startsWith("CONTAINER_") ||
+    error.graphCode !== null;
+  const said = error.userMessage || (fromMeta ? error.message : "") || null;
   return {
     code: error.code,
-    message:
-      SOCIAL_ERRORS[error.code] ||
-      "Publishing failed and nothing was posted. Try again.",
-    instagramSaid:
-      error.code.startsWith("META_") && error.message ? error.message : null,
+    message: failureMessage(error, uncertain, kind),
+    instagramSaid: said,
     at: error.at,
+    uncertain,
+    kind,
+    details: metaDetails(error),
+    attempt: ig?.attempt ?? 0,
   };
+};
+
+// The toast after "Publish to Instagram", from the post the server returned:
+// only a verified post says "Posted".
+export const publishOutcomeToast = (
+  post: Pick<SocialPost, "status" | "publishState" | "instagram">,
+): [string, "success" | "info"] => {
+  if (post.status === "published" || post.publishState === "verified")
+    return ["Posted to Instagram.", "success"];
+  if (post.publishState === "uncertain")
+    return [
+      "Instagram may have posted it; it is being checked. Don't post again.",
+      "info",
+    ];
+  if (post.publishState === "processing")
+    return ["Instagram is processing it. This updates by itself.", "info"];
+  if (post.publishState === "queued")
+    return ["Queued to post. This updates by itself.", "info"];
+  return ["Sent to Instagram; waiting for confirmation.", "info"];
 };
 
 // Which actions fit the post's current state; the server checks again.

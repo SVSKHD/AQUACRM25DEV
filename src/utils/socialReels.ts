@@ -43,6 +43,58 @@ export const DEFAULT_DURATION = 10;
 export const MAX_VOLUME = 2;
 export const MAX_FADE = 10;
 
+// How a Reel gets its sound (backend reel.audioMode, V3 M1).
+//   automatic - a suitable licensed track when one fits, else a silent Reel
+//   manual    - the track picked (or uploaded) here
+//   none      - an intentional silent Reel
+export const AUDIO_MODES = [
+  {
+    id: "automatic",
+    label: "Automatic (default)",
+    hint: "Uses a suitable licensed track when one fits; otherwise the Reel is made without audio.",
+  },
+  {
+    id: "manual",
+    label: "Choose a track",
+    hint: "Pick or upload a track in the Audio Library.",
+  },
+  {
+    id: "none",
+    label: "No audio",
+    hint: "An intentional silent Reel.",
+  },
+] as const;
+export type AudioMode = (typeof AUDIO_MODES)[number]["id"];
+export const audioModeOf = (value: unknown): AudioMode | null =>
+  AUDIO_MODES.some((m) => m.id === value) ? (value as AudioMode) : null;
+
+// Encoding profiles (backend ENCODING_PROFILES).
+export const ENCODING_PROFILES = [
+  { id: "standard", label: "Standard (1080×1920, best quality)" },
+  { id: "compatibility", label: "Compatibility (1080×1920, lower bitrate)" },
+  { id: "fallback", label: "Fallback (720×1280, smallest)" },
+] as const;
+export const profileLabel = (id: string | null) =>
+  ENCODING_PROFILES.find((p) => p.id === id)?.label || id || "";
+
+// An error as the server shows it: our code and message plus, when it came
+// from Instagram (Meta), the sanitized details. Never holds a token.
+export type MetaErrorView = {
+  code: string;
+  message: string;
+  at: string | null;
+  retryable: boolean | null;
+  step: string | null;
+  httpStatus: number | null;
+  graphCode: number | null;
+  graphSubcode: number | null;
+  graphType: string | null;
+  fbtraceId: string | null;
+  userMessage: string | null;
+  containerStatus: string | null;
+  metaErrorCode: string | null;
+};
+
 export type ReelEffect = (typeof REEL_EFFECTS)[number]["id"];
 export type ReelBackground = (typeof REEL_BACKGROUNDS)[number]["id"];
 
@@ -99,7 +151,25 @@ export type ReelVideo = {
   audioCodec: string | null;
   audioSampleRate: number | null;
   audioMaxDb: number | null;
+  /** V3: encoding details (null on older servers). */
+  profile: string | null;
+  videoProfile: string | null;
+  videoLevel: number | null;
+  videoBitRate: number | null;
+  maxKeyframeGapSec: number | null;
+  audioProfile: string | null;
+  audioChannels: number | null;
+  audioBitRate: number | null;
+  /** false for a video-only MP4 (no audio stream). */
+  hasAudio: boolean;
   renderedAt: string | null;
+};
+
+export type RenderValidation = {
+  profile: string | null;
+  ok: boolean;
+  problems: string[];
+  checkedAt: string | null;
 };
 
 export type RenderStatus =
@@ -116,14 +186,24 @@ export type SocialReel = {
   config: ReelConfig;
   configHash: string | null;
   autoAudio: boolean;
+  /** null on older servers. */
+  audioMode: AudioMode | null;
+  /** Why an automatic Reel has no audio (no licensed track fitted). */
+  audioNote: string | null;
+  /** The Reel also shows in the profile grid. */
+  shareToFeed: boolean;
   audioPick: { reasons: string[]; pickedAt: string | null } | null;
   audio: SocialAudio | null;
   render: {
     status: RenderStatus | null;
     attempts: number;
+    profile: string | null;
     queuedAt: string | null;
+    /** A retry waits until then (backoff after a failed try). */
+    nextAttemptAt: string | null;
     finishedAt: string | null;
-    error: { code: string; message: string } | null;
+    error: MetaErrorView | null;
+    validation: RenderValidation | null;
   };
   video: ReelVideo | null;
   ready: boolean;
@@ -139,7 +219,7 @@ export type PublishSchedule = {
   attempts: number;
   nextAttemptAt: string | null;
   finishedAt: string | null;
-  lastError: { code: string; message: string } | null;
+  lastError: MetaErrorView | null;
   note: string | null;
 };
 
@@ -229,10 +309,43 @@ export const normalizeAudio = (raw: unknown): SocialAudio | null => {
   };
 };
 
-const errorOf = (raw: unknown) =>
+export const normalizeErrorView = (raw: unknown): MetaErrorView | null =>
   isObject(raw) && str(raw.code)
-    ? { code: str(raw.code)!, message: str(raw.message) || "" }
+    ? {
+        code: str(raw.code)!,
+        message: str(raw.message) || "",
+        at: str(raw.at),
+        retryable: typeof raw.retryable === "boolean" ? raw.retryable : null,
+        step: str(raw.step),
+        httpStatus: num(raw.httpStatus),
+        graphCode: num(raw.graphCode),
+        graphSubcode: num(raw.graphSubcode),
+        graphType: str(raw.graphType),
+        fbtraceId: str(raw.fbtraceId),
+        userMessage: str(raw.userMessage),
+        containerStatus: str(raw.containerStatus),
+        metaErrorCode: str(raw.metaErrorCode),
+      }
     : null;
+const errorOf = normalizeErrorView;
+
+// The technical lines staff (or Meta support) need: step, HTTP status,
+// Graph code/subcode, container status, trace id. Empty when none.
+export const metaDetails = (error: MetaErrorView | null): string[] => {
+  if (!error) return [];
+  return [
+    error.step ? `Step: ${error.step}` : null,
+    error.httpStatus !== null ? `HTTP ${error.httpStatus}` : null,
+    error.graphCode !== null
+      ? `Meta code ${error.graphCode}${error.graphSubcode !== null ? ` / subcode ${error.graphSubcode}` : ""}`
+      : null,
+    error.graphType ? `Type: ${error.graphType}` : null,
+    error.containerStatus
+      ? `Container: ${error.containerStatus}${error.metaErrorCode ? ` (${error.metaErrorCode})` : ""}`
+      : null,
+    error.fbtraceId ? `Trace id: ${error.fbtraceId}` : null,
+  ].filter((line): line is string => line !== null);
+};
 
 export const normalizeReel = (raw: unknown): SocialReel | null => {
   if (!isObject(raw)) return null;
@@ -243,6 +356,9 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
     config: normalizeReelConfig(raw.config),
     configHash: str(raw.configHash),
     autoAudio: raw.autoAudio === true,
+    audioMode: audioModeOf(raw.audioMode),
+    audioNote: str(raw.audioNote),
+    shareToFeed: raw.shareToFeed !== false,
     audioPick: isObject(raw.audioPick)
       ? {
           reasons: Array.isArray(raw.audioPick.reasons)
@@ -259,9 +375,23 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
         ? status
         : null) as RenderStatus | null,
       attempts: num(render.attempts) ?? 0,
+      profile: str(render.profile),
       queuedAt: str(render.queuedAt),
+      nextAttemptAt: str(render.nextAttemptAt),
       finishedAt: str(render.finishedAt),
       error: errorOf(render.error),
+      validation: isObject(render.validation)
+        ? {
+            profile: str(render.validation.profile),
+            ok: render.validation.ok === true,
+            problems: Array.isArray(render.validation.problems)
+              ? render.validation.problems.filter(
+                  (p): p is string => typeof p === "string",
+                )
+              : [],
+            checkedAt: str(render.validation.checkedAt),
+          }
+        : null,
     },
     video:
       video && str(video.url)
@@ -276,6 +406,18 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
             audioCodec: str(video.audioCodec),
             audioSampleRate: num(video.audioSampleRate),
             audioMaxDb: num(video.audioMaxDb),
+            profile: str(video.profile),
+            videoProfile: str(video.videoProfile),
+            videoLevel: num(video.videoLevel),
+            videoBitRate: num(video.videoBitRate),
+            maxKeyframeGapSec: num(video.maxKeyframeGapSec),
+            audioProfile: str(video.audioProfile),
+            audioChannels: num(video.audioChannels),
+            audioBitRate: num(video.audioBitRate),
+            hasAudio:
+              typeof video.hasAudio === "boolean"
+                ? video.hasAudio
+                : Boolean(str(video.audioCodec)),
             renderedAt: str(video.renderedAt),
           }
         : null,
@@ -502,4 +644,49 @@ export const REEL_ERRORS: Record<string, string> = {
     "No audio storage accepted the file. Check Audio storage health.",
   STORY_NOT_RETRYABLE: "Only a failed or uncertain Story can be retried.",
   RENDER_INVALID: "The rendered video failed its checks.",
+  SILENT_REELS_OFF:
+    "Silent Reels are switched off in Blog Automation → Settings. Choose a track or use Automatic.",
+  RENDER_INTERRUPTED:
+    "The server restarted while the video was being made. Render it again.",
+  RENDER_FAILED: "The video couldn't be made.",
+};
+
+// The audio mode a Reel was saved with. Older servers send no audioMode:
+// autoAudio → automatic, a track → manual, otherwise none. A post that is
+// not a Reel yet starts on automatic.
+export const savedAudioMode = (reel: SocialReel | null): AudioMode => {
+  if (!reel) return "automatic";
+  if (reel.audioMode) return reel.audioMode;
+  if (reel.autoAudio) return "automatic";
+  return reel.config.audio ? "manual" : "none";
+};
+
+// The toast after "Generate video", from the Reel the server returned. It
+// says what really happened: rendering, waiting for audio, or reused.
+export const reelSaveMessage = (
+  reel: SocialReel | null,
+  { reapprove = false }: { reapprove?: boolean } = {},
+): [string, "success" | "info"] => {
+  const again = reapprove ? " Approve it again when it's ready." : "";
+  if (!reel) return ["Saved.", "success"];
+  const status = reel.render.status;
+  if (status === "waiting_audio")
+    return [
+      "Saved. No licensed track fits and silent Reels are switched off, so the Reel waits for audio.",
+      "info",
+    ];
+  const picked =
+    reel.audioMode === "automatic" && reel.audio
+      ? `Picked "${reel.audio.title}". `
+      : reel.audioMode === "automatic" && !reel.config.audio
+        ? "No licensed track fits; the Reel is made without audio. "
+        : "";
+  if (status === "ready")
+    return [`Saved. ${picked}The video is ready.${again}`, "success"];
+  if (status === "failed")
+    return [
+      "Saved, but the video couldn't be made. See the reason below.",
+      "info",
+    ];
+  return [`Saved. ${picked}The video is rendering.${again}`, "success"];
 };

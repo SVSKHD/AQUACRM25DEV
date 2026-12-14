@@ -10,7 +10,9 @@ import {
   normalizeReelConfig,
   normalizeSchedule,
   normalizeUploadTicket,
+  reelSaveMessage,
   sameReelConfig,
+  savedAudioMode,
   type SocialAudio,
 } from "./socialReels";
 import { normalizeSocialPost } from "./socialPosts";
@@ -244,6 +246,33 @@ describe("Reel and schedule requests", () => {
       expectedRevision: "r1",
       config,
     });
+    await service.saveReel(post, config, { audioMode: "automatic" });
+    expect(t.put).toHaveBeenLastCalledWith("/social-posts/p2/reel", {
+      expectedRevision: "r1",
+      config: { ...config, audioMode: "automatic", autoAudio: true },
+    });
+    const withClip = {
+      ...config,
+      audio: {
+        audioId: "a1",
+        startSec: 0,
+        endSec: 10,
+        volume: 1,
+        loop: false,
+        fadeInSec: 0,
+        fadeOutSec: 0,
+      },
+    };
+    await service.saveReel(post, withClip, { audioMode: "none" });
+    expect(t.put).toHaveBeenLastCalledWith("/social-posts/p2/reel", {
+      expectedRevision: "r1",
+      config: { ...withClip, audio: null, audioMode: "none" },
+    });
+    await service.saveReel(post, withClip, { audioMode: "manual" });
+    expect(t.put).toHaveBeenLastCalledWith("/social-posts/p2/reel", {
+      expectedRevision: "r1",
+      config: { ...withClip, audioMode: "manual" },
+    });
     await service.rerenderReel(post);
     expect(t.post).toHaveBeenLastCalledWith("/social-posts/p2/reel/render", {
       expectedRevision: "r1",
@@ -331,5 +360,89 @@ describe("Reel and schedule requests", () => {
     expect(sent.url).toContain("api.cloudinary.com");
     expect(sent.body?.get("signature")).toBe("s");
     expect(sent.body?.get("file")).toBeInstanceOf(File);
+  });
+});
+
+describe("V3 Reel fields", () => {
+  const raw = {
+    config: { durationSec: 10 },
+    audioMode: "automatic",
+    audioNote: "No licensed track fits this post; made without audio.",
+    shareToFeed: false,
+    render: {
+      status: "ready",
+      attempts: 1,
+      profile: "compatibility",
+      nextAttemptAt: null,
+      error: null,
+      validation: {
+        profile: "compatibility",
+        ok: true,
+        problems: [],
+        checkedAt: "2026-12-14T06:00:00.000Z",
+      },
+    },
+    video: {
+      url: "https://res.cloudinary.com/x/video.mp4",
+      profile: "compatibility",
+      videoBitRate: 2900000,
+      hasAudio: false,
+    },
+  };
+
+  it("reads audio mode, note, feed sharing, profile and validation", () => {
+    const reel = normalizeReel(raw)!;
+    expect(reel.audioMode).toBe("automatic");
+    expect(reel.audioNote).toMatch(/without audio/);
+    expect(reel.shareToFeed).toBe(false);
+    expect(reel.render.profile).toBe("compatibility");
+    expect(reel.render.validation).toMatchObject({ ok: true, problems: [] });
+    expect(reel.video).toMatchObject({
+      hasAudio: false,
+      videoBitRate: 2900000,
+    });
+  });
+
+  it("older servers: no audioMode, hasAudio from the audio codec", () => {
+    const reel = normalizeReel({
+      config: {},
+      autoAudio: true,
+      render: { status: "ready" },
+      video: { url: "https://x/v.mp4", audioCodec: "aac" },
+    })!;
+    expect(reel.audioMode).toBeNull();
+    expect(reel.shareToFeed).toBe(true);
+    expect(reel.video?.hasAudio).toBe(true);
+    expect(savedAudioMode(reel)).toBe("automatic");
+    expect(savedAudioMode(null)).toBe("automatic");
+    expect(savedAudioMode(normalizeReel({ config: {}, render: {} }))).toBe(
+      "none",
+    );
+  });
+
+  it("says what really happened after saving", () => {
+    const silent = normalizeReel({
+      ...raw,
+      render: { status: "queued" },
+      video: null,
+    })!;
+    const [text] = reelSaveMessage(silent);
+    expect(text).toMatch(/without audio/);
+    expect(text).toMatch(/rendering/);
+    const waiting = normalizeReel({
+      config: {},
+      audioMode: "automatic",
+      render: { status: "waiting_audio" },
+    })!;
+    expect(reelSaveMessage(waiting)).toEqual([
+      expect.stringMatching(/silent Reels are switched off/),
+      "info",
+    ]);
+    const failed = normalizeReel({
+      config: {},
+      audioMode: "none",
+      render: { status: "failed" },
+    })!;
+    expect(reelSaveMessage(failed)[1]).toBe("info");
   });
 });

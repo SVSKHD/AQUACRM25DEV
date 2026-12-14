@@ -10,6 +10,7 @@ import {
   normalizeAudioList,
   normalizeUploadTicket,
   type AudioUploadTicket,
+  type AudioMode,
   type ReelConfig,
   type SocialAudio,
 } from "../utils/socialReels";
@@ -140,19 +141,31 @@ export const createSocialPostsService = (transport: Transport = api) => ({
 
   // Saves the Reel settings; the server queues the video (and drops the
   // approval and any schedule when something changed).
-  // autoAudio: with no audio in the config, the server picks a licensed
-  // track for the post's topic (avoiding recent repeats) and a 10 s segment.
+  // audioMode (V3): automatic = the server picks a licensed track for the
+  // topic when the config has none, and makes a silent Reel when none fits;
+  // manual = the config's track; none = an intentional silent Reel.
+  // autoAudio (older form of automatic) = drop the config's track and let
+  // the server pick one.
   async saveReel(
     post: Pick<SocialPost, "postId" | "revision">,
     config: ReelConfig,
-    { autoAudio = false }: { autoAudio?: boolean } = {},
+    {
+      autoAudio = false,
+      audioMode,
+    }: { autoAudio?: boolean; audioMode?: AudioMode } = {},
   ): Promise<Result<SocialPost>> {
+    let body: Record<string, unknown> = autoAudio
+      ? { ...config, audio: null, autoAudio: true }
+      : { ...config };
+    if (audioMode) {
+      body = { ...body, audioMode };
+      if (audioMode === "none") body.audio = null;
+      if (audioMode === "automatic" && !body.audio) body.autoAudio = true;
+    }
     return postFrom(
       await transport.put<Envelope>(postPath(post.postId, "/reel"), {
         expectedRevision: post.revision,
-        config: autoAudio
-          ? { ...config, audio: null, autoAudio: true }
-          : config,
+        config: body,
       }),
     );
   },

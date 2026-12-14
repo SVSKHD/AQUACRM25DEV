@@ -23,8 +23,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { resolveStaffPermission } from "../../utils/permissions";
 import { socialPostsService } from "../../services/socialPostsService";
 import {
+  ACTIVE_PUBLISH_STATES,
+  PUBLISH_STATE_LABELS,
   originSummary,
   publishFailure,
+  publishOutcomeToast,
   socialActions,
   socialErrorText,
   socialStatusLabel,
@@ -51,6 +54,8 @@ import {
 
 // Something is happening on the server: refresh until it settles.
 export const isWorking = (post: SocialPost) =>
+  (post.publishState !== null &&
+    ACTIVE_PUBLISH_STATES.includes(post.publishState)) ||
   post.reel?.render.status === "queued" ||
   post.reel?.render.status === "rendering" ||
   post.publishSchedule?.state === "publishing" ||
@@ -202,7 +207,7 @@ export function ReviewDrawer({
   const act = async (
     name: string,
     call: () => ReturnType<typeof socialPostsService.edit>,
-    done: string,
+    done: string | ((post: SocialPost) => [string, "success" | "info"]),
   ) => {
     setBusy(name);
     setError(null);
@@ -225,7 +230,9 @@ export function ReviewDrawer({
       setError(socialErrorText(result));
       return;
     }
-    showToast(done, "success");
+    const [text, tone] =
+      typeof done === "string" ? [done, "success" as const] : done(result.data);
+    showToast(text, tone);
     onChanged(result.data);
   };
 
@@ -368,10 +375,18 @@ export function ReviewDrawer({
         onDismiss={() => setError(null)}
       />
       {failure && (
-        <LiquidPanel className="mb-3 space-y-1 border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-100">
+        <LiquidPanel
+          className={`mb-3 space-y-1 border p-3 text-sm ${
+            failure.uncertain
+              ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100"
+              : "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-100"
+          }`}
+        >
           <p role="alert" className="flex items-center gap-2 font-bold">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-            Not posted to Instagram
+            {failure.uncertain
+              ? "Instagram may have posted this"
+              : `${failure.kind === "Reel" ? "Reel" : "Picture"} not posted to Instagram`}
           </p>
           <p>{failure.message}</p>
           {failure.instagramSaid && (
@@ -381,9 +396,25 @@ export function ReviewDrawer({
           )}
           <p className="text-xs opacity-80">
             {failure.at ? `Last try ${when(failure.at)} · ` : ""}code{" "}
-            {failure.code}. The post is still approved; nothing went live.
+            {failure.code}
+            {failure.attempt ? ` · fresh try ${failure.attempt}` : ""}.
+            {failure.uncertain
+              ? " The server checks Instagram by itself; this updates when it knows."
+              : " The post is still approved; nothing went live."}
           </p>
-          {canPublish && can.publish && !isReel && (
+          {failure.details.length > 0 && (
+            <details className="text-xs opacity-80">
+              <summary className="cursor-pointer">Technical details</summary>
+              <ul className="mt-1 list-disc pl-5">
+                {failure.details.map((line) => (
+                  <li key={line} className="break-words">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {!failure.uncertain && canPublish && can.publish && !isReel && (
             <LiquidButton
               type="button"
               variant="primary"
@@ -397,7 +428,7 @@ export function ReviewDrawer({
               Try again
             </LiquidButton>
           )}
-          {isReel && (
+          {!failure.uncertain && isReel && (
             <p className="text-xs">Use "Publish now" below to try again.</p>
           )}
         </LiquidPanel>
@@ -568,7 +599,7 @@ export function ReviewDrawer({
           void act(
             "publish",
             () => socialPostsService.publish(post),
-            "Posted to Instagram.",
+            publishOutcomeToast,
           );
         }}
         onCancel={() => setConfirmPublish(false)}
@@ -739,16 +770,30 @@ export default function SocialPostsTab() {
               </div>
               <OriginLine origin={post.origin} />
               {(post.format === "reel" ||
+                post.publishState ||
                 post.publishSchedule ||
                 post.campaign?.slot ||
                 post.story ||
                 publishFailure(post)) && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                  {publishFailure(post) && (
-                    <LiquidBadge className="bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
-                      Posting failed · open to retry
-                    </LiquidBadge>
-                  )}
+                  {publishFailure(post) &&
+                    (publishFailure(post)!.uncertain ? (
+                      <LiquidBadge className="bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                        Checking with Instagram · don't repost
+                      </LiquidBadge>
+                    ) : (
+                      <LiquidBadge className="bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
+                        Posting failed · open to retry
+                      </LiquidBadge>
+                    ))}
+                  {post.publishState &&
+                    ["queued", "processing", "publishing"].includes(
+                      post.publishState,
+                    ) && (
+                      <LiquidBadge className="bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                        {PUBLISH_STATE_LABELS[post.publishState]}
+                      </LiquidBadge>
+                    )}
                   {post.campaign?.slot && (
                     <LiquidBadge className="bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/70">
                       {SLOT_LABELS[post.campaign.slot] || post.campaign.slot}
