@@ -29,7 +29,7 @@ export type SocialPublish = {
   status: string;
   permalink: string | null;
   publishedAt: string | null;
-  lastError: { code: string; message: string } | null;
+  lastError: { code: string; message: string; at: string | null } | null;
 };
 
 // Where the post came from (backend `origin`). kind: automation = Blog
@@ -119,7 +119,11 @@ const publishOf = (raw: unknown): SocialPublish | null => {
     publishedAt: str(raw.publishedAt),
     lastError:
       error && str(error.code)
-        ? { code: str(error.code)!, message: str(error.message) || "" }
+        ? {
+            code: str(error.code)!,
+            message: str(error.message) || "",
+            at: str(error.at),
+          }
         : null,
   };
 };
@@ -282,6 +286,60 @@ export const SOCIAL_ERRORS: Record<string, string> = {
   ALREADY_POSTED: "This post is already on Instagram.",
   INSTAGRAM_NOT_CONFIGURED:
     "Instagram isn't connected on the server (access token / account id).",
+  REEL_NOT_READY: "The Reel's video isn't rendered and checked yet.",
+  // Instagram (Meta) answers while posting. Nothing went live.
+  META_UNAVAILABLE:
+    "Instagram had a temporary problem and nothing was posted. Wait a minute, then try again.",
+  META_RATE_LIMITED:
+    "Instagram is limiting requests right now and nothing was posted. Try again in a few minutes.",
+  META_REQUEST_REJECTED:
+    "Instagram refused the post and nothing was posted. Check the picture and caption, then try again.",
+  META_NOT_FOUND:
+    "Instagram couldn't find the uploaded picture and nothing was posted. Try again.",
+  INSTAGRAM_TOKEN_INVALID:
+    "The Instagram login has expired. Reconnect Instagram at the top of this page, then try again.",
+  TIMEOUT:
+    "The server took too long to answer. Refresh the post to see whether it was posted before trying again.",
+  NETWORK_ERROR:
+    "Couldn't reach the server (internet or server down). Refresh the post before trying again.",
+};
+
+// The message staff see for a failed call: our explanation, plus what
+// Instagram itself said when the code came from Instagram (its text alone,
+// like "An unknown error has occurred.", says nothing useful).
+export const socialErrorText = (
+  result: { code?: string; error?: string },
+  fallback = "That didn't work.",
+) => {
+  const known = result.code ? SOCIAL_ERRORS[result.code] : undefined;
+  const said = (result.error || "").trim();
+  if (!known) return said || fallback;
+  return result.code?.startsWith("META_") && said && said !== known
+    ? `${known} (Instagram said: "${said}")`
+    : known;
+};
+
+// An approved post whose last publish attempt failed: what to show on the
+// card and at the top of the drawer. null when there is nothing to show.
+export const publishFailure = (
+  post: Pick<SocialPost, "status" | "instagram">,
+) => {
+  const error = post.instagram?.lastError;
+  if (
+    post.status !== "approved" ||
+    post.instagram?.status !== "failed" ||
+    !error
+  )
+    return null;
+  return {
+    code: error.code,
+    message:
+      SOCIAL_ERRORS[error.code] ||
+      "Publishing failed and nothing was posted. Try again.",
+    instagramSaid:
+      error.code.startsWith("META_") && error.message ? error.message : null,
+    at: error.at,
+  };
 };
 
 // Which actions fit the post's current state; the server checks again.

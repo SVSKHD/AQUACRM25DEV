@@ -3,7 +3,9 @@ import {
   normalizeSocialPost,
   normalizeSocialPostList,
   originSummary,
+  publishFailure,
   socialActions,
+  socialErrorText,
   socialStatusLabel,
 } from "./socialPosts";
 import { createSocialPostsService } from "../services/socialPostsService";
@@ -262,5 +264,66 @@ describe("reject with a reason, then delete", () => {
     expect((await service.remove({ postId: "p1", revision: "r2" })).code).toBe(
       "SOCIAL_POST_NOT_DELETABLE",
     );
+  });
+});
+
+describe("publish failures", () => {
+  it("explains Meta errors and keeps what Instagram said", () => {
+    expect(
+      socialErrorText({
+        code: "META_UNAVAILABLE",
+        error: "An unknown error has occurred.",
+      }),
+    ).toBe(
+      'Instagram had a temporary problem and nothing was posted. Wait a minute, then try again. (Instagram said: "An unknown error has occurred.")',
+    );
+    expect(socialErrorText({ code: "REVISION_CONFLICT", error: "x" })).toMatch(
+      /reloaded/,
+    );
+    expect(socialErrorText({ error: "Server said no" })).toBe("Server said no");
+    expect(socialErrorText({})).toBe("That didn't work.");
+  });
+
+  it("shows a failed publish only on an approved post", () => {
+    const instagram = {
+      status: "failed",
+      permalink: null,
+      publishedAt: null,
+      lastError: {
+        code: "META_UNAVAILABLE",
+        message: "An unknown error has occurred.",
+        at: "2026-12-14T06:06:46.000Z",
+      },
+    };
+    expect(publishFailure({ status: "approved", instagram })).toMatchObject({
+      code: "META_UNAVAILABLE",
+      instagramSaid: "An unknown error has occurred.",
+      at: "2026-12-14T06:06:46.000Z",
+    });
+    expect(publishFailure({ status: "published", instagram })).toBeNull();
+    expect(
+      publishFailure({
+        status: "approved",
+        instagram: { ...instagram, status: "pending" },
+      }),
+    ).toBeNull();
+  });
+
+  it("reads the time of the failed attempt", () => {
+    const post = normalizeSocialPost({
+      postId: "6b1f873168d381a5eab8501b",
+      status: "approved",
+      publishing: {
+        instagram: {
+          status: "failed",
+          lastError: {
+            code: "META_UNAVAILABLE",
+            message: "x",
+            at: "2026-12-14T06:06:46.000Z",
+          },
+        },
+      },
+    });
+    expect(post?.instagram?.lastError?.at).toBe("2026-12-14T06:06:46.000Z");
   });
 });
