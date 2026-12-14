@@ -19,7 +19,11 @@ import {
   socialPostsService,
   type Result,
 } from "../../../services/socialPostsService";
-import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
+import {
+  PUBLISH_STATE_LABELS,
+  SOCIAL_ERRORS,
+  type SocialPost,
+} from "../../../utils/socialPosts";
 import {
   REEL_ERRORS,
   SCHEDULE_LABELS,
@@ -58,11 +62,25 @@ const STORY_CLASSES: Record<string, string> = {
 };
 
 const STATE_CLASSES: Record<string, string> = {
+  queued: "bg-sky-500/20 text-sky-200",
+  processing: "bg-sky-500/20 text-sky-200",
+  rendering: "bg-amber-500/20 text-amber-200",
+  verified: "bg-emerald-500/20 text-emerald-200",
+  uncertain: "bg-amber-500/20 text-amber-200",
   scheduled: "bg-sky-500/20 text-sky-200",
   publishing: "bg-sky-500/20 text-sky-200",
   published: "bg-emerald-500/20 text-emerald-200",
   failed: "bg-rose-500/20 text-rose-200",
   cancelled: "bg-white/10 text-white/70",
+};
+
+// What Instagram is doing while a post goes out (publishing.instagram.step).
+const STEP_TEXT: Record<string, string> = {
+  container: "Sending the media to Instagram",
+  processing:
+    "Instagram is processing the media (a Reel can take a few minutes)",
+  publishing: "Publishing on Instagram",
+  verifying: "Checking that it is live on Instagram",
 };
 
 const errorText = (result: { error?: string; code?: string }) =>
@@ -153,25 +171,36 @@ export default function PublishPanel({
           <CalendarClock className="h-4 w-4" aria-hidden="true" />
           Publish
         </h3>
-        {state && (
-          <LiquidBadge className={STATE_CLASSES[state] || ""}>
-            {SCHEDULE_LABELS[state] || state}
+        {post.publishState ? (
+          <LiquidBadge className={STATE_CLASSES[post.publishState] || ""}>
+            {PUBLISH_STATE_LABELS[post.publishState]}
           </LiquidBadge>
+        ) : (
+          state && (
+            <LiquidBadge className={STATE_CLASSES[state] || ""}>
+              {SCHEDULE_LABELS[state] || state}
+            </LiquidBadge>
+          )
         )}
       </div>
 
       {schedule && (
         <div className="space-y-1 text-sm text-white/80">
-          {state === "scheduled" && schedule.at && (
+          {state === "scheduled" && schedule.mode === "now" && (
+            <p>Queued: posting starts within a minute. Nothing is live yet.</p>
+          )}
+          {state === "scheduled" && schedule.mode !== "now" && schedule.at && (
             <p>Goes live {istLabel(schedule.at)}.</p>
           )}
-          {state === "publishing" && (
+          {publishing && (
             <p>
-              Posting to Instagram now
-              {isReel
-                ? " (Instagram processes the video first; this can take a few minutes)"
-                : ""}
-              .
+              {(post.instagram?.step && STEP_TEXT[post.instagram.step]) ||
+                `Posting to Instagram${
+                  isReel
+                    ? " (Instagram processes the video first; this can take a few minutes)"
+                    : ""
+                }`}
+              . Nothing to do here; it updates by itself.
             </p>
           )}
           {state === "failed" && (
@@ -214,7 +243,9 @@ export default function PublishPanel({
                 className="inline-flex items-center gap-1 text-sky-300 underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                Open the Reel on Instagram
+                {isReel
+                  ? "Open the Reel on Instagram"
+                  : "Open the post on Instagram"}
               </a>
             )}
           {story && (
@@ -396,7 +427,7 @@ export default function PublishPanel({
       <JobConfirmDialog
         open={confirm === "now"}
         title="Post this Reel to Instagram now?"
-        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown, and is also shown in the feed. ${storyNote} Instagram posts can't be edited after posting.`}
+        message={`"${post.title}" is sent to @aquakart.co.in now with the caption shown${post.reel?.shareToFeed === false ? "" : ", and is also shown in the feed"}. ${storyNote} Instagram posts can't be edited after posting.`}
         confirmLabel="Publish now"
         tone="warning"
         onConfirm={() => {
@@ -404,7 +435,7 @@ export default function PublishPanel({
           void run(
             "now",
             () => socialPostsService.schedule(post, null),
-            "Publishing started. This page updates when it's live.",
+            "Queued to post. This page updates when Instagram confirms it.",
           );
         }}
         onCancel={() => setConfirm(null)}

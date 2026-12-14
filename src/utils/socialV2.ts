@@ -492,6 +492,11 @@ export type SocialSettings = {
     durationSec: number;
     audioFade: boolean;
     allowSilentPublish: boolean;
+    /** V3 (absent on older servers): a silent Reel carries a silent AAC
+     *  track ("aac", default) or no audio stream ("none"). */
+    silentTrack?: "aac" | "none";
+    /** V3: encoding profile for new renders (standard by default). */
+    profile?: "standard" | "compatibility" | "fallback";
     publishStory: boolean;
     shareToFeed: boolean;
   };

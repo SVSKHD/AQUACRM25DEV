@@ -7,6 +7,7 @@ import {
 } from "../../ui/liquid";
 import type { SocialSettings } from "../../../utils/socialV2";
 import { PROVIDER_LABELS, SLOT_LABELS } from "../../../utils/socialV2";
+import { ENCODING_PROFILES } from "../../../utils/socialReels";
 
 // Blog Automation → Settings → Social media (server: settings.social).
 // Nothing here publishes by itself: every post still needs approval, and a
@@ -131,11 +132,53 @@ export default function SocialSettingsPanel({
           }
           label={
             <span>
-              Allow publishing Reels <strong>without audio</strong> (normally
-              they wait for a track)
+              Allow Reels <strong>without audio</strong> (on by default). When
+              no licensed track fits, an automatic Reel is made silent instead
+              of waiting. Off: such Reels wait for a track.
             </span>
           }
         />
+        {(social.reels.silentTrack !== undefined ||
+          social.reels.profile !== undefined) && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {social.reels.silentTrack !== undefined && (
+              <LiquidSelect
+                label="Silent Reels carry"
+                value={social.reels.silentTrack}
+                disabled={readOnly}
+                onChange={(e) =>
+                  change((s) => {
+                    s.reels.silentTrack = e.target.value as "aac" | "none";
+                  })
+                }
+              >
+                <option value="aac">
+                  A silent audio track (most compatible)
+                </option>
+                <option value="none">No audio stream (video only)</option>
+              </LiquidSelect>
+            )}
+            {social.reels.profile !== undefined && (
+              <LiquidSelect
+                label="Video encoding"
+                value={social.reels.profile}
+                disabled={readOnly}
+                onChange={(e) =>
+                  change((s) => {
+                    s.reels.profile = e.target
+                      .value as (typeof ENCODING_PROFILES)[number]["id"];
+                  })
+                }
+              >
+                {ENCODING_PROFILES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </LiquidSelect>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="space-y-3">
