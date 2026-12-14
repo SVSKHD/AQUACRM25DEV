@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   ExternalLink,
   Camera,
@@ -22,9 +23,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { resolveStaffPermission } from "../../utils/permissions";
 import { socialPostsService } from "../../services/socialPostsService";
 import {
-  SOCIAL_ERRORS,
   originSummary,
+  publishFailure,
   socialActions,
+  socialErrorText,
   socialStatusLabel,
   type SocialOrigin,
   type SocialPost,
@@ -195,6 +197,7 @@ export function ReviewDrawer({
   const dirty = caption !== post.caption || altText !== post.altText;
   const isReel = post.format === "reel";
   const reelNotReady = isReel && !post.reel?.ready;
+  const failure = publishFailure(post);
 
   const act = async (
     name: string,
@@ -206,15 +209,20 @@ export function ReviewDrawer({
     const result = await call();
     setBusy(null);
     if (result.error || !result.data) {
-      const message =
-        (result.code && SOCIAL_ERRORS[result.code]) ||
-        result.error ||
-        "That didn't work.";
-      setError(message);
-      if (result.code === "REVISION_CONFLICT") {
-        const fresh = await socialPostsService.get(post.postId);
-        if (fresh.data) onChanged(fresh.data);
+      // Always reload: a failed attempt (above all a failed publish)
+      // changes the post on the server, and keeping the old revision would
+      // turn the next press into a "changed meanwhile" error.
+      const fresh = await socialPostsService.get(post.postId);
+      if (fresh.data) onChanged(fresh.data);
+      // A failed publish shows in the "Not posted to Instagram" panel.
+      if (name === "publish" && fresh.data && publishFailure(fresh.data)) {
+        showToast(
+          "Not posted to Instagram. See the reason at the top.",
+          "error",
+        );
+        return;
       }
+      setError(socialErrorText(result));
       return;
     }
     showToast(done, "success");
@@ -239,15 +247,9 @@ export function ReviewDrawer({
     const result = await socialPostsService.remove(post);
     setBusy(null);
     if (result.error) {
-      setError(
-        (result.code && SOCIAL_ERRORS[result.code]) ||
-          result.error ||
-          "That didn't work.",
-      );
-      if (result.code === "REVISION_CONFLICT") {
-        const fresh = await socialPostsService.get(post.postId);
-        if (fresh.data) onChanged(fresh.data);
-      }
+      setError(socialErrorText(result));
+      const fresh = await socialPostsService.get(post.postId);
+      if (fresh.data) onChanged(fresh.data);
       return;
     }
     showToast("Post deleted.", "success");
@@ -365,6 +367,41 @@ export function ReviewDrawer({
         title="Not done"
         onDismiss={() => setError(null)}
       />
+      {failure && (
+        <LiquidPanel className="mb-3 space-y-1 border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-100">
+          <p role="alert" className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            Not posted to Instagram
+          </p>
+          <p>{failure.message}</p>
+          {failure.instagramSaid && (
+            <p className="text-xs opacity-80">
+              Instagram said: "{failure.instagramSaid}"
+            </p>
+          )}
+          <p className="text-xs opacity-80">
+            {failure.at ? `Last try ${when(failure.at)} · ` : ""}code{" "}
+            {failure.code}. The post is still approved; nothing went live.
+          </p>
+          {canPublish && can.publish && !isReel && (
+            <LiquidButton
+              type="button"
+              variant="primary"
+              className="mt-1"
+              disabled={busy !== null || dirty}
+              requestState={busy === "publish" ? "loading" : "idle"}
+              loadingLabel="Posting…"
+              onClick={() => setConfirmPublish(true)}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </LiquidButton>
+          )}
+          {isReel && (
+            <p className="text-xs">Use "Publish now" below to try again.</p>
+          )}
+        </LiquidPanel>
+      )}
       {rejecting && canReview && can.reject && (
         <LiquidPanel className="mb-3 space-y-2 p-3">
           <LiquidTextarea
@@ -457,12 +494,6 @@ export function ReviewDrawer({
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               Open on Instagram
             </a>
-          )}
-          {post.instagram?.lastError && (
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-200">
-              Last attempt failed: {post.instagram.lastError.code}{" "}
-              {post.instagram.lastError.message}
-            </p>
           )}
         </div>
         <div className="min-w-0 space-y-3">
@@ -710,8 +741,14 @@ export default function SocialPostsTab() {
               {(post.format === "reel" ||
                 post.publishSchedule ||
                 post.campaign?.slot ||
-                post.story) && (
+                post.story ||
+                publishFailure(post)) && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                  {publishFailure(post) && (
+                    <LiquidBadge className="bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
+                      Posting failed · open to retry
+                    </LiquidBadge>
+                  )}
                   {post.campaign?.slot && (
                     <LiquidBadge className="bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/70">
                       {SLOT_LABELS[post.campaign.slot] || post.campaign.slot}

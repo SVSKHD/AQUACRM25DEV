@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-11-27 — Easy invoice: drafts in a docked drawer (no overlay)
+
+- What: "Drafts left off" lives in a non-modal drawer (`EasyDraftsDrawer`, `ResizableFloatingSidebar` with the new `modal={false}` and `onWidthChange`): no backdrop, no scroll lock, outside clicks don't close it, Escape only while focus is inside. On screens ≥1024 px the page shifts left by the drawer's width (`.easy-docked`, `--easy-dock`), including the pinned footer, so the editor stays visible and usable beside the drafts; below that the drawer covers the page and closes after Continue/New. Drawer: live counts, search (title, phone, staff, device), All / Editing now / Free filter, draft cards with devices and "editing now" badge, inline "Discard? Yes / No", footer "New invoice". Page strip: count, "N editing now", latest draft, "Open drafts" / "Hide drafts". An immersive (blurred backdrop) version was tried and removed at the user's request.
+- Files: src/components/modular/invoices/EasyDraftsDrawer.tsx (new), src/components/modular/invoices/EasyDraftsList.tsx (discard confirm, `emptyText`), src/components/ui/ResizableFloatingSidebar.tsx (`modal`, `onWidthChange`), src/styles/easyInvoice.css, src/pages/EasyInvoicePage.tsx, docs/ELEMENTS.md
+- Why: user wants the drafts in a drawer while the rest of the page stays usable, without an overlay.
+- Watch: other drawers are unchanged (`modal` defaults to true). The drawer surface is always dark, so its card colours are fixed light-on-dark.
+
 ### 2026-11-27 — Easy invoice: photo / PDF card, read then discarded; paste screenshot, drag and drop
 
 - What: Photo / PDF now shows a card while the file is used (thumbnail for JPG/PNG/WebP, name, size, "Reading the file…" → "Read. Formatting the invoice…" → "Done. The file was discarded; only the text was kept.", hides after 6 s). The file and its preview URL are dropped as soon as the text is read; X discards at any time (stops a read in progress); a failed read keeps the file in the tab only for "Try again". Pasting a screenshot/copied file into the box or dropping a file anywhere on the page reads it the same way. Drafts and the device backup only ever hold the text. Backend unchanged: it already reads the upload in memory, sends it inline to Gemini and clears the buffer.
