@@ -218,3 +218,31 @@ describe("Image studio progress and errors in plain words", () => {
     expect(studioErrorText(null)).toBeNull();
   });
 });
+
+describe("Image studio concept subjects", () => {
+  it("reads the products and people, and tolerates older concepts", () => {
+    const list = normalizeStudioList({
+      jobs: [
+        {
+          ...JOB,
+          concept: {
+            headline: "Softener and sand filter",
+            scene: "A terrace utility corner",
+            subjects: [
+              { name: "water softener", look: "tall blue vessel" },
+              { look: "no name" },
+            ],
+            people: "A technician fitting pipes",
+          },
+        },
+        { ...JOB, id: "j2", key: "k2", concept: { headline: "Old" } },
+      ],
+    });
+    expect(list.jobs[0].concept?.subjects).toEqual([
+      { name: "water softener", look: "tall blue vessel" },
+    ]);
+    expect(list.jobs[0].concept?.people).toBe("A technician fitting pipes");
+    expect(list.jobs[1].concept?.subjects).toEqual([]);
+    expect(list.jobs[1].concept?.people).toBeNull();
+  });
+});

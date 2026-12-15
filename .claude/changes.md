@@ -1,9 +1,9 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
-### 2026-12-15 — Image Studio: clear progress, placeholders and plain-language errors
+### 2026-12-15 — Image Studio: clear progress, placeholders and plain-language errors; products and people on each card
 
-- What: each working studio post shows what is happening now ("Claude is writing the concept…", "GPT Image is making the photo…", "Adding the Aquakart logo…") with a spinner, elapsed time and a typical duration; waiting posts show "Waiting in the queue" or a retry countdown ("Trying again in 1:05 · attempt 2 of 3"). Pulsing placeholders stand in for the concept and the two pictures until they exist, and the queue shows skeleton cards while it first loads. Errors read in plain words with the step ("Stopped at Concept: Claude's concept came back longer than allowed. Press Retry or New concept.") and the server text under "Technical details". New `studioActivity`, `studioErrorText`, `STUDIO_STAGE_LABELS`.
-- Files: src/components/tabs/ImageStudioTab.tsx, src/utils/imageStudio.ts + test (+3)
+- What: each working studio post shows what is happening now ("Claude is writing the concept…", "GPT Image is making the photo…", "Adding the Aquakart logo…") with a spinner, elapsed time and a typical duration; waiting posts show "Waiting in the queue" or a retry countdown ("Trying again in 1:05 · attempt 2 of 3"). Pulsing placeholders stand in for the concept and the two pictures until they exist, and the queue shows skeleton cards while it first loads. Errors read in plain words with the step ("Stopped at Concept: Claude's concept came back longer than allowed. Press Retry or New concept.") and the server text under "Technical details". New `studioActivity`, `studioErrorText`, `STUDIO_STAGE_LABELS`. Each concept also shows "Must show:" badges for the products the picture must contain (hover for how each looks) and the people in it (`concept.subjects`, `concept.people`; empty on older concepts).
+- Files: src/components/tabs/ImageStudioTab.tsx, src/utils/imageStudio.ts + test (+4)
 - Why: user saw "Failed to parse structured output: scene: Too big…" on every blog image request and found the studio hard to follow with no loader. The failure itself is fixed in the backend (AQUAKARTBACKEND fix/studio-concept-scene: studio scenes up to 1200 characters).
 - Watch: the elapsed time counts from the job start, not the current step. Placeholders show only while the post is active.
 

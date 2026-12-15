@@ -18,6 +18,11 @@ export type StudioConcept = {
   headline: string | null;
   subline: string | null;
   scene: string | null;
+  /** The products the picture must show, with how each looks (newer
+   *  concepts; empty on older ones). */
+  subjects: { name: string; look: string }[];
+  /** Who is in the picture and what they do. */
+  people: string | null;
   caption: string | null;
   altText: string | null;
   model: string | null;
@@ -70,6 +75,11 @@ const concept = (raw: unknown): StudioConcept | null =>
         headline: str(raw.headline),
         subline: str(raw.subline),
         scene: str(raw.scene),
+        subjects: (Array.isArray(raw.subjects) ? raw.subjects : [])
+          .filter(isObject)
+          .map((s) => ({ name: str(s.name) || "", look: str(s.look) || "" }))
+          .filter((s) => s.name),
+        people: str(raw.people),
         caption: str(raw.caption),
         altText: str(raw.altText),
         model: str(raw.model),

@@ -839,6 +839,30 @@ function StudioCard({
                   </p>
                 )}
               </div>
+              {concept.subjects.length > 0 && (
+                <div className="text-neutral-700 dark:text-white/75">
+                  <span className="text-xs text-neutral-500 dark:text-white/50">
+                    Must show:{" "}
+                  </span>
+                  <span className="inline-flex flex-wrap gap-1 align-middle">
+                    {concept.subjects.map((subject) => (
+                      <span key={subject.name} title={subject.look}>
+                        <LiquidBadge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                          {subject.name}
+                        </LiquidBadge>
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
+              {concept.people && (
+                <p className="text-neutral-700 dark:text-white/75">
+                  <span className="text-xs text-neutral-500 dark:text-white/50">
+                    People:{" "}
+                  </span>
+                  {concept.people}
+                </p>
+              )}
               {concept.scene && (
                 <p className="text-neutral-700 dark:text-white/75">
                   <span className="text-xs text-neutral-500 dark:text-white/50">
