@@ -224,7 +224,10 @@ export default function NewApp() {
   const glide = reduceMotion
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 520, damping: 42, mass: 0.9 };
-  const showEasyInvoice = workspace.id === "home" || workspace.id === "billing";
+  // Home → Overview has Easy invoice in its own toolbar (next to the period).
+  const showEasyInvoice =
+    workspace.id === "billing" ||
+    (workspace.id === "home" && subtab.id !== "overview");
 
   return (
     <div className="nui">

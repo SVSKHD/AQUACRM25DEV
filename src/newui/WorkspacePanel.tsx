@@ -1,6 +1,5 @@
 import { useCallback, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import DashboardOverview from "../components/tabs/DashboardOverview";
 import AnalyticsTab from "../components/tabs/AnalyticsTab";
 import ReportsTab from "../components/tabs/ReportsTab";
 import LeadsTab, { type PaymentFilter } from "../components/tabs/LeadsTab";
@@ -28,6 +27,7 @@ import StockTab from "../components/tabs/StockTab";
 import JobsTab from "../components/tabs/JobsTab";
 import SettingsTab from "../components/tabs/SettingsTab";
 import AdminIndex from "./AdminIndex";
+import HomeOverview from "./home/HomeOverview";
 import { appPath } from "./workspaces";
 
 /*
@@ -112,7 +112,7 @@ export default function WorkspacePanel({
 
   switch (key) {
     case "home/overview":
-      panel = <DashboardOverview />;
+      panel = <HomeOverview />;
       break;
     case "home/analytics":
       panel = <AnalyticsTab />;
