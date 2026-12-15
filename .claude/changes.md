@@ -1,5 +1,21 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Customers → WhatsApp inbox rebuilt in the prototype design
+
+- What: `/app/customers/whatsapp` now renders `WhatsAppScreen`:
+  - Header "WhatsApp inbox".
+  - Conversation list: search ("/" focuses it; filters the loaded list, Enter reloads from the server as before), Status pill (default Open), Unread only toggle, Refresh, count with the unread total. Each row: name (or phone), time ("yesterday" / date; exact time on hover), unread badge, last message ("You: " when it was ours), lead score or status.
+  - Thread: name, phone and locality, current status chip with Open / Close / Archive (same calls), linked lead line (status, score, product interest), message bubbles (ours on the right with the delivery status chip, quote number), the same template form, CRM preview text, Clear draft and Send template. The newest message scrolls into view.
+  - Below 1024px the list and the thread take turns; a back arrow returns to the list.
+- How: `components/tabs/useWhatsAppScreen.ts` holds the types, helpers, state, loaders, template draft and every send/update, moved unchanged from `WhatsAppTab`. The classic tab keeps its layout on top of it.
+- Files:
+  - New: src/newui/customers/{WhatsAppScreen.tsx,whatsappScreen.css}, src/components/tabs/useWhatsAppScreen.ts.
+  - Changed: src/components/tabs/WhatsAppTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The template form (`WhatsAppTemplateForm`) keeps its Liquid look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes (mark read, close) went to a mock, no template was sent. No DOM tests.
+
 ### 2026-12-15 — New UI: Customers → Service reminders rebuilt in the prototype design
 
 - What: `/app/customers/service-reminders` now renders `ServiceRemindersScreen`:
@@ -277,10 +293,3 @@
 - Files: src/utils/imageGeneration.ts (new) + test (new, 3), src/components/modular/content/ImageGenerationPanel.tsx (new), src/utils/contentAutomation.ts (`imageGeneration`, `openai` provider, `photo` source, checks), src/services/contentAutomationService.ts (`getImages`, `estimateImage`, `resolveImage`, `reconcileImages`), src/components/tabs/ContentAutomationTab.tsx, src/utils/socialPosts.ts
 - Why: user moves paid image generation from Gemini to OpenAI GPT Image 2.6 Flare with a $50 prepaid credit ($48 cap), approval before any post (backend AQUAKARTBACKEND feat/openai-images).
 - Watch: the section only shows when the server sends `imageGeneration` (older servers: hidden). OpenAI images stay off until switched on here; turn them on only after the key's Test and `npm run images:smoke -- --confirm` on the server.
-
-### 2026-12-08 — Blog Automation: Gemini photo Instagram posts and festival greetings
-
-- What: Settings → Instagram gets "Picture" (Photo by Gemini (Nano Banana) / Reuse the blog illustration) and "Gemini photo model" (default gemini-2.5-flash-image). New "Festival greetings" section: on/off, days before, post time, and the festival list (name, date, optional hint for Claude, On, remove, Add festival) with checks mirroring the backend (real date, one greeting per festival and date, 1–7 days, HH:MM). The Instagram switch now keeps the other Instagram fields. Slot board: festival jobs show as "Festival greeting · Diwali (date)"; the section text explains photos and greetings. Social Posts: festival posts get the badge "Festival greeting · Diwali", Gemini images read "Gemini (Nano Banana)". Gemini's provider row mentions Instagram photos.
-- Files: src/utils/contentAutomation.ts (`Festival`, `FestivalSettings`, `InstagramImageSource`, `festivalKey`, `MAX_FESTIVALS`, checks) + test (+2), src/components/tabs/ContentAutomationTab.tsx, src/utils/contentBoard.ts (`festival`), src/components/tabs/ContentSlotBoard.tsx, src/utils/socialPosts.ts (`origin.festival`) + test, src/components/tabs/SocialPostsTab.tsx
-- Why: user wants photo-realistic Instagram pictures like ChatGPT / Gemini Nano Banana with Claude choosing the scene, a greeting post per festival, and no duplicates (backend AQUAKARTBACKEND feat/instagram-photos-festivals).
-- Watch: the new controls only show when the server sends `instagram.imageSource` / `festivals` (older servers: hidden). Lunar festival dates must be checked each year.

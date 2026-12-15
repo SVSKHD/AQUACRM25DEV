@@ -9,7 +9,7 @@ import ActivitiesScreen from "./sales/ActivitiesScreen";
 import OrdersScreen from "./sales/OrdersScreen";
 import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
 import CustomersScreen from "./customers/CustomersScreen";
-import WhatsAppTab from "../components/tabs/WhatsAppTab";
+import WhatsAppScreen from "./customers/WhatsAppScreen";
 import NotificationsTab from "../components/tabs/NotificationsTab";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
@@ -150,7 +150,7 @@ export default function WorkspacePanel({
       break;
     }
     case "customers/whatsapp":
-      panel = <WhatsAppTab />;
+      panel = <WhatsAppScreen />;
       break;
     case "customers/broadcasts":
       panel = <NotificationsTab />;
