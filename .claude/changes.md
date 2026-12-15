@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Sales → Activities rebuilt in the prototype design
+
+- What: `/app/sales/activities` now renders `ActivitiesScreen`:
+  - Header "Sales activities" with Add activity (N).
+  - 3 summary cards: Pending, Overdue (red when above zero), Completed (green). Same counts as classic.
+  - Search pill ("/" focuses it; new: narrows the loaded list by title, notes, type or related record, the server call is unchanged), Status and Type pills, Refresh.
+  - Table with Activity (title, crossed out when completed; first line of the notes), Type (icon and name), Related to ("Lead · name"), Due (red when overdue, same rule as classic) and Status (Completed / Overdue / Pending).
+  - Under each row: Complete or Reopen (the classic round icon), Edit, Delete. A row click opens the edit drawer.
+- How: `components/tabs/useActivitiesScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `ActivitiesTab`. `ActivityDialogs` (exported from ActivitiesTab.tsx) holds the form drawer. The classic tab keeps its list.
+- Files:
+  - New: src/newui/sales/ActivitiesScreen.tsx, src/components/tabs/useActivitiesScreen.ts.
+  - Changed: src/components/tabs/ActivitiesTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - Two existing type errors in the activity save moved with the code; the typecheck baseline stays 32.
+  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Deals rebuilt in the prototype design
 
 - What: `/app/sales/deals` now renders `DealsScreen`:
@@ -246,10 +264,3 @@
 - Files: src/components/modular/social/InstagramConnectionPanel.tsx (new), src/services/metaConnectionService.ts (new) + test (new, 4), src/utils/metaConnection.ts (new), src/components/tabs/SocialPostsTab.tsx
 - Why: user asked for Meta OAuth (backend AQUAKARTBACKEND feat/meta-oauth) with connect/reconnect/test/status in the CRM. No token ever reaches the browser.
 - Watch: uses ecomApi (base /v1/) because the routes are /v1/social/meta, not /v1/crm. The panel shows only to logins that can read settings.
-
-### 2026-12-07 — Settings → Environment: import key/value pairs from JSON
-
-- What: the "Import .env" drawer (now "Import .env / JSON") also takes a JSON object of key/value pairs, pasted or as a .json file. Text starting with `{` is read as JSON (`parseEnvJson`): text values kept, numbers/booleans become text, null is empty (skipped), nested objects/lists are stored as JSON text, key names are not changed (invalid ones show as skipped). Then the same review table, Secret guess, Replace option, one-by-one save, Stop and Retry as a .env. A Firebase service-account JSON is refused with a pointer to the Firebase button. Invalid JSON or an array shows a message.
-- Files: src/utils/envImport.ts (`parseEnvJson`, `looksLikeJson`, `EnvJsonError`) + test (+3), src/components/modular/settings/EnvImportDialog.tsx, src/components/tabs/SettingsTab.tsx (button label), docs/ELEMENTS.md
-- Why: user wants to import keys from a JSON file as well as .env and the Firebase file.
-- Watch: JSON can't report repeated keys (JSON.parse keeps the last). Nothing is sent before Import, like the .env path.

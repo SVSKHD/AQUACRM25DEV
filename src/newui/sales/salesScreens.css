@@ -1,4 +1,4 @@
-/* Sales → Leads and Deals. Share the .ni-* layout of the Billing screens
+/* Sales → Leads, Deals and Activities. Share the .ni-* layout of the Billing screens
    (../billing/invoicesScreen.css). */
 .nl-overdue,
 .nd-lost {
@@ -14,4 +14,19 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 28rem;
+}
+.na-done {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+.na-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.na-type svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-2);
 }
