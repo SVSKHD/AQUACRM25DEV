@@ -1,0 +1,426 @@
+import { useEffect, useRef } from "react";
+import {
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  Eye,
+  FileText,
+  MessageCircle,
+  RefreshCw,
+  Search,
+  ShoppingCart,
+  X,
+} from "lucide-react";
+import { OrderDialogs } from "../../components/tabs/OrdersTab";
+import {
+  formatCurrency,
+  formatDate,
+  labelize,
+  orderStatusOptions,
+  paymentOptions,
+  statusOptions,
+  useOrdersScreen,
+  type OrdersView,
+} from "../../components/tabs/useOrdersScreen";
+import type {
+  CRMOrder,
+  CRMOrderPayload,
+} from "../../services/crmOrdersService";
+import { normalizeInvoiceLink } from "../../utils/invoiceBulkExports";
+import "../billing/invoicesScreen.css";
+import "./salesScreens.css";
+
+const VIEWS: { value: OrdersView; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "tomorrow", label: "Tomorrow" },
+  { value: "all", label: "All" },
+  { value: "date", label: "Date wise" },
+];
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+const orderTone = (status?: string) => {
+  if (status === "delivered" || status === "completed") return "is-good";
+  if (status === "cancelled") return "is-bad";
+  if (status === "pending" || status === "new") return "is-warn";
+  return "is-info";
+};
+
+const paymentTone = (status?: string) => {
+  if (status === "paid") return "is-good";
+  if (status === "failed") return "is-bad";
+  if (status === "pending" || status === "partial") return "is-warn";
+  return "";
+};
+
+type OrderStatus = NonNullable<CRMOrderPayload["orderStatus"]>;
+
+/**
+ * Sales → Orders in the new UI. Loading, status changes, invoices, WhatsApp
+ * and the details drawer come from useOrdersScreen / OrderDialogs (shared
+ * with the classic OrdersTab).
+ */
+export default function OrdersScreen() {
+  const s = useOrdersScreen();
+  const {
+    orders,
+    loading,
+    view,
+    setView,
+    selectedDate,
+    setSelectedDate,
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    paymentFilter,
+    setPaymentFilter,
+    fetchOrders,
+    totals,
+    statusFeedback,
+    setStatusFeedback,
+    creatingInvoiceId,
+    sendingWhatsAppId,
+    updatingStatusId,
+    viewingOrder,
+    setViewingOrder,
+    handleCopyOrderNumber,
+    handleCreateInvoice,
+    handleQuickStatusUpdate,
+    handleSendStatusWhatsApp,
+  } = s;
+
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // "/" focuses search (not while typing, with modifiers, or in a drawer).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (
+        event.defaultPrevented ||
+        viewingOrder ||
+        isTyping(event.target) ||
+        document.querySelector('[aria-modal="true"], [role="dialog"]')
+      )
+        return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewingOrder]);
+
+  const stats = [
+    { label: "Orders", value: orders.length.toLocaleString("en-IN") },
+    { label: "Value", value: formatCurrency(totals.value) },
+    { label: "Invoiced", value: totals.invoiced.toLocaleString("en-IN") },
+    { label: "Delivered", value: totals.delivered.toLocaleString("en-IN") },
+  ];
+
+  return (
+    <section className="ni" aria-labelledby="no-title">
+      <header className="ni-head">
+        <div className="ni-head-text">
+          <h1 id="no-title" className="ni-title">
+            CRM orders
+          </h1>
+          <p className="ni-lede">
+            Manage ecommerce orders, create invoices and open product purchase
+            links.
+          </p>
+        </div>
+      </header>
+
+      {statusFeedback && (
+        <p
+          className={`no-feedback ${statusFeedback.state === "error" ? "is-bad" : "is-good"}`}
+          role={statusFeedback.state === "error" ? "alert" : "status"}
+        >
+          <span>{statusFeedback.message}</span>
+          <button
+            type="button"
+            className="ni-icon-btn"
+            onClick={() => setStatusFeedback(null)}
+            aria-label="Dismiss message"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </p>
+      )}
+
+      <form
+        className="ni-filterbar"
+        role="search"
+        aria-label="Find orders"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void fetchOrders();
+        }}
+      >
+        <div className="nui-segmented" role="group" aria-label="Orders by day">
+          {VIEWS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={view === option.value}
+              onClick={() => setView(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {view === "date" && (
+          <label className="ni-filter is-active">
+            <span className="ni-filter-label">Date:</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(event) => setSelectedDate(event.target.value)}
+            />
+          </label>
+        )}
+        <label className="ni-search">
+          <Search aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search order, customer, phone, product…"
+            aria-label="Search orders (press Enter)"
+            aria-keyshortcuts="/"
+          />
+          {!search && <kbd aria-hidden="true">/</kbd>}
+        </label>
+        <div className="ni-filters">
+          <label className={`ni-filter${statusFilter ? " is-active" : ""}`}>
+            <span className="ni-filter-label">Status:</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </label>
+          <label className={`ni-filter${paymentFilter ? " is-active" : ""}`}>
+            <span className="ni-filter-label">Payment:</span>
+            <select
+              value={paymentFilter}
+              onChange={(event) => setPaymentFilter(event.target.value)}
+            >
+              {paymentOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </label>
+          <button
+            type="button"
+            className="ni-icon-btn"
+            onClick={() => void fetchOrders()}
+            disabled={loading}
+            aria-label="Refresh orders"
+            title="Refresh orders"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={loading ? "ni-spin" : undefined}
+            />
+          </button>
+        </div>
+      </form>
+      <p className="ni-hint">Press Enter to search.</p>
+
+      <ul className="ni-stats is-4" aria-label="Orders summary">
+        {stats.map((stat) => (
+          <li key={stat.label} className="ni-stat">
+            <p className="ni-stat-label">{stat.label}</p>
+            <p className="ni-stat-value">
+              {loading && !orders.length ? "…" : stat.value}
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      {loading && !orders.length ? (
+        <p className="ni-note" role="status">
+          Loading orders…
+        </p>
+      ) : orders.length === 0 ? (
+        <div className="no-empty">
+          <ShoppingCart aria-hidden="true" />
+          <p className="no-empty-title">No CRM orders found</p>
+          <p className="ni-muted">
+            Change filters or search to find ecommerce orders.
+          </p>
+        </div>
+      ) : (
+        <ul className="no-cards" aria-busy={loading}>
+          {orders.map((order) => (
+            <OrderCard
+              key={order._id}
+              order={order}
+              creating={creatingInvoiceId === order._id}
+              sending={sendingWhatsAppId === order._id}
+              statusLocked={updatingStatusId !== null}
+              onView={() => setViewingOrder(order)}
+              onCopy={() => void handleCopyOrderNumber(order.orderNumber)}
+              onStatusChange={(status) =>
+                void handleQuickStatusUpdate(order, status)
+              }
+              onCreateInvoice={() => void handleCreateInvoice(order)}
+              onWhatsApp={() => void handleSendStatusWhatsApp(order)}
+            />
+          ))}
+        </ul>
+      )}
+
+      <OrderDialogs s={s} />
+    </section>
+  );
+}
+
+function OrderCard({
+  order,
+  creating,
+  sending,
+  statusLocked,
+  onView,
+  onCopy,
+  onStatusChange,
+  onCreateInvoice,
+  onWhatsApp,
+}: {
+  order: CRMOrder;
+  creating: boolean;
+  sending: boolean;
+  statusLocked: boolean;
+  onView: () => void;
+  onCopy: () => void;
+  onStatusChange: (status: OrderStatus) => void;
+  onCreateInvoice: () => void;
+  onWhatsApp: () => void;
+}) {
+  // Same figures and invoice rule as the classic card.
+  const quantity = order.products.reduce(
+    (sum, product) => sum + Number(product.quantity || 0),
+    0,
+  );
+  const invoiceReady = Boolean(
+    order.invoiceId || order.invoiceCreated || order.invoiceUrl,
+  );
+  const names = order.products.map((product) => product.productName);
+
+  return (
+    <li className="no-card">
+      <button
+        type="button"
+        className="no-number"
+        onClick={onCopy}
+        title="Copy order ID"
+        aria-label={`Copy order ID ${order.orderNumber}`}
+      >
+        <Copy aria-hidden="true" />
+        <span className="ni-mono">{order.orderNumber}</span>
+      </button>
+      <p className="no-customer">{order.customer?.name || "—"}</p>
+      <p className="ni-muted no-products" title={names.join(", ")}>
+        {names.slice(0, 2).join(", ") || "No products"}
+        {names.length > 2 ? ` +${names.length - 2} more` : ""}
+      </p>
+      <dl className="no-facts">
+        <dt>Order</dt>
+        <dd>{formatDate(order.orderDate)}</dd>
+        <dt>Delivery</dt>
+        <dd>{formatDate(order.deliveryDate)}</dd>
+        <dt>Total</dt>
+        <dd>
+          <strong className="ni-amount">
+            {formatCurrency(order.grandTotal)}
+          </strong>
+        </dd>
+      </dl>
+      <p className="ni-tags">
+        <span className={`ni-chip ${orderTone(order.orderStatus)}`}>
+          {labelize(order.orderStatus)}
+        </span>
+        <span className={`ni-chip ${paymentTone(order.paymentStatus)}`}>
+          {labelize(order.paymentStatus)}
+        </span>
+        {invoiceReady && (
+          <span className="ni-chip is-info">Invoice created</span>
+        )}
+      </p>
+      <p className="ni-muted no-qty">
+        {quantity} qty · {order.products.length} item(s)
+      </p>
+      <label className="no-status">
+        <span>Order status</span>
+        <span className="ni-filter">
+          <select
+            value={order.orderStatus || "processing"}
+            disabled={statusLocked}
+            onChange={(event) =>
+              onStatusChange(event.target.value as OrderStatus)
+            }
+            aria-label={`Order status for ${order.orderNumber}`}
+          >
+            {orderStatusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </span>
+      </label>
+      <div className="no-actions">
+        <button type="button" className="ni-row-action" onClick={onView}>
+          <Eye aria-hidden="true" /> View details
+        </button>
+        <button
+          type="button"
+          className="ni-row-action"
+          onClick={onWhatsApp}
+          disabled={sending || !order.customer?.phone}
+          title={order.customer?.phone ? undefined : "No phone number"}
+        >
+          <MessageCircle aria-hidden="true" />
+          {sending ? "Sending…" : "WhatsApp status"}
+        </button>
+        {invoiceReady ? (
+          <a
+            className="nui-pill-btn is-primary no-invoice"
+            href={normalizeInvoiceLink(order.invoiceId, order.invoiceUrl)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink aria-hidden="true" /> Open invoice
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="nui-pill-btn is-primary no-invoice"
+            onClick={onCreateInvoice}
+            disabled={creating}
+          >
+            <FileText aria-hidden="true" />
+            {creating ? "Creating…" : "Create invoice"}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}

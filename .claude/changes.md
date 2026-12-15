@@ -1,5 +1,21 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Sales → Orders rebuilt in the prototype design (Sales workspace done)
+
+- What: `/app/sales/orders` now renders `OrdersScreen`:
+  - Header "CRM orders"; the status message after a quick status change shows as a dismissible line (was SidebarRequestBanner).
+  - One row: Today / Tomorrow / All / Date wise switch (a date pill appears for Date wise), search pill ("/" focuses it, Enter searches on the server as before), Status and Payment pills, Refresh.
+  - 4 summary cards: Orders, Value, Invoiced, Delivered (same sums as classic).
+  - Order cards as in the prototype: order number (select to copy), customer, products, order/delivery dates, total, status / payment / "Invoice created" chips, quantity, the order-status select (same quick update), View details, WhatsApp status (disabled without a phone, "Sending…" while in flight), Create invoice / Open invoice.
+- How: `components/tabs/useOrdersScreen.ts` holds the views, options, helpers, loaders and handlers, moved unchanged from `OrdersTab`. `OrderDialogs` (exported from OrdersTab.tsx) holds the details drawer. The classic tab keeps its cards. Two unused names in OrdersTab (`LiquidIconButton`, `tomorrowIso` now exported) were cleaned, so the typecheck baseline is 30.
+- Files:
+  - New: src/newui/sales/OrdersScreen.tsx, src/components/tabs/useOrdersScreen.ts.
+  - Changed: src/components/tabs/OrdersTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The details drawer keeps its classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Activities rebuilt in the prototype design
 
 - What: `/app/sales/activities` now renders `ActivitiesScreen`:
@@ -257,10 +273,3 @@
 - Files: src/utils/socialPosts.ts (`SocialOrigin`, `originSummary`, normaliser) + test (+2), src/components/tabs/SocialPostsTab.tsx (`OriginLine`, `OriginDetails`)
 - Why: user wants to see on the cards waiting for approval which AI made the post.
 - Watch: needs backend AQUAKARTBACKEND feat/social-post-origin (`origin` on post views; older automated posts are filled from the content job outputs).
-
-### 2026-12-07 — Social Posts: Instagram connection (Connect / Reconnect / Test via Meta OAuth)
-
-- What: an "Instagram connection" panel at the top of Social Posts: status badge (Connected / Check failed / Not checked yet / Not connected / Setup needed), account @username and id, token type, token expiry ("Never" when Meta reports none), data access expiry, granted permissions (missing publish scopes flagged), last successful API connection, last check with the token fingerprint, last error / last connect attempt. With settings.manage: Connect / Reconnect Instagram (gets Meta's URL from GET /v1/social/meta/authorize?format=json and navigates there) and Test connection (POST /v1/social/meta/test). Coming back from Meta, ?meta=connected|error&reason= shows a toast and is removed from the URL. Restart note when the saved token isn't used by publishing yet. Hidden without settings.read (403).
-- Files: src/components/modular/social/InstagramConnectionPanel.tsx (new), src/services/metaConnectionService.ts (new) + test (new, 4), src/utils/metaConnection.ts (new), src/components/tabs/SocialPostsTab.tsx
-- Why: user asked for Meta OAuth (backend AQUAKARTBACKEND feat/meta-oauth) with connect/reconnect/test/status in the CRM. No token ever reaches the browser.
-- Watch: uses ecomApi (base /v1/) because the routes are /v1/social/meta, not /v1/crm. The panel shows only to logins that can read settings.

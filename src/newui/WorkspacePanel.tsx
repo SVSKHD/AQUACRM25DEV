@@ -6,7 +6,7 @@ import { type PaymentFilter } from "../components/tabs/LeadsTab";
 import LeadsScreen from "./sales/LeadsScreen";
 import DealsScreen from "./sales/DealsScreen";
 import ActivitiesScreen from "./sales/ActivitiesScreen";
-import OrdersTab from "../components/tabs/OrdersTab";
+import OrdersScreen from "./sales/OrdersScreen";
 import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
 import CustomersScreen from "./customers/CustomersScreen";
 import WhatsAppTab from "../components/tabs/WhatsAppTab";
@@ -111,7 +111,7 @@ export default function WorkspacePanel({
       panel = <ActivitiesScreen />;
       break;
     case "sales/orders":
-      panel = <OrdersTab />;
+      panel = <OrdersScreen />;
       break;
     case "billing/invoices":
       panel = <InvoicesScreen />;
