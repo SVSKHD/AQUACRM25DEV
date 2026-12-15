@@ -2,7 +2,8 @@ import { useCallback, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import AnalyticsTab from "../components/tabs/AnalyticsTab";
 import ReportsTab from "../components/tabs/ReportsTab";
-import LeadsTab, { type PaymentFilter } from "../components/tabs/LeadsTab";
+import { type PaymentFilter } from "../components/tabs/LeadsTab";
+import LeadsScreen from "./sales/LeadsScreen";
 import DealsTab from "../components/tabs/DealsTab";
 import ActivitiesTab from "../components/tabs/ActivitiesTab";
 import OrdersTab from "../components/tabs/OrdersTab";
@@ -45,33 +46,6 @@ const CUSTOMER_SOURCES: { id: CustomerSourceTab; label: string }[] = [
   { id: "online", label: "Online ecommerce" },
   { id: "offline", label: "Offline invoices" },
 ];
-
-function ViewSwitch<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="nui-segmented" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          aria-pressed={option.id === value}
-          onClick={() => onChange(option.id)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export default function WorkspacePanel({
   workspaceId,
@@ -123,15 +97,10 @@ export default function WorkspacePanel({
       const filter = (LEAD_FILTERS.find((f) => f.id === params.get("filter"))
         ?.id ?? "pending") as PaymentFilter;
       panel = (
-        <>
-          <ViewSwitch
-            label="Lead views"
-            options={LEAD_FILTERS}
-            value={filter}
-            onChange={(value) => setParam("filter", value)}
-          />
-          <LeadsTab paymentFilter={filter} />
-        </>
+        <LeadsScreen
+          paymentFilter={filter}
+          onPaymentFilterChange={(value) => setParam("filter", value)}
+        />
       );
       break;
     }

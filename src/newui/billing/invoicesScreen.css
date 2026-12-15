@@ -84,6 +84,9 @@ html.dark .ni {
 .ni-stats.is-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.ni-stats.is-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 .ni-stat-value.is-good {
   color: var(--good);
 }
@@ -114,6 +117,9 @@ html.dark .ni {
 }
 .ni-stat-value.is-warn {
   color: var(--warn);
+}
+.ni-stat-value.is-bad {
+  color: var(--bad);
 }
 .ni-stat-foot {
   margin: 0;
@@ -542,6 +548,10 @@ html.dark .ni {
   background: var(--bad-bg);
   color: var(--bad);
 }
+.ni-chip.is-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
 .ni-row-action:disabled {
   cursor: progress;
   opacity: 0.6;
@@ -639,7 +649,8 @@ html.dark .ni {
 }
 @media (max-width: 767px) {
   .ni-stats,
-  .ni-stats.is-4 {
+  .ni-stats.is-4,
+  .ni-stats.is-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
