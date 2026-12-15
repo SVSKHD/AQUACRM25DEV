@@ -5,9 +5,17 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import type { SiteData } from "../../../hooks/useSiteData";
+import type { SeoRecord } from "../../../services/seoService";
+import {
+  claudeStatusFor,
+  needsClaudeFill,
+  useClaudeSeoFill,
+} from "../seo/useClaudeSeoFill";
+import { pickClaudeFillTargets } from "../../../utils/seoClaudeFill";
 import type {
   PageType,
   SiteAnalysis,
@@ -37,12 +45,19 @@ const PAGE_TYPE_OPTIONS: LiquidDropdownOption[] = [
 export default function SiteDataView({
   analysis,
   data,
+  onSeoRecordsSaved,
 }: {
   analysis: SiteAnalysis;
   data: SiteData;
+  onSeoRecordsSaved: (records: SeoRecord[]) => void;
 }) {
   const [type, setType] = useState<"" | PageType>("");
   const [missingSeo, setMissingSeo] = useState(false);
+  const [criticalOnly, setCriticalOnly] = useState(false);
+  const { openClaudeFill, claudeFillDialog } = useClaudeSeoFill({
+    records: data.seoRecords,
+    onSaved: onSeoRecordsSaved,
+  });
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -79,6 +94,7 @@ export default function SiteDataView({
     (page) =>
       (!type || page.type === type) &&
       (!missingSeo || !recordByKey.has(page.pageKey)) &&
+      (!criticalOnly || readinessByKey.get(page.pageKey)?.priority === "P0") &&
       (!needle ||
         page.title.toLowerCase().includes(needle) ||
         page.route.toLowerCase().includes(needle) ||
@@ -86,6 +102,24 @@ export default function SiteDataView({
           keyword.toLowerCase().includes(needle),
         )),
   );
+
+  const fillable = (pageKey: string) =>
+    needsClaudeFill(
+      recordByKey.has(pageKey),
+      readinessByKey.get(pageKey)?.priority,
+    );
+  const claudeTarget = (page: SitePage) => ({
+    pageKey: page.pageKey,
+    label: page.title,
+    status: claudeStatusFor(
+      recordByKey.has(page.pageKey),
+      readinessByKey.get(page.pageKey)?.priority,
+    ),
+  });
+  const visibleClaudeTargets = pickClaudeFillTargets(
+    rows.filter((page) => fillable(page.pageKey)).map(claudeTarget),
+  );
+  const criticalCount = data.readiness?.summary.critical ?? 0;
 
   const titleFor = (pageKey: string) =>
     analysis.pageByKey.get(pageKey)?.title || pageKey;
@@ -155,6 +189,27 @@ export default function SiteDataView({
             wrapperClassName="text-sm text-black dark:text-white/70"
             label="Missing SEO record only"
           />
+          <LiquidCheckbox
+            checked={criticalOnly}
+            onChange={(event) => {
+              setCriticalOnly(event.target.checked);
+              setVisible(PAGE_SIZE);
+            }}
+            wrapperClassName="text-sm text-black dark:text-white/70"
+            label={`Critical only (${criticalCount})`}
+          />
+          <LiquidButton
+            type="button"
+            variant="primary"
+            disabled={visibleClaudeTargets.length === 0}
+            title="Claude fills SEO for the critical and no-SEO pages in this list (up to 10). It asks first and you approve before anything is saved."
+            onClick={() => openClaudeFill(visibleClaudeTargets)}
+            className="text-sm"
+          >
+            <Sparkles className="h-4 w-4" /> Fill with Claude
+            {visibleClaudeTargets.length > 0 &&
+              ` (${visibleClaudeTargets.length})`}
+          </LiquidButton>
           <span className="ml-auto text-xs text-slate-500 dark:text-white/50">
             {rows.length} pages · loaded{" "}
             {new Date(data.loadedAt).toLocaleTimeString("en-IN")}
@@ -186,6 +241,9 @@ export default function SiteDataView({
                 </th>
                 <th className="px-3 py-3 text-right text-xs font-semibold uppercase text-black dark:text-white/60">
                   Links out
+                </th>
+                <th className="px-3 py-3 text-right text-xs font-semibold uppercase text-black dark:text-white/60">
+                  Action
                 </th>
               </tr>
             </thead>
@@ -257,11 +315,27 @@ export default function SiteDataView({
                       <td className="px-3 py-3 text-right text-sm text-black dark:text-white/70">
                         {page.outbound.length}
                       </td>
+                      <td className="px-3 py-3 text-right">
+                        {fillable(page.pageKey) && (
+                          <LiquidButton
+                            type="button"
+                            variant="soft"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openClaudeFill([claudeTarget(page)]);
+                            }}
+                            className="min-h-0 gap-1 whitespace-nowrap px-2.5 py-1 text-xs"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" /> Fill with
+                            Claude
+                          </LiquidButton>
+                        )}
+                      </td>
                     </tr>
                     {isOpen && (
                       <tr className="bg-slate-50/60 dark:bg-white/[0.02]">
                         <td />
-                        <td colSpan={7} className="px-3 py-4">
+                        <td colSpan={8} className="px-3 py-4">
                           <PageDetail
                             page={page}
                             recordTitle={record?.title}
@@ -288,7 +362,7 @@ export default function SiteDataView({
               {rows.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-4 py-8 text-center text-sm text-slate-500 dark:text-white/60"
                   >
                     No pages match these filters.
@@ -311,6 +385,7 @@ export default function SiteDataView({
           </div>
         )}
       </div>
+      {claudeFillDialog}
     </div>
   );
 }

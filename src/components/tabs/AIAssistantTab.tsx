@@ -118,6 +118,7 @@ export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
           change={change}
           seoError={data.seoError}
           onSeoRecordSaved={replaceSeoRecord}
+          onSeoRecordsSaved={replaceSeoRecords}
           onCatalogChanged={reload}
         />
       ) : view === "autopilot" ? (
@@ -131,7 +132,11 @@ export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
       ) : view === "links" ? (
         <InterlinkingView analysis={analysis} />
       ) : (
-        <SiteDataView analysis={analysis} data={data} />
+        <SiteDataView
+          analysis={analysis}
+          data={data}
+          onSeoRecordsSaved={replaceSeoRecords}
+        />
       )}
     </TabInnerContent>
   );
