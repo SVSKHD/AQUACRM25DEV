@@ -3,6 +3,8 @@ import {
   normalizeStudioBlogs,
   normalizeStudioList,
   normalizeStudioResult,
+  studioActivity,
+  studioErrorText,
   studioStatusLabel,
   validateStudioForm,
 } from "./imageStudio";
@@ -143,5 +145,104 @@ describe("normalizeStudioBlogs", () => {
     expect(normalizeStudioBlogs({ blogs: rows })).toEqual(expected);
     expect(normalizeStudioBlogs(rows)).toEqual(expected);
     expect(normalizeStudioBlogs(null)).toEqual([]);
+  });
+});
+
+describe("Image studio progress and errors in plain words", () => {
+  const now = Date.parse("2026-12-15T10:00:00.000Z");
+  const base = {
+    active: true,
+    running: true,
+    progress: 1,
+    startedAt: "2026-12-15T09:59:18.000Z",
+    nextAttemptAt: null,
+    attempts: 0,
+    maxAttempts: 3,
+  };
+
+  it("says what is running and for how long", () => {
+    expect(studioActivity(base, now)).toEqual({
+      text: "GPT Image is making the photo…",
+      detail: "running 0:42 · usually 30–90 seconds",
+      waiting: false,
+    });
+    expect(studioActivity({ ...base, progress: 0 }, now)?.text).toBe(
+      "Claude is writing the concept…",
+    );
+  });
+
+  it("shows a queue wait and a retry countdown", () => {
+    expect(
+      studioActivity({ ...base, running: false, progress: 0 }, now),
+    ).toMatchObject({ text: "Waiting in the queue", waiting: true });
+    expect(
+      studioActivity(
+        {
+          ...base,
+          running: false,
+          progress: 0,
+          attempts: 1,
+          nextAttemptAt: "2026-12-15T10:01:05.000Z",
+        },
+        now,
+      ),
+    ).toEqual({
+      text: "Trying again in 1:05",
+      detail: "claude is writing the concept · attempt 2 of 3",
+      waiting: true,
+    });
+    expect(studioActivity({ ...base, active: false }, now)).toBeNull();
+  });
+
+  it("turns the structured-output error into plain words", () => {
+    const error = studioErrorText({
+      stage: "write",
+      code: "INVALID_OUTPUT",
+      message:
+        "Failed to parse structured output: Error: Failed to parse structured output: scene: Too big: expected string to have <=400 characters",
+      at: null,
+    })!;
+    expect(error.step).toBe("Concept");
+    expect(error.message).toBe(
+      "Claude's concept came back longer than allowed.",
+    );
+    expect(error.technical).toMatch(/<=400 characters/);
+    expect(
+      studioErrorText({
+        stage: "image",
+        code: "DAILY_LIMIT",
+        message: "x",
+        at: null,
+      })?.message,
+    ).toMatch(/limit is used up/);
+    expect(studioErrorText(null)).toBeNull();
+  });
+});
+
+describe("Image studio concept subjects", () => {
+  it("reads the products and people, and tolerates older concepts", () => {
+    const list = normalizeStudioList({
+      jobs: [
+        {
+          ...JOB,
+          concept: {
+            headline: "Softener and sand filter",
+            scene: "A terrace utility corner",
+            subjects: [
+              { name: "water softener", look: "tall blue vessel" },
+              { look: "no name" },
+            ],
+            people: "A technician fitting pipes",
+          },
+        },
+        { ...JOB, id: "j2", key: "k2", concept: { headline: "Old" } },
+      ],
+    });
+    expect(list.jobs[0].concept?.subjects).toEqual([
+      { name: "water softener", look: "tall blue vessel" },
+    ]);
+    expect(list.jobs[0].concept?.people).toBe("A technician fitting pipes");
+    expect(list.jobs[1].concept?.subjects).toEqual([]);
+    expect(list.jobs[1].concept?.people).toBeNull();
   });
 });
