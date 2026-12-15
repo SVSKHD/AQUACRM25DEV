@@ -1,5 +1,30 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Billing → Invoices rebuilt in the prototype design
+
+- What: `/app/billing/invoices` now renders `InvoicesScreen` instead of the classic tab:
+  - Header: title with Easy invoice (Alt Q) and Create invoice (N); the shell pill hides on this screen.
+  - 7 summary cards: Total value, Invoices, Average sale, Profit, Outstanding (amber), Customer opened, Enriched.
+  - One row of filter pills: search ("/" focuses it), Type, Paid, Delivery, Source, Customer opened, Enriched, Period. Paid, Delivery and Enriched options show count and amount, as the classic chips did. Clear filters returns to the current month.
+  - List/Calendar switch, Select, Export, Refresh.
+  - Table with Invoice, Date, Customer, Items, Amount, Status and Opened columns, with View, Admin view, Customer view, PDF, WhatsApp, Email, Edit, Clone and Delete under each row.
+  - Classic cards below 1024px, the bulk bar, the same create/edit and view dialogs, and the delete confirm.
+- How: the classic `InvoicesTab` logic (state, loaders, filters, stats, handlers, exports, import) moved unchanged into `components/tabs/useInvoicesScreen.ts`, and its row pieces (badges, phone card, export menu, status rows) into `modular/invoices/InvoiceListParts.tsx`. Both the classic tab and the new screen use them, so both behave the same. `AquaGenericTable` gets an optional `rowFooter` line under each desktop row.
+- Fixes:
+  - Ticking a row's checkbox in selection mode did nothing in both UIs: the click also reached the row and toggled it back. The checkbox cell now stops the click.
+  - New UI only: unticked checkboxes get a visible edge.
+- Files:
+  - New: src/newui/billing/{InvoicesScreen.tsx,invoicesScreen.css}, src/components/tabs/useInvoicesScreen.ts, src/components/modular/invoices/InvoiceListParts.tsx.
+  - Changed: src/components/tabs/InvoicesTab.tsx, src/components/modular/invoices/invoiceTable.tsx, src/newui/{WorkspacePanel.tsx,NewApp.tsx,newui.css}.
+- Why: user asked for Billing → Invoices next.
+- Watch:
+  - Filters are native selects styled as pills, not LiquidDropdown, to match the prototype; the period list is not searchable.
+  - The prototype's Columns picker isn't built.
+  - The Profit card treats lines without a dealer price as full profit (same maths as classic).
+  - The view dialog (classic) doesn't close on Esc.
+  - "Historical invoice delivery" keeps its classic look in dark mode.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
+
 ### 2026-12-15 — New UI: Home → Overview rebuilt in the prototype design
 
 - What: `/app/home/overview` now renders `HomeOverview` instead of the classic `DashboardOverview`: period switch (Month / Last mo / Qtr / FY / All), Refresh (R key, not while typing or in a dialog), Easy invoice (Alt Q) in one toolbar; "General statistics"; 5 KPI cards with icons (Revenue and Paid/Outstanding in lakh/crore, exact value on hover; Outstanding amber when above zero; ▲/▼ change vs the same days of the previous period, "no earlier data" otherwise); a records strip (Leads, Customers, Deals, Products, Categories, Stock items; each opens its screen); Revenue by month (12 bars, months in the period in blue, axis in exact lakhs) and Invoice health (Payment and Delivery donuts with labelled legends, Customer link "N of M"), each with a Chart | Table switch; Top products / Top customers bars; all-time revenue in words. Same figures as the classic dashboard: the loader moved to `services/dashboardData.ts` (classic `DashboardOverview` imports it, unchanged behaviour), the maths stays in `utils/dashboardStats`, chart geometry in `newui/home/overviewModel.ts`. The shell's Easy invoice pill hides on this one screen (the toolbar has it).
@@ -168,10 +193,3 @@
 - What: the note under the switch said the scheduler was "added in the next phase" and the switch "only stores your choice". The backend scheduler is live (AQUAKARTBACKEND #83/#85), so it now says the slots run on the server, end as unpublished drafts in Products → Blogs, and progress is on the Slot board.
 - Files: src/components/tabs/ContentAutomationTab.tsx
 - Why: user saw the outdated text after the backend deploy.
-
-### 2026-12-05 — Slot board: health strip (blog job status + watchdog findings)
-
-- What: when automation is on, the Slot board shows a Health panel above the cards: the blog job's last run/status and next run, when the watchdog last checked, and its findings (critical red, warning amber, info grey) or "No problems found". Data from `health` in `GET /content-automation/jobs` (backend phase 5, AQUAKARTBACKEND feat/content-watchdog).
-- Files: src/components/tabs/ContentSlotBoard.tsx (`HealthStrip`), src/utils/contentBoard.ts (`normalizeHealth`, types) + test (+1)
-- Why: user asked for the watchdog; its findings need a place in the CRM.
-- Watch: older backends send no `health`; the panel then shows "not created yet" / "no check yet".

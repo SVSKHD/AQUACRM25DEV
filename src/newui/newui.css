@@ -666,6 +666,13 @@ html.dark .nui-panel .text-black {
   color: var(--text);
 }
 
+/* Unticked boxes need a 3:1 edge on the near-white cards. */
+.nui
+  .liquid-checkbox-input:not(:checked):not(:indeterminate)
+  + .liquid-checkbox-control {
+  border: 1.5px solid color-mix(in srgb, var(--text) 50%, transparent);
+}
+
 .nui-page-title {
   margin: 4px 0 4px;
   font-size: var(--type-page);

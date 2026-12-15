@@ -6,7 +6,6 @@ import LeadsTab, { type PaymentFilter } from "../components/tabs/LeadsTab";
 import DealsTab from "../components/tabs/DealsTab";
 import ActivitiesTab from "../components/tabs/ActivitiesTab";
 import OrdersTab from "../components/tabs/OrdersTab";
-import InvoicesTab from "../components/tabs/InvoicesTab";
 import QuotationsTab from "../components/tabs/QuotationsTab";
 import PreInvoicesTab from "../components/tabs/PreInvoicesTab";
 import CustomersTab, {
@@ -28,6 +27,7 @@ import JobsTab from "../components/tabs/JobsTab";
 import SettingsTab from "../components/tabs/SettingsTab";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
+import InvoicesScreen from "./billing/InvoicesScreen";
 import { appPath } from "./workspaces";
 
 /*
@@ -146,7 +146,7 @@ export default function WorkspacePanel({
       panel = <OrdersTab />;
       break;
     case "billing/invoices":
-      panel = <InvoicesTab />;
+      panel = <InvoicesScreen />;
       break;
     case "billing/quotations":
       panel = (

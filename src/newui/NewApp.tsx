@@ -224,9 +224,10 @@ export default function NewApp() {
   const glide = reduceMotion
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 520, damping: 42, mass: 0.9 };
-  // Home → Overview has Easy invoice in its own toolbar (next to the period).
+  // Home → Overview and Billing → Invoices have Easy invoice in their own
+  // toolbar, so the shell's pill hides there.
   const showEasyInvoice =
-    workspace.id === "billing" ||
+    (workspace.id === "billing" && subtab.id !== "invoices") ||
     (workspace.id === "home" && subtab.id !== "overview");
 
   return (
