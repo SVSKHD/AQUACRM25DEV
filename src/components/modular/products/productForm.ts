@@ -1,4 +1,5 @@
 import { referenceId } from "../../../utils/catalogRefs";
+import type { ProductSeoCopy } from "../../../utils/productAi";
 import type {
   CatalogPhoto,
   CatalogProduct,
@@ -33,6 +34,8 @@ export const emptyProductForm = () => ({
   is_active: true,
   category_id: "",
   subcategory_id: "",
+  /** Claude's SEO for the product page; saved after the product (not sent with it). */
+  claudeSeo: null as ProductSeoCopy | null,
 });
 
 export type ProductForm = ReturnType<typeof emptyProductForm>;

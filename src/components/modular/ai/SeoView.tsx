@@ -7,9 +7,16 @@ import {
   Info,
   MinusCircle,
   Search,
+  Sparkles,
   Wrench,
   XCircle,
 } from "lucide-react";
+import {
+  claudeStatusFor,
+  needsClaudeFill,
+  useClaudeSeoFill,
+} from "../seo/useClaudeSeoFill";
+import { pickClaudeFillTargets } from "../../../utils/seoClaudeFill";
 import type {
   SeoRecord,
   SeoReadinessReport,
@@ -90,6 +97,7 @@ interface SeoViewProps {
   change: ReadinessChange | null;
   seoError: string;
   onSeoRecordSaved: (record: SeoRecord) => void;
+  onSeoRecordsSaved: (records: SeoRecord[]) => void;
   onCatalogChanged: () => void;
 }
 
@@ -100,6 +108,7 @@ export default function SeoView({
   change,
   seoError,
   onSeoRecordSaved,
+  onSeoRecordsSaved,
   onCatalogChanged,
 }: SeoViewProps) {
   const [segment, setSegment] = useState<"coverage" | "keywords" | "pages">(
@@ -295,6 +304,7 @@ export default function SeoView({
           records={records}
           change={change}
           onSeoRecordSaved={onSeoRecordSaved}
+          onSeoRecordsSaved={onSeoRecordsSaved}
           onCatalogChanged={onCatalogChanged}
         />
       )}
@@ -665,6 +675,7 @@ function PageTable({
   records,
   change,
   onSeoRecordSaved,
+  onSeoRecordsSaved,
   onCatalogChanged,
 }: {
   analysis: SiteAnalysis;
@@ -672,11 +683,16 @@ function PageTable({
   records: SeoRecord[];
   change: ReadinessChange | null;
   onSeoRecordSaved: (record: SeoRecord) => void;
+  onSeoRecordsSaved: (records: SeoRecord[]) => void;
   onCatalogChanged: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const [priority, setPriority] = useState("");
+  const { openClaudeFill, claudeFillDialog } = useClaudeSeoFill({
+    records,
+    onSaved: onSeoRecordsSaved,
+  });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
 
@@ -737,6 +753,16 @@ function PageTable({
         item.title.toLowerCase().includes(needle) ||
         item.route.toLowerCase().includes(needle)),
   );
+  const claudeTarget = (item: (typeof rows)[number]) => ({
+    pageKey: item.pageKey,
+    label: item.title,
+    status: claudeStatusFor(recordByKey.has(item.pageKey), item.priority),
+  });
+  const fillable = (item: (typeof rows)[number]) =>
+    needsClaudeFill(recordByKey.has(item.pageKey), item.priority);
+  const visibleClaudeTargets = pickClaudeFillTargets(
+    rows.filter(fillable).map(claudeTarget),
+  );
 
   return (
     <div className="glass-card overflow-hidden border border-slate-200 shadow-xl dark:border-white/10">
@@ -764,6 +790,18 @@ function PageTable({
           onChange={setPriority}
           wrapperClassName="w-44"
         />
+        <LiquidButton
+          type="button"
+          variant="primary"
+          disabled={visibleClaudeTargets.length === 0}
+          title="Claude fills SEO for the critical (P0) and no-SEO pages in this list (up to 10). It asks first and you approve before anything is saved."
+          onClick={() => openClaudeFill(visibleClaudeTargets)}
+          className="text-sm"
+        >
+          <Sparkles className="h-4 w-4" /> Fill critical with Claude
+          {visibleClaudeTargets.length > 0 &&
+            ` (${visibleClaudeTargets.length})`}
+        </LiquidButton>
         <span className="ml-auto text-xs text-slate-500 dark:text-white/50">
           Report generated{" "}
           {new Date(readiness.generatedAt).toLocaleString("en-IN")}
@@ -902,7 +940,20 @@ function PageTable({
                     <td className="max-w-[260px] px-3 py-3 text-xs text-slate-600 dark:text-white/60">
                       {item.issues[0]?.message || "No issues"}
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="space-y-1 px-3 py-3 text-right">
+                      {fillable(item) && (
+                        <LiquidButton
+                          type="button"
+                          variant="soft"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openClaudeFill([claudeTarget(item)]);
+                          }}
+                          className="min-h-0 gap-1 whitespace-nowrap px-2.5 py-1 text-xs"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" /> Fill with Claude
+                        </LiquidButton>
+                      )}
                       {(item.issues.length > 0 ||
                         phraseGaps > 0 ||
                         phraseIdeas > 0) && (
@@ -1020,6 +1071,7 @@ function PageTable({
           </LiquidButton>
         </div>
       )}
+      {claudeFillDialog}
     </div>
   );
 }

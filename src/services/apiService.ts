@@ -533,7 +533,8 @@ export const productsService = {
     return ecomApi.get<any>("all-products?query=crm");
   },
 
-  async create(data: any) {
+  /** onProgress: share of the request (photos included) sent, 0-1. */
+  async create(data: any, onProgress?: (fraction: number) => void) {
     if (USE_MOCK_DATA) {
       await delay(300);
       const newProduct = {
@@ -544,10 +545,10 @@ export const productsService = {
       mockProducts.unshift(newProduct);
       return { data: newProduct };
     }
-    return ecomApi.post("product-add", data);
+    return ecomApi.sendWithProgress("POST", "product-add", data, onProgress);
   },
 
-  async update(id: string, data: any) {
+  async update(id: string, data: any, onProgress?: (fraction: number) => void) {
     if (USE_MOCK_DATA) {
       await delay(300);
       const index = mockProducts.findIndex((p) => p.id === id);
@@ -557,7 +558,12 @@ export const productsService = {
       }
       return { error: "Product not found" };
     }
-    return ecomApi.put(`product-update/${id}`, data);
+    return ecomApi.sendWithProgress(
+      "PUT",
+      `product-update/${id}`,
+      data,
+      onProgress,
+    );
   },
 
   async delete(id: string) {

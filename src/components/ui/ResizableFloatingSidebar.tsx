@@ -62,6 +62,13 @@ export default function ResizableFloatingSidebar({
   const startXRef = useRef(0);
   const startWidthRef = useRef(initialWidth);
   const asideRef = useRef<HTMLElement>(null);
+  // Callers usually pass an inline onClose; keeping it in a ref stops the
+  // open effect below from re-running (and resetting state) on every
+  // keystroke in the drawer's fields.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const viewportMaxWidth = () =>
     typeof window === "undefined"
@@ -100,7 +107,7 @@ export default function ResizableFloatingSidebar({
       if (event.key !== "Escape") return;
       // Non-modal: Escape in the page belongs to the page.
       if (!modal && !asideRef.current?.contains(document.activeElement)) return;
-      onClose();
+      onCloseRef.current();
     };
 
     const onResize = () => {
@@ -144,7 +151,7 @@ export default function ResizableFloatingSidebar({
         document.body.style.paddingRight = previousBodyPaddingRight;
       }
     };
-  }, [open, minWidth, maxWidth, onClose, modal]);
+  }, [open, minWidth, maxWidth, modal]);
 
   useEffect(() => {
     if (open) onWidthChange?.(width);

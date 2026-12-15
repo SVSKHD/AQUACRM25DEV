@@ -22,6 +22,15 @@ import {
   LiquidTextarea,
 } from "../ui/liquid";
 import ResizableFloatingSidebar from "../ui/ResizableFloatingSidebar";
+import ClaudeFillDialog from "../modular/seo/ClaudeFillDialog";
+import { validateSeoPayload } from "../../utils/seoValidation";
+import { saveSeoSuggestions } from "../../services/seoClaudeSave";
+import {
+  filledText,
+  pickClaudeFillTargets,
+  type ClaudeFillItem,
+  type ClaudeFillTarget,
+} from "../../utils/seoClaudeFill";
 import {
   seoMappingService,
   STATIC_SEO_PAGES,
@@ -85,48 +94,6 @@ const normalizeSeoKeywords = (value: string) => [
       .filter(Boolean),
   ),
 ];
-
-const isAbsoluteHttpUrl = (value = "") => {
-  if (!value.trim()) return true;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
-const validateSeoPayload = (record: SeoRecord) => {
-  const errors: string[] = [];
-  const keywords = record.keywords || [];
-
-  if (!record.title?.trim()) errors.push("title: required");
-  if ((record.title || "").length > 120) {
-    errors.push("title: maximum 120 characters");
-  }
-  if ((record.description || "").length > 500) {
-    errors.push("description: maximum 500 characters");
-  }
-  if (keywords.length > 50) errors.push("keywords: maximum 50 keywords");
-
-  keywords.forEach((keyword, index) => {
-    if (keyword.length > 100) {
-      errors.push(`keywords[${index + 1}]: maximum 100 characters`);
-    }
-  });
-
-  if (!isAbsoluteHttpUrl(record.canonicalUrl || "")) {
-    errors.push("canonicalUrl: enter a valid http/https URL");
-  }
-  if (!isAbsoluteHttpUrl(record.ogImage || "")) {
-    errors.push("ogImage: enter a valid http/https URL");
-  }
-  if (!isAbsoluteHttpUrl(record.twitterImage || "")) {
-    errors.push("twitterImage: enter a valid http/https URL");
-  }
-
-  return errors;
-};
 
 const recommendationRecord = (item: SeoCatalogItem): SeoRecord => ({
   ...blankRecord(),
@@ -394,7 +361,7 @@ const seoMissingFields = (record?: SeoRecord) => {
   return missing;
 };
 
-const statusLabel = (record?: SeoRecord) => {
+const statusLabel = (record?: SeoRecord): ClaudeFillTarget["status"] => {
   if (!record) return "NEEDS SEO";
   return seoMissingFields(record).length ? "INCOMPLETE" : "COMPLETE";
 };
@@ -449,6 +416,9 @@ export default function SeoTab() {
     failed: Array<{ pageKey: string; error: string }>;
   } | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [claudeTargets, setClaudeTargets] = useState<ClaudeFillTarget[] | null>(
+    null,
+  );
   const draftRestoreAttemptedRef = useRef(false);
   const deepLinkAppliedRef = useRef(false);
   const activeDraftKeyRef = useRef<string | null>(null);
@@ -838,8 +808,17 @@ export default function SeoTab() {
     [catalog, selectedTargetId],
   );
 
+  // Fills pageKey/route/canonical (and the recommendation) once when a target
+  // is picked. It must not re-run while staff type: it used to depend on
+  // schemaText, so clearing the canonical URL or schema refilled it at once.
+  const appliedTargetKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedTarget) return;
+    if (!selectedTarget) {
+      appliedTargetKeyRef.current = null;
+      return;
+    }
+    if (appliedTargetKeyRef.current === selectedTarget.pageKey) return;
+    appliedTargetKeyRef.current = selectedTarget.pageKey;
 
     setDraft((current) => {
       const shouldAutofill =
@@ -862,14 +841,24 @@ export default function SeoTab() {
       };
     });
 
-    if (
-      !editing &&
-      selectedTarget.recommendation?.schemaJson &&
-      !schemaText.trim()
-    ) {
-      setSchemaText(recommendationSchemaText(selectedTarget));
+    if (!editing && selectedTarget.recommendation?.schemaJson) {
+      setSchemaText((current) =>
+        current.trim() ? current : recommendationSchemaText(selectedTarget),
+      );
     }
-  }, [editing, schemaText, selectedTarget]);
+  }, [editing, selectedTarget]);
+
+  // Raw text of the keywords box. Normalising it on every keystroke ate
+  // spaces, new lines and commas while typing; the list in the draft is still
+  // normalised, and the text follows the draft when it is replaced from
+  // outside (recommendation, JSON import, Claude, restored draft).
+  const [keywordsText, setKeywordsText] = useState("");
+  useEffect(() => {
+    const joined = (draft.keywords || []).join("\n");
+    setKeywordsText((current) =>
+      normalizeSeoKeywords(current).join("\n") === joined ? current : joined,
+    );
+  }, [draft.keywords]);
 
   const applySelectedRecommendation = () => {
     if (!selectedTarget?.recommendation) {
@@ -1135,6 +1124,85 @@ export default function SeoTab() {
     }
   };
 
+  const claudeTargetFor = (item: SeoCatalogItem): ClaudeFillTarget => ({
+    pageKey: item.pageKey,
+    label: item.label,
+    status: statusLabel(recordByKey.get(item.pageKey)),
+  });
+
+  const visibleClaudeTargets = useMemo(
+    () =>
+      pickClaudeFillTargets(
+        coverage.map((item) => ({
+          pageKey: item.pageKey,
+          label: item.label,
+          status: statusLabel(recordByKey.get(item.pageKey)),
+        })),
+      ),
+    [coverage, recordByKey],
+  );
+
+  // Loads one Claude suggestion into the editor for review (not saved).
+  const openClaudeSuggestion = (item: ClaudeFillItem) => {
+    const target = fullCatalog.find((entry) => entry.pageKey === item.pageKey);
+    if (!target) {
+      showToast(`No SEO target found for ${item.pageKey}`, "error");
+      return;
+    }
+    const existing = recordByKey.get(item.pageKey) || null;
+    draftRestoreAttemptedRef.current = true;
+    activeDraftKeyRef.current = null;
+    setClaudeTargets(null);
+    setEditing(existing);
+    setTargetType(target.type, target.pageKey);
+    setDraft({
+      ...blankRecord(),
+      ...item.seo,
+      pageKey: target.pageKey,
+      route: target.route,
+    });
+    setSchemaText(
+      item.seo.schemaJson ? JSON.stringify(item.seo.schemaJson, null, 2) : "",
+    );
+    setDraftSavedAt(null);
+    setFormOpen(true);
+    showToast(
+      `Claude filled ${filledText(item.filled)}. Review, then Approve & Save.`,
+      "success",
+    );
+  };
+
+  // Saves reviewed Claude suggestions (same checks as the editor).
+  const saveClaudeRecords = async (rows: SeoRecord[]) => {
+    const outcome = await saveSeoSuggestions(
+      rows,
+      (pageKey) => recordByKey.get(pageKey)?._id,
+    );
+    const failed = outcome.failed;
+    const saved = outcome.saved.length;
+    // A browser draft for a saved page is now older than what was saved.
+    const collection = readSeoDraftCollection();
+    outcome.saved.forEach((record) => {
+      const aliases = [
+        `page:${record.pageKey}`,
+        record._id ? `record:${record._id}` : "",
+      ].filter(Boolean);
+      aliases.forEach((alias) => delete collection.drafts[alias]);
+      if (collection.activeKey && aliases.includes(collection.activeKey)) {
+        collection.activeKey = null;
+      }
+    });
+    writeSeoDraftCollection(collection);
+    if (saved > 0) await loadData();
+    showToast(
+      failed.length
+        ? `Saved ${saved}; ${failed.length} need attention`
+        : `Saved ${saved} SEO record${saved === 1 ? "" : "s"} from Claude`,
+      failed.length && !saved ? "error" : "success",
+    );
+    return { saved, failed };
+  };
+
   const onTypeChange = (type: SeoEntityType) => {
     setDraft(blankRecord());
     setSchemaText("");
@@ -1280,6 +1348,17 @@ export default function SeoTab() {
               >
                 <RefreshCw /> Refresh
               </LiquidButton>
+              <LiquidButton
+                type="button"
+                variant="soft"
+                disabled={loading || visibleClaudeTargets.length === 0}
+                title="Claude fills the incomplete and needs-SEO pages in the list below (up to 10). You review before saving."
+                onClick={() => setClaudeTargets(visibleClaudeTargets)}
+              >
+                <Sparkles /> Fill with Claude
+                {visibleClaudeTargets.length > 0 &&
+                  ` (${visibleClaudeTargets.length})`}
+              </LiquidButton>
               <LiquidButton type="button" variant="primary" onClick={openNew}>
                 <Plus /> Add SEO
               </LiquidButton>
@@ -1402,21 +1481,36 @@ export default function SeoTab() {
                           </small>
                         </td>
                         <td>
-                          <LiquidButton
-                            type="button"
-                            variant={
-                              status === "NEEDS SEO" ? "primary" : "soft"
-                            }
-                            className="seo-action-button"
-                            onClick={() => openCoverageTarget(item)}
-                          >
-                            {record ? <Pencil /> : <Plus />}
-                            {record
-                              ? "Edit / review"
-                              : item.recommendation
-                                ? "Review suggestion"
-                                : "NEEDS SEO"}
-                          </LiquidButton>
+                          <div className="flex flex-wrap gap-2">
+                            <LiquidButton
+                              type="button"
+                              variant={
+                                status === "NEEDS SEO" ? "primary" : "soft"
+                              }
+                              className="seo-action-button"
+                              onClick={() => openCoverageTarget(item)}
+                            >
+                              {record ? <Pencil /> : <Plus />}
+                              {record
+                                ? "Edit / review"
+                                : item.recommendation
+                                  ? "Review suggestion"
+                                  : "NEEDS SEO"}
+                            </LiquidButton>
+                            {status !== "COMPLETE" && (
+                              <LiquidButton
+                                type="button"
+                                variant="soft"
+                                className="seo-action-button"
+                                onClick={() =>
+                                  setClaudeTargets([claudeTargetFor(item)])
+                                }
+                              >
+                                <Sparkles />
+                                Fill with Claude
+                              </LiquidButton>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1531,7 +1625,10 @@ export default function SeoTab() {
 
         <ResizableFloatingSidebar
           open={formOpen}
-          onClose={() => setFormOpen(false)}
+          onClose={() => {
+            // Escape while the Claude dialog is on top closes only that.
+            if (!claudeTargets) setFormOpen(false);
+          }}
           title={editing ? "Edit SEO configuration" : "Add SEO configuration"}
           subtitle={
             selectedTarget
@@ -1571,6 +1668,24 @@ export default function SeoTab() {
               )}
 
               <LiquidButton
+                type="button"
+                variant="soft"
+                disabled={!selectedTarget}
+                title={
+                  selectedTarget
+                    ? "Claude fills this page's SEO; you review before saving"
+                    : "Select the page first"
+                }
+                onClick={() =>
+                  selectedTarget &&
+                  setClaudeTargets([claudeTargetFor(selectedTarget)])
+                }
+              >
+                <Sparkles />
+                Fill with Claude
+              </LiquidButton>
+
+              <LiquidButton
                 variant="primary"
                 type="submit"
                 form="seo-page-form"
@@ -1600,6 +1715,33 @@ export default function SeoTab() {
                     )}`
                   : "Saving locally…"}
               </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-400/20 bg-violet-400/10 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-violet-100">
+                  {selectedTarget
+                    ? `Fill ${selectedTarget.label} with Claude`
+                    : "Fill with Claude"}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-5 text-white/50">
+                  {selectedTarget
+                    ? "Claude writes the title, description, keywords and social text; it asks first and replaces unsaved edits in this form. Nothing is saved until Approve & Save."
+                    : "Select the page in SEO target below, then Claude can fill it."}
+                </p>
+              </div>
+              <LiquidButton
+                type="button"
+                variant="primary"
+                disabled={!selectedTarget}
+                onClick={() =>
+                  selectedTarget &&
+                  setClaudeTargets([claudeTargetFor(selectedTarget)])
+                }
+              >
+                <Sparkles />
+                Fill with Claude
+              </LiquidButton>
             </div>
 
             <LiquidPanel className="p-5">
@@ -1821,13 +1963,15 @@ export default function SeoTab() {
                 <LiquidTextarea
                   label={`Keywords — comma or one per line (${draft.keywords?.length || 0}/50)`}
                   rows={5}
-                  value={(draft.keywords || []).join("\n")}
-                  onChange={(event) =>
+                  value={keywordsText}
+                  onChange={(event) => {
+                    const text = event.target.value;
+                    setKeywordsText(text);
                     setDraft((current) => ({
                       ...current,
-                      keywords: normalizeSeoKeywords(event.target.value),
-                    }))
-                  }
+                      keywords: normalizeSeoKeywords(text),
+                    }));
+                  }}
                 />
 
                 <LiquidInput
@@ -1999,6 +2143,14 @@ export default function SeoTab() {
             </LiquidPanel>
           </form>
         </ResizableFloatingSidebar>
+
+        <ClaudeFillDialog
+          open={claudeTargets !== null}
+          targets={claudeTargets || []}
+          onClose={() => setClaudeTargets(null)}
+          onOpenInEditor={openClaudeSuggestion}
+          onSave={saveClaudeRecords}
+        />
       </div>
     </TabInnerContent>
   );

@@ -42,6 +42,46 @@ const errorDetails = (
   return Object.keys(details).length ? { details } : {};
 };
 
+// Error body → ApiResponse (shared by fetch and XHR requests).
+const errorResponse = <T>(
+  status: number,
+  errorData: Record<string, any>,
+): ApiResponse<T> => {
+  if (errorData.message === "Token is not valid") {
+    triggerInvalidTokenEvent();
+  }
+  const rawErrors = errorData.errors;
+  const errors = Array.isArray(rawErrors)
+    ? rawErrors
+        .map((item: any) => ({
+          field: item?.field ? String(item.field) : undefined,
+          message: String(item?.message || "").trim(),
+        }))
+        .filter((item: ApiErrorDetail) => item.message)
+    : rawErrors && typeof rawErrors === "object"
+      ? Object.entries(rawErrors)
+          .map(([field, message]) => ({
+            field,
+            message: String(message || "").trim(),
+          }))
+          .filter((item: ApiErrorDetail) => item.message)
+      : undefined;
+
+  return {
+    error: errorData.message || `Request failed (HTTP ${status})`,
+    errors,
+    status: status,
+    ...(typeof errorData.code === "string" && { code: errorData.code }),
+    ...(typeof errorData.stage === "string" && {
+      stage: errorData.stage,
+    }),
+    ...(Number.isInteger(errorData.photoIndex) && {
+      photoIndex: errorData.photoIndex,
+    }),
+    ...errorDetails(errorData),
+  };
+};
+
 class ApiService {
   constructor(private baseUrl: string) {}
 
@@ -69,41 +109,7 @@ class ApiService {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        if (errorData.message === "Token is not valid") {
-          triggerInvalidTokenEvent();
-        }
-
-        const rawErrors = errorData.errors;
-        const errors = Array.isArray(rawErrors)
-          ? rawErrors
-              .map((item: any) => ({
-                field: item?.field ? String(item.field) : undefined,
-                message: String(item?.message || "").trim(),
-              }))
-              .filter((item: ApiErrorDetail) => item.message)
-          : rawErrors && typeof rawErrors === "object"
-            ? Object.entries(rawErrors)
-                .map(([field, message]) => ({
-                  field,
-                  message: String(message || "").trim(),
-                }))
-                .filter((item: ApiErrorDetail) => item.message)
-            : undefined;
-
-        return {
-          error:
-            errorData.message || `Request failed (HTTP ${response.status})`,
-          errors,
-          status: response.status,
-          ...(typeof errorData.code === "string" && { code: errorData.code }),
-          ...(typeof errorData.stage === "string" && {
-            stage: errorData.stage,
-          }),
-          ...(Number.isInteger(errorData.photoIndex) && {
-            photoIndex: errorData.photoIndex,
-          }),
-          ...errorDetails(errorData),
-        };
+        return errorResponse<T>(response.status, errorData);
       }
 
       const data = await response.json();
@@ -186,6 +192,55 @@ class ApiService {
       method: "PUT",
       body: form,
       ...(timeoutMs && { signal: AbortSignal.timeout(timeoutMs) }),
+    });
+  }
+
+  /**
+   * JSON request that reports upload progress (fetch can't). `onProgress`
+   * gets the share of the request body sent, 0-1; after 1 the server is
+   * still working (e.g. storing photos). Same result shape as `request`.
+   */
+  sendWithProgress<T>(
+    method: "POST" | "PUT" | "PATCH",
+    endpoint: string,
+    body: unknown,
+    onProgress?: (fraction: number) => void,
+  ): Promise<ApiResponse<T>> {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(
+        method,
+        `${this.baseUrl.replace(/\/+$/, "")}/${endpoint.replace(/^\/+/, "")}`,
+      );
+      xhr.setRequestHeader("Content-Type", "application/json");
+      const token = localStorage.getItem("auth_token");
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0)
+          onProgress?.(Math.min(1, event.loaded / event.total));
+      };
+      xhr.upload.onload = () => onProgress?.(1);
+      const parse = () => {
+        try {
+          return xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          return {};
+        }
+      };
+      xhr.onload = () => {
+        const data = parse();
+        if (xhr.status < 200 || xhr.status >= 300) {
+          resolve(errorResponse<T>(xhr.status, data));
+          return;
+        }
+        if (data?.message === "Token is not valid") triggerInvalidTokenEvent();
+        resolve({ data: data as T });
+      };
+      xhr.onerror = () =>
+        resolve({ error: "Couldn't reach the server", code: "NETWORK_ERROR" });
+      xhr.ontimeout = () =>
+        resolve({ error: "The request timed out", code: "TIMEOUT" });
+      xhr.send(JSON.stringify(body));
     });
   }
 }

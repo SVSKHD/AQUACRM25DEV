@@ -17,6 +17,8 @@ import AIFieldAnimation, {
   AIFieldAnimationScope,
 } from "../../ai/AIFieldAnimation";
 import PhotoUploader from "./PhotoUploader";
+import ProductClaudeFill from "./ProductClaudeFill";
+import ProductImageCreator from "./ProductImageCreator";
 import { discountPercent } from "../../../utils/productList";
 import { stripHtml } from "../../../utils/blogList";
 import type { ProductForm } from "./productForm";
@@ -78,6 +80,13 @@ export default function ProductFormPanel({
     setRequestState(message ? "error" : "idle");
     setRequestError(message);
   };
+
+  const categoryLabel = categoryOptions.find(
+    (option) => option.value === form.category_id,
+  )?.label;
+  const subcategoryLabel = subcategoryOptions.find(
+    (option) => option.value === form.subcategory_id,
+  )?.label;
 
   const productContext = `Product: ${form.title || "(untitled)"}${form.brand ? `\nBrand: ${form.brand}` : ""}${form.keywords ? `\nKeywords: ${form.keywords}` : ""}\nDescription: ${stripHtml(String(form.description || "")).slice(0, 1200) || "(none)"}`;
 
@@ -141,6 +150,12 @@ export default function ProductFormPanel({
               : ""}
             . Closing keeps your work.
           </div>
+          <ProductClaudeFill
+            form={form}
+            categoryLabel={categoryLabel}
+            subcategoryLabel={subcategoryLabel}
+            onChange={onChange}
+          />
           <AICatalogSuggestions
             kind="product"
             value={{
@@ -376,6 +391,17 @@ export default function ProductFormPanel({
           </FormSection>
 
           <FormSection title="Photos *">
+            <ProductImageCreator
+              form={form}
+              categoryLabel={categoryLabel}
+              onAddPhoto={(photo, asMain) =>
+                onChange({
+                  photos: asMain
+                    ? [photo, ...form.photos]
+                    : [...form.photos, photo],
+                })
+              }
+            />
             <PhotoUploader
               id="product-photos"
               label="Product photos"
