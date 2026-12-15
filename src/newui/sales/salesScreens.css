@@ -1,0 +1,17 @@
+/* Sales → Leads and Deals. Share the .ni-* layout of the Billing screens
+   (../billing/invoicesScreen.css). */
+.nl-overdue,
+.nd-lost {
+  color: var(--bad);
+  font-weight: 600;
+}
+.nl-overdue {
+  white-space: nowrap;
+}
+.nd-notes {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 28rem;
+}

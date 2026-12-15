@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Sales → Deals rebuilt in the prototype design
+
+- What: `/app/sales/deals` now renders `DealsScreen`:
+  - Header with Add deal (N).
+  - 3 summary cards: Open pipeline (with the open deal count), Weighted value ("Amount × probability"), Won (green). Same sums as classic.
+  - Search pill ("/" focuses it; filters the loaded list as classic), Stage pill, Refresh.
+  - Table with Deal (title, first line of the notes), Amount, Probability, Stage, Expected close, Lead and Links (quote number; "Lost: <reason> · <competitor>" in red).
+  - Under each row: Edit, Delete. A row click opens the edit drawer (classic has no view drawer).
+- How: `components/tabs/useDealsScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `DealsTab`. `DealDialogs` (exported from DealsTab.tsx) holds the form drawer. The classic tab keeps its cards. Sales screens share `newui/sales/salesScreens.css` (was leadsScreen.css).
+- Files:
+  - New: src/newui/sales/DealsScreen.tsx, src/components/tabs/useDealsScreen.ts.
+  - Changed: src/components/tabs/DealsTab.tsx, src/newui/sales/{LeadsScreen.tsx,salesScreens.css}, src/newui/billing/invoicesScreen.css (`.ni-stats.is-3`), src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The two existing type errors in the deals save (`response.error` on a union) moved with the code into useDealsScreen.ts; the typecheck baseline stays 32.
+  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Leads rebuilt in the prototype design
 
 - What: `/app/sales/leads` now renders `LeadsScreen`:
@@ -235,10 +253,3 @@
 - Files: src/utils/envImport.ts (`parseEnvJson`, `looksLikeJson`, `EnvJsonError`) + test (+3), src/components/modular/settings/EnvImportDialog.tsx, src/components/tabs/SettingsTab.tsx (button label), docs/ELEMENTS.md
 - Why: user wants to import keys from a JSON file as well as .env and the Firebase file.
 - Watch: JSON can't report repeated keys (JSON.parse keeps the last). Nothing is sent before Import, like the .env path.
-
-### 2026-12-07 — Instagram square posts: Social Posts screen, slot board section, Settings switch
-
-- What: new **Social Posts** tab (after Blog Automation, icon Camera): lists social post drafts from GET /crm/social-posts with status filters and a Review drawer to edit the caption/alt text, approve or reject (optional note) and, for approved posts, publish to Instagram after a confirm dialog. Every write sends the revision shown; a conflict reloads the post. The Slot board gets an "Instagram posts" section (the day's square Instagram jobs, "Ready for approval" when done, Open in Social Posts) and Settings an "Instagram" section with "Instagram post for each blog" (instagram.squareDrafts). Also fixed the docs.md content-automation row, which pipes in the text had split into extra table columns.
-- Files: src/components/tabs/SocialPostsTab.tsx (new), src/services/socialPostsService.ts (new), src/utils/socialPosts.ts (new) + socialPosts.test.ts (new, 3), src/components/tabs/ContentSlotBoard.tsx, src/components/tabs/ContentAutomationTab.tsx, src/utils/contentAutomation.ts, src/utils/contentBoard.ts + test (+1), src/pages/Dashboard.tsx, docs.md
-- Why: user wants the blog banner as a daily 1000×1000 Instagram post at the blog times, approved in the CRM before posting (backend AQUAKARTBACKEND feat/content-instagram-square). The CRM had no screen for the existing social-posts API.
-- Watch: publishing needs INSTAGRAM_ACCESS_TOKEN / INSTAGRAM_USER_ID working on the server (503 INSTAGRAM_NOT_CONFIGURED otherwise). Permission gating uses the login's role; when unknown the tab shows and the API decides (403 message).

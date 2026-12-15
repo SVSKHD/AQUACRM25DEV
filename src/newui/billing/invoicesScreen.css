@@ -84,6 +84,9 @@ html.dark .ni {
 .ni-stats.is-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.ni-stats.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .ni-stats.is-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
@@ -649,6 +652,7 @@ html.dark .ni {
 }
 @media (max-width: 767px) {
   .ni-stats,
+  .ni-stats.is-3,
   .ni-stats.is-4,
   .ni-stats.is-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

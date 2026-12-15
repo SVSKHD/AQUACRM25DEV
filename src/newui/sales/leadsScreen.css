@@ -1,7 +1,0 @@
-/* Sales → Leads. Shares the .ni-* layout of the Billing screens
-   (../billing/invoicesScreen.css). */
-.nl-overdue {
-  color: var(--bad);
-  font-weight: 600;
-  white-space: nowrap;
-}

@@ -24,7 +24,7 @@ import {
   type PaymentFilter,
 } from "../../components/tabs/useLeadsScreen";
 import "../billing/invoicesScreen.css";
-import "./leadsScreen.css";
+import "./salesScreens.css";
 
 type Props = {
   paymentFilter: PaymentFilter;
