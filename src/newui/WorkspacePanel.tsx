@@ -6,7 +6,6 @@ import LeadsTab, { type PaymentFilter } from "../components/tabs/LeadsTab";
 import DealsTab from "../components/tabs/DealsTab";
 import ActivitiesTab from "../components/tabs/ActivitiesTab";
 import OrdersTab from "../components/tabs/OrdersTab";
-import PreInvoicesTab from "../components/tabs/PreInvoicesTab";
 import CustomersTab, {
   type CustomerSourceTab,
 } from "../components/tabs/CustomersTab";
@@ -28,6 +27,7 @@ import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
 import QuotationsScreen from "./billing/QuotationsScreen";
+import PreInvoicesScreen from "./billing/PreInvoicesScreen";
 import { appPath } from "./workspaces";
 
 /*
@@ -159,7 +159,7 @@ export default function WorkspacePanel({
       break;
     case "billing/pre-invoices":
       panel = (
-        <PreInvoicesTab
+        <PreInvoicesScreen
           openId={record}
           onOpenHandled={clearRecord}
           onOpenQuotation={(id) => openIn("billing", "quotations", id)}

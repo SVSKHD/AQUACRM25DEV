@@ -517,6 +517,53 @@ html.dark .ni {
   font-size: var(--type-caption);
 }
 
+/* Read-only status chips */
+.ni-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+  color: var(--neutral);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ni-chip.is-good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.ni-chip.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.ni-chip.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.ni-row-action:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.ni-alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 500;
+}
+.ni-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Cards (below 1024px) */
 .ni-cards {
   display: none;

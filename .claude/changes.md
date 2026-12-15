@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Billing → Pre-invoices rebuilt in the prototype design
+
+- What: `/app/billing/pre-invoices` now renders `PreInvoicesScreen`:
+  - Header with New pre-invoice (N; only with preinvoices.manage). The shell's Easy invoice pill hides here.
+  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
+  - Table with Pre-invoice (and "From <quotation>"), Date, Customer (name and phone), Items, Total, Status (plus "Payment: …" when it differs) and Link columns.
+  - Under each row: Open, plus Send link or Create & send link (same rules as classic; shows "Sending…" while in flight). A row click opens it.
+  - Server pages with Previous/Next.
+  - The same detail and form drawers, and the same no-access message.
+- How: `components/tabs/usePreInvoicesScreen.ts` holds the state, loading, link look-ups, send-link and search logic, moved unchanged from `PreInvoicesTab`. `PreInvoiceDialogs` (exported from PreInvoicesTab.tsx) wires the two drawers. The classic tab keeps its layout on top of them. The status chips use the new UI's tones (classic tones follow the OS dark setting).
+- Files:
+  - New: src/newui/billing/PreInvoicesScreen.tsx, src/components/tabs/usePreInvoicesScreen.ts.
+  - Changed: src/components/tabs/PreInvoicesTab.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
+- Why: user asked for the next screens.
+- Watch:
+  - The prototype's Calendar view and Columns picker aren't built.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); payment links were mocked as "none", and the detail drawer wasn't checked with data. No DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Quotations rebuilt in the prototype design
 
 - What: `/app/billing/quotations` now renders `QuotationsScreen`:
@@ -201,10 +219,3 @@
 - Files: src/components/modular/content/BannerRequestDrawer.tsx (new), src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentJobDrawer.tsx, src/utils/contentBoard.ts (kind "banner", `banners.jobs`, `jobStatusLabel`, `normalizeBannerCandidates`, `normalizeBannerRequest`, `SKIP_REASONS`) + test (+2), src/services/contentAutomationService.ts (`getBannerCandidates`, `requestBanners`) + test (+1), docs.md
 - Why: user wants the automation to add Claude images to the drafts saved without one (older Gemini job).
 - Watch: needs backend AQUAKARTBACKEND feat/content-banners (404 → "isn't available on the server yet"). Only drafts get banners; the article is never changed.
-
-### 2026-12-06 — Blog Automation: phase 6 actions, watchdog panel, easier to reach
-
-- What: (1) Access: the menu item is now "Blog Automation", right after Products; a "Blog automation" button in Products → Blogs and a Quick nav action (Alt+B) open it; a Slot board | Settings switch sits at the top of both views (the sidebar sub-items were easy to miss); the "Automation is off" notice has an Open Settings button. (2) Health and watchdog panel replaces the one-line strip: blog job and watchdog each with last/next run, the findings, Cloudinary/disk reading, and Check now / Run blog job now (settings.manage). (3) Each card: Details drawer (topic, article preview through sanitizeHtml, illustration + banner, checks, draft, full history), and with settings.manage Retry (Resume for skipped), Run now (any unfinished job not being worked on) and Skip (confirm dialog). Actions send the status the card showed; a 409 JOB_CHANGED and other refusals show a toast and refresh. (4) Step bar: the blue "in progress" segment shows only once the slot's prepare time has come (not-started slots looked half done). New status "Skipped".
-- Files: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/{ContentHealthPanel,ContentJobDrawer,ContentViewSwitch}.tsx (new), src/components/tabs/ContentAutomationTab.tsx (onViewChange, titles), src/utils/contentBoard.ts (isDue, jobActions, ACTION_ERRORS, JobDetail, normalizeJobDetail, watchdogJob/storage) + test (+2), src/services/contentAutomationService.ts (getJob, jobAction, runNow) + test (+2), src/pages/Dashboard.tsx, src/config/quickActions.ts, src/components/modular/products/tabInnerContent/ProductInnerBlog.tsx, docs.md
-- Why: user found the tab hard to reach, asked for phase 6 and couldn't see the watchdog.
-- Watch: needs backend AQUAKARTBACKEND feat/content-phase6 (until then Details says it isn't available and actions fail with 404). The Quick nav action shows for all staff; without settings.read the board shows a permission error.

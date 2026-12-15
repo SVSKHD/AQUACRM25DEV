@@ -225,11 +225,13 @@ export default function NewApp() {
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 520, damping: 42, mass: 0.9 };
   // Home → Overview and Billing → Invoices have Easy invoice in their own
-  // toolbar; Quotations has New quotation there instead (as in the prototype).
+  // toolbar; Quotations and Pre-invoices have their own New button there
+  // instead (as in the prototype).
   const showEasyInvoice =
     (workspace.id === "billing" &&
       subtab.id !== "invoices" &&
-      subtab.id !== "quotations") ||
+      subtab.id !== "quotations" &&
+      subtab.id !== "pre-invoices") ||
     (workspace.id === "home" && subtab.id !== "overview");
 
   return (
