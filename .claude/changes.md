@@ -1,5 +1,26 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Billing → Quotations rebuilt in the prototype design
+
+- What: `/app/billing/quotations` now renders `QuotationsScreen`:
+  - Header with New quotation (N); the shell's Easy invoice pill hides here, as in the prototype.
+  - 4 summary cards: Total quotations, Quotation value, Drafts, Accepted (green).
+  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
+  - Table with Quotation, Date, Customer, Items (names with quantities), Total and Status columns. Status is a coloured chip you can change, as the classic dropdown did.
+  - Under each row: Send, Follow-up now, View, Open link, Move to pre-invoice, Open pre-invoice, Move to invoice, Move to PO invoice, Edit, Delete. Visibility rules are the same as classic.
+  - A row click opens the view drawer.
+  - Phones get the table's cards with the same actions.
+- How: the classic tab is split in three. `components/tabs/useQuotationsScreen.ts` holds the types, helpers, state, loaders and handlers, moved unchanged. `components/tabs/QuotationDialogs.tsx` holds the create/edit drawer, view drawer and move-to-invoice dialog, moved unchanged. `QuotationsTab` keeps only its classic layout. The new screen uses the same hook and dialogs. `AquaGenericTable`: with `rowFooter`, `actions` now feed only the phone cards (no desktop Actions column). `invoicesScreen.css` is shared by both Billing screens.
+- Files:
+  - New: src/newui/billing/QuotationsScreen.tsx, src/components/tabs/{useQuotationsScreen.ts,QuotationDialogs.tsx}.
+  - Changed: src/components/tabs/QuotationsTab.tsx, src/components/modular/invoices/invoiceTable.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
+- Why: user asked for Quotations next.
+- Watch:
+  - The prototype's Calendar view and Columns picker aren't built; classic Quotations has no calendar.
+  - Delete still uses the browser confirm (shared logic).
+  - The drawers keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Invoices rebuilt in the prototype design
 
 - What: `/app/billing/invoices` now renders `InvoicesScreen` instead of the classic tab:
@@ -187,9 +208,3 @@
 - Files: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/{ContentHealthPanel,ContentJobDrawer,ContentViewSwitch}.tsx (new), src/components/tabs/ContentAutomationTab.tsx (onViewChange, titles), src/utils/contentBoard.ts (isDue, jobActions, ACTION_ERRORS, JobDetail, normalizeJobDetail, watchdogJob/storage) + test (+2), src/services/contentAutomationService.ts (getJob, jobAction, runNow) + test (+2), src/pages/Dashboard.tsx, src/config/quickActions.ts, src/components/modular/products/tabInnerContent/ProductInnerBlog.tsx, docs.md
 - Why: user found the tab hard to reach, asked for phase 6 and couldn't see the watchdog.
 - Watch: needs backend AQUAKARTBACKEND feat/content-phase6 (until then Details says it isn't available and actions fail with 404). The Quick nav action shows for all staff; without settings.read the board shows a permission error.
-
-### 2026-12-06 — Content Automation: "Automation on" note no longer says the scheduler is coming
-
-- What: the note under the switch said the scheduler was "added in the next phase" and the switch "only stores your choice". The backend scheduler is live (AQUAKARTBACKEND #83/#85), so it now says the slots run on the server, end as unpublished drafts in Products → Blogs, and progress is on the Slot board.
-- Files: src/components/tabs/ContentAutomationTab.tsx
-- Why: user saw the outdated text after the backend deploy.

@@ -128,7 +128,9 @@ export function AquaGenericTable<T>({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(pageSizeOptions[0] || 10);
   const [sort, setSort] = useState<SortState>(null);
-  const hasActionColumn = hasActions && !actionsBelowRow;
+  // With a rowFooter the desktop rows carry their own actions; `actions`
+  // then only feeds the phone cards.
+  const hasActionColumn = hasActions && !actionsBelowRow && !rowFooter;
   const colSpan =
     columns.length + (isSelectable ? 1 : 0) + (hasActionColumn ? 1 : 0);
 

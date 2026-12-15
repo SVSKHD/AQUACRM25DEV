@@ -1,4 +1,4 @@
-/* Billing → Invoices in the new UI. Tokens come from .nui (newui.css). */
+/* Billing screens in the new UI (Invoices, Quotations). Tokens come from .nui (newui.css). */
 
 .ni {
   --card-fill: rgba(255, 255, 255, 0.9);
@@ -80,6 +80,12 @@ html.dark .ni {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
+}
+.ni-stats.is-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ni-stat-value.is-good {
+  color: var(--good);
 }
 .ni-stat {
   min-width: 0;
@@ -450,6 +456,67 @@ html.dark .ni {
   height: 16px;
 }
 
+/* Quotation status: a select that looks like a status chip. */
+.ni-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: var(--r-pill);
+}
+.ni .ni-status select {
+  appearance: none;
+  field-sizing: content;
+  min-height: 28px;
+  padding: 0 26px 0 10px;
+  border: 1px solid transparent !important;
+  border-radius: var(--r-pill);
+  background: var(--tone-bg) !important;
+  box-shadow: none !important;
+  color: var(--tone);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ni .ni-status select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ni-status select option {
+  color: #0b1f33;
+  background: #fff;
+}
+.ni-status svg {
+  position: absolute;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  color: var(--tone);
+  pointer-events: none;
+}
+.ni-status.is-good {
+  --tone: var(--good);
+  --tone-bg: var(--good-bg);
+}
+.ni-status.is-warn {
+  --tone: var(--warn);
+  --tone-bg: var(--warn-bg);
+}
+.ni-status.is-bad {
+  --tone: var(--bad);
+  --tone-bg: var(--bad-bg);
+}
+.ni-status.is-info {
+  --tone: var(--info);
+  --tone-bg: var(--info-bg);
+}
+.ni-hint {
+  margin: -4px 0 10px;
+  color: var(--text-2);
+  font-size: var(--type-caption);
+}
+
 /* Cards (below 1024px) */
 .ni-cards {
   display: none;
@@ -524,7 +591,8 @@ html.dark .ni {
   }
 }
 @media (max-width: 767px) {
-  .ni-stats {
+  .ni-stats,
+  .ni-stats.is-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }

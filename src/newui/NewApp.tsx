@@ -225,9 +225,11 @@ export default function NewApp() {
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 520, damping: 42, mass: 0.9 };
   // Home → Overview and Billing → Invoices have Easy invoice in their own
-  // toolbar, so the shell's pill hides there.
+  // toolbar; Quotations has New quotation there instead (as in the prototype).
   const showEasyInvoice =
-    (workspace.id === "billing" && subtab.id !== "invoices") ||
+    (workspace.id === "billing" &&
+      subtab.id !== "invoices" &&
+      subtab.id !== "quotations") ||
     (workspace.id === "home" && subtab.id !== "overview");
 
   return (
