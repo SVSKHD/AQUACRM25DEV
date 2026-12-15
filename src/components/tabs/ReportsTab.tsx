@@ -330,33 +330,53 @@ function SalesAnalytics() {
   );
 }
 
-export default function ReportsTab() {
-  const [view, setView] = useState<"sales" | "gst">("sales");
+export default function ReportsTab({
+  view: fixedView,
+}: {
+  /** New UI: shows only this report, without the Sales | GST switch. */
+  view?: "sales" | "gst";
+} = {}) {
+  const [chosenView, setView] = useState<"sales" | "gst">("sales");
+  const view = fixedView ?? chosenView;
   return (
     <TabInnerContent
-      title="Reports"
-      description="Sales analytics and Indian GST filing preparation"
+      title={
+        fixedView === "gst"
+          ? "GST filing"
+          : fixedView === "sales"
+            ? "Sales report"
+            : "Reports"
+      }
+      description={
+        fixedView === "gst"
+          ? "GSTR-1 / GSTR-3B filing preparation"
+          : fixedView === "sales"
+            ? "Sales analytics"
+            : "Sales analytics and Indian GST filing preparation"
+      }
     >
-      <div
-        className="mb-5 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Report view"
-      >
-        <LiquidButton
-          variant={view === "sales" ? "primary" : "soft"}
-          aria-pressed={view === "sales"}
-          onClick={() => setView("sales")}
+      {!fixedView && (
+        <div
+          className="mb-5 flex flex-wrap gap-2"
+          role="group"
+          aria-label="Report view"
         >
-          Sales analytics
-        </LiquidButton>
-        <LiquidButton
-          variant={view === "gst" ? "primary" : "soft"}
-          aria-pressed={view === "gst"}
-          onClick={() => setView("gst")}
-        >
-          GST filing (GSTR-1 / GSTR-3B)
-        </LiquidButton>
-      </div>
+          <LiquidButton
+            variant={view === "sales" ? "primary" : "soft"}
+            aria-pressed={view === "sales"}
+            onClick={() => setView("sales")}
+          >
+            Sales analytics
+          </LiquidButton>
+          <LiquidButton
+            variant={view === "gst" ? "primary" : "soft"}
+            aria-pressed={view === "gst"}
+            onClick={() => setView("gst")}
+          >
+            GST filing (GSTR-1 / GSTR-3B)
+          </LiquidButton>
+        </div>
+      )}
       {view === "gst" ? <GSTFilingReport /> : <SalesAnalytics />}
     </TabInnerContent>
   );

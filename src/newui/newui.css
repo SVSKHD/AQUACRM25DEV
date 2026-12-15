@@ -1,0 +1,1067 @@
+/*
+ * New UI (from the "Aquakart CRM prototype 1" design). Tokens are the
+ * prototype's "Aqua crystal" (light) and "Aqua midnight" (dark) themes,
+ * scoped to .nui so the classic UI is unaffected.
+ */
+
+.nui {
+  --font-sans:
+    "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+  --r-tag: 6px;
+  --r-control: 10px;
+  --r-input: 10px;
+  --r-card: 16px;
+  --r-panel: 16px;
+  --r-sheet: 24px;
+  --r-pill: 999px;
+  --r-capsule: 999px;
+  --type-caption: 12px;
+  --type-table: 13px;
+  --type-body: 14px;
+  --type-title: 16px;
+  --type-heading: 20px;
+  --type-page: 24px;
+  --type-kpi: 28px;
+  --blur-strong: 24px;
+  --blur-soft: 12px;
+  --dur-micro: 120ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-sheet: 400ms;
+  --dur-glide: 400ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-float: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-standard: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --target: 44px;
+  color-scheme: light;
+  --good: #0b6b1f;
+  --good-bg: rgba(12, 163, 12, 0.12);
+  --warn: #8a4b00;
+  --warn-bg: rgba(250, 178, 25, 0.2);
+  --bad: #b42323;
+  --bad-bg: rgba(208, 59, 59, 0.11);
+  --info: #0a57a9;
+  --info-bg: rgba(5, 80, 162, 0.1);
+  --neutral: #46586a;
+  --neutral-bg: rgba(11, 31, 51, 0.07);
+  --scrim: rgba(11, 31, 51, 0.34);
+  --shadow-1:
+    0 1px 2px rgba(11, 31, 51, 0.06), 0 2px 8px rgba(11, 31, 51, 0.05);
+  --shadow-2: 0 8px 24px rgba(5, 80, 162, 0.12);
+  --shadow-3: 0 18px 48px rgba(11, 31, 51, 0.2);
+  --skeleton: rgba(11, 31, 51, 0.08);
+  --chrome-fill: rgba(255, 255, 255, 0.46);
+  --panel-fill: rgba(255, 255, 255, 0.58);
+  --nested-fill: rgba(255, 255, 255, 0.5);
+  --control-fill: rgba(255, 255, 255, 0.62);
+  --control-fill-hover: rgba(255, 255, 255, 0.86);
+  --th-fill: rgba(246, 250, 253, 0.82);
+  --rim: rgba(255, 255, 255, 0.72);
+  --rim-hi: rgba(255, 255, 255, 0.95);
+  --rim-lo: rgba(255, 255, 255, 0.3);
+  --edge: rgba(11, 31, 51, 0.07);
+  --sheen: rgba(255, 255, 255, 0.55);
+  --sheen-top: rgba(255, 255, 255, 0.5);
+  --row-hover: rgba(255, 255, 255, 0.55);
+  --row-active: rgba(255, 255, 255, 0.8);
+  --chrome-blur: 28px;
+  --panel-blur: 22px;
+  --glass-sat: 180%;
+  --float-shadow: 0 12px 32px -12px rgba(11, 31, 51, 0.28);
+  --panel-shadow: 0 10px 30px -14px rgba(11, 31, 51, 0.22);
+  --wallpaper:
+    radial-gradient(
+      60vmax 48vmax at 6% 4%,
+      rgba(43, 163, 201, 0.42),
+      transparent 62%
+    ),
+    radial-gradient(
+      52vmax 44vmax at 96% 8%,
+      rgba(5, 80, 162, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      54vmax 46vmax at 82% 92%,
+      rgba(20, 184, 166, 0.3),
+      transparent 62%
+    ),
+    radial-gradient(
+      44vmax 40vmax at 14% 96%,
+      rgba(43, 163, 201, 0.18),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #e4f2fc 0%, #cbe2f6 46%, #dceff3 100%);
+  --bg: #eaf3fb;
+  --bg-image:
+    radial-gradient(
+      1200px 600px at 12% -10%,
+      rgba(91, 164, 230, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 520px at 100% 0%,
+      rgba(25, 103, 188, 0.18),
+      transparent 55%
+    ),
+    linear-gradient(165deg, #eaf3fb 0%, #d3e6f7 55%, #e6f3f9 100%);
+  --surface: #ffffff;
+  --surface-2: #f2f7fc;
+  --surface-3: #e6eff7;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --content: rgba(255, 255, 255, 0.94);
+  --text: #0b1f33;
+  --text-2: #46586a;
+  --line: rgba(11, 31, 51, 0.09);
+  --line-2: rgba(11, 31, 51, 0.16);
+  --accent: #0550a2;
+  --accent-hover: #04346b;
+  --on-accent: #ffffff;
+  --accent-soft: #e1edf9;
+  --accent-text: #0a57a9;
+  --focus: #1967bc;
+  --water-1: #0550a2;
+  --water-2: #1b7f9e;
+  --e1: 0 1px 2px rgba(11, 31, 51, 0.06), 0 0 0 1px var(--line);
+  --e2: 0 12px 32px -12px rgba(11, 31, 51, 0.28);
+  --e3: 0 24px 64px -16px rgba(11, 31, 51, 0.32);
+}
+
+html.dark .nui {
+  color-scheme: dark;
+  --good: #6ee7a0;
+  --good-bg: rgba(34, 197, 94, 0.16);
+  --warn: #fcd27a;
+  --warn-bg: rgba(250, 178, 25, 0.16);
+  --bad: #fca5a5;
+  --bad-bg: rgba(239, 68, 68, 0.17);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 22px 56px rgba(0, 0, 0, 0.5);
+  --skeleton: rgba(255, 255, 255, 0.08);
+  --chrome-fill: rgba(22, 40, 66, 0.5);
+  --panel-fill: rgba(20, 36, 60, 0.5);
+  --nested-fill: rgba(255, 255, 255, 0.05);
+  --control-fill: rgba(255, 255, 255, 0.08);
+  --control-fill-hover: rgba(255, 255, 255, 0.14);
+  --th-fill: rgba(18, 32, 54, 0.86);
+  --rim: rgba(255, 255, 255, 0.14);
+  --rim-hi: rgba(255, 255, 255, 0.24);
+  --rim-lo: rgba(255, 255, 255, 0.04);
+  --edge: rgba(0, 0, 0, 0.35);
+  --sheen: rgba(255, 255, 255, 0.12);
+  --sheen-top: rgba(255, 255, 255, 0.07);
+  --row-hover: rgba(255, 255, 255, 0.05);
+  --row-active: rgba(255, 255, 255, 0.1);
+  --chrome-blur: 28px;
+  --panel-blur: 22px;
+  --glass-sat: 160%;
+  --float-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
+  --panel-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  --wallpaper:
+    radial-gradient(
+      58vmax 48vmax at 8% 0%,
+      rgba(37, 99, 235, 0.55),
+      transparent 62%
+    ),
+    radial-gradient(
+      50vmax 44vmax at 100% 14%,
+      rgba(14, 116, 144, 0.38),
+      transparent 60%
+    ),
+    radial-gradient(
+      54vmax 46vmax at 78% 100%,
+      rgba(6, 182, 212, 0.34),
+      transparent 62%
+    ),
+    radial-gradient(
+      40vmax 36vmax at 10% 92%,
+      rgba(14, 116, 144, 0.4),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #061226 0%, #0a1b36 55%, #071a2a 100%);
+  --bg: #071426;
+  --bg-image:
+    radial-gradient(
+      1000px 560px at 10% -10%,
+      rgba(25, 103, 188, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      800px 520px at 100% 0%,
+      rgba(91, 164, 230, 0.12),
+      transparent 55%
+    ),
+    linear-gradient(170deg, #071426, #0a1b33 70%, #071426);
+  --surface: #0e2038;
+  --surface-2: #122843;
+  --surface-3: #18324f;
+  --glass: rgba(18, 40, 67, 0.62);
+  --glass-strong: rgba(18, 40, 67, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --content: rgba(14, 32, 56, 0.96);
+  --text: #e6eef8;
+  --text-2: #9fb2c8;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.18);
+  --accent: #6fb1f5;
+  --accent-hover: #9ccbfa;
+  --on-accent: #071426;
+  --accent-soft: rgba(111, 177, 245, 0.16);
+  --accent-text: #8cc2f7;
+  --focus: #8cc2f7;
+  --info: #93c5fd;
+  --info-bg: rgba(96, 165, 250, 0.16);
+  --neutral: #9fb2c8;
+  --neutral-bg: rgba(255, 255, 255, 0.08);
+  --water-1: #6fb1f5;
+  --water-2: #5ed8db;
+  --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px var(--line);
+  --e2: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
+  --e3: 0 28px 72px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Page ---------- */
+
+.nui {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.nui::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--wallpaper, var(--bg));
+}
+
+.nui :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nui kbd {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  background: var(--control-fill);
+}
+
+.nui-skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.nui-skip:focus {
+  top: 12px;
+}
+
+/* Floating glass: only on fixed chrome (header, sub-tabs, dock, menus). */
+.nui-glass,
+.nui-glass-strong {
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 60%),
+    var(--chrome-fill);
+  border: 1px solid var(--rim);
+  box-shadow:
+    inset 0 1px 0 var(--rim-hi),
+    inset 0 -1px 0 var(--rim-lo),
+    0 0 0 0.5px var(--edge),
+    var(--float-shadow);
+  -webkit-backdrop-filter: blur(var(--chrome-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--chrome-blur)) saturate(var(--glass-sat));
+}
+/* Menus sit over content: near-opaque so text behind them can't show through. */
+.nui-glass-strong {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+html.dark .nui .nui-glass-strong {
+  background: rgba(14, 28, 50, 0.97);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nui-glass,
+  .nui-glass-strong {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+  html.dark .nui .nui-glass,
+  html.dark .nui .nui-glass-strong {
+    background: #0e1c32;
+  }
+}
+
+/* ---------- Header ---------- */
+
+.nui-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: calc(10px + env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right)) 8px
+    max(16px, env(safe-area-inset-left));
+}
+
+.nui-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-pill);
+}
+
+.nui-brand {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.nui-brand img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+html.dark .nui .nui-brand img {
+  filter: brightness(0) invert(1);
+}
+
+.nui-crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.nui-crumbs a {
+  font-size: var(--type-title);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+.nui-crumbs > span {
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nui-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 480px;
+  min-width: 0;
+  height: 40px;
+  margin-inline: auto;
+  padding: 0 8px 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--control-fill);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease-standard);
+}
+.nui-search:hover {
+  background: var(--control-fill-hover);
+}
+.nui-search svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.nui-search span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nui-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nui-icon-btn,
+.nui-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--control-fill);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease-standard);
+}
+.nui-icon-btn:hover {
+  background: var(--control-fill-hover);
+}
+.nui-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.nui-search-compact {
+  display: none;
+}
+.nui-avatar {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* ---------- Menus ---------- */
+
+.nui-menu-anchor {
+  position: relative;
+}
+
+.nui-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 70;
+  min-width: 240px;
+  padding: 8px;
+  border-radius: var(--r-card);
+  display: flex;
+  flex-direction: column;
+  transform-origin: top right;
+  animation: nui-pop var(--dur-base) var(--ease-out);
+}
+.nui-menu-up {
+  top: auto;
+  bottom: calc(100% + 12px);
+  right: 50%;
+  transform: translateX(50%);
+  transform-origin: bottom center;
+  animation-name: nui-fade;
+}
+.nui-menu-caption {
+  padding: 6px 10px 8px;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.nui-menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 4px;
+}
+.nui-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nui-menu button:hover,
+.nui-menu button[aria-current="page"] {
+  background: var(--control-fill-hover);
+}
+.nui-menu button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.nui-menu button kbd {
+  margin-left: auto;
+}
+.nui-menu button.is-danger {
+  color: var(--bad);
+}
+
+@keyframes nui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes nui-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Sub-tabs ---------- */
+
+.nui-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px max(16px, env(safe-area-inset-left)) 8px;
+}
+
+.nui-subtabs {
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nui-subtabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nui-subtab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-base) var(--ease-standard);
+}
+.nui-subtab > :not(.nui-glider) {
+  position: relative;
+  z-index: 1;
+}
+.nui-subtab svg {
+  width: 16px;
+  height: 16px;
+}
+.nui-subtab:hover {
+  color: var(--text);
+}
+.nui-subtab[aria-current="page"] {
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.nui-glider {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgba(255, 255, 255, 0.34),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 82%, white) 0%,
+      var(--accent) 52%,
+      color-mix(in srgb, var(--accent) 86%, black) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 8px 20px -8px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.nui-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.nui-pill-btn:active {
+  transform: scale(0.97);
+}
+.nui-pill-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.nui-pill-btn.is-primary {
+  color: var(--on-accent);
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgba(255, 255, 255, 0.34),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 82%, white) 0%,
+      var(--accent) 52%,
+      color-mix(in srgb, var(--accent) 86%, black) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 8px 20px -8px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.nui-pill-btn.is-primary kbd {
+  color: var(--on-accent);
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- Content ---------- */
+
+.nui-main {
+  padding: 8px max(16px, env(safe-area-inset-right))
+    calc(120px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  outline: none;
+}
+
+.nui-panel {
+  color: var(--text);
+}
+/*
+ * Classic tab titles use Tailwind dark: variants, which follow the OS setting
+ * rather than the app's theme switch; match the app theme in the new UI.
+ */
+html.dark .nui-panel .text-neutral-950,
+html.dark .nui-panel .text-black {
+  color: var(--text);
+}
+
+.nui-page-title {
+  margin: 4px 0 4px;
+  font-size: var(--type-page);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.nui-page-lede {
+  margin: 0 0 16px;
+  color: var(--text-2);
+}
+
+.nui-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--control-fill);
+}
+.nui-segmented button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard);
+}
+.nui-segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+html.dark .nui .nui-segmented button[aria-pressed="true"] {
+  background: var(--control-fill-hover);
+}
+
+/* Admin overview cards */
+.nui-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nui-index-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--content);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-1);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-standard);
+}
+.nui-index-card:hover {
+  box-shadow: var(--shadow-2);
+}
+.nui-index-card:active {
+  transform: scale(0.99);
+}
+.nui-index-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+html.dark .nui .nui-index-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+.nui-index-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.nui-index-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nui-index-text span {
+  color: var(--text-2);
+  font-size: var(--type-table);
+}
+.nui-index-chevron {
+  margin-left: auto;
+  width: 18px;
+  height: 18px;
+  color: var(--text-2);
+  flex: none;
+}
+
+/* ---------- Dock ---------- */
+
+.nui-dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.nui-dock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-pill);
+}
+
+.nui-dock-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-out);
+}
+.nui-dock-btn > svg {
+  position: relative;
+  z-index: 1;
+  width: 23px;
+  height: 23px;
+}
+.nui-dock-btn:not([aria-current="page"]):hover {
+  background: var(--control-fill);
+}
+.nui-dock-btn:active {
+  transform: scale(0.94);
+}
+.nui-dock-btn[aria-current="page"] {
+  color: var(--on-accent);
+}
+/* "More" has no glider of its own: fill it when a hidden workspace is open. */
+button.nui-dock-btn[aria-current="page"] {
+  background: var(--accent);
+}
+
+.nui-dock-accessory {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, white);
+  color: var(--on-accent);
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgba(255, 255, 255, 0.34),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 82%, white) 0%,
+      var(--accent) 52%,
+      color-mix(in srgb, var(--accent) 86%, black) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.nui-dock-accessory:active {
+  transform: scale(0.94);
+}
+.nui-dock-accessory svg {
+  width: 24px;
+  height: 24px;
+}
+
+.nui .is-phone-only {
+  display: none;
+}
+
+/* ---------- Command palette ---------- */
+
+.nui-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  background: var(--scrim);
+  animation: nui-fade var(--dur-base) var(--ease-out);
+}
+
+.nui-palette {
+  width: min(640px, 100%);
+  max-height: min(620px, 76vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-sheet);
+  border: 1px solid var(--rim);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+  animation: nui-pop var(--dur-base) var(--ease-out);
+}
+html.dark .nui .nui-palette {
+  background: rgba(14, 28, 50, 0.96);
+}
+
+.nui-palette-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.nui-palette-field svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-2);
+  flex: none;
+}
+.nui-palette-field input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-title);
+  box-shadow: none;
+  outline: none;
+  appearance: none;
+}
+/*
+ * The field is the dialog's only control and the open dialog shows focus.
+ * Beats the classic "[role=dialog] input" field styling (liquidControls.css,
+ * which uses !important).
+ */
+.nui .nui-palette .nui-palette-field input.nui-palette-input,
+.nui .nui-palette .nui-palette-field input.nui-palette-input:focus,
+.nui .nui-palette .nui-palette-field input.nui-palette-input:focus-visible {
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+.nui-palette-list {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nui-palette-group {
+  padding: 10px 12px 6px;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.nui-palette-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.nui-palette-option svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-2);
+  flex: none;
+}
+.nui-palette-option kbd {
+  margin-left: auto;
+}
+.nui-palette-option[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nui-palette-option[aria-selected="true"] svg {
+  color: var(--accent-text);
+}
+html.dark .nui .nui-palette-option[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+.nui-palette-empty {
+  padding: 24px 12px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .nui-search {
+    display: none;
+  }
+  .nui-search-compact {
+    display: grid;
+  }
+}
+
+@media (max-width: 640px) {
+  .nui-bar {
+    min-height: 56px;
+    padding-left: 10px;
+    gap: 8px;
+  }
+  .nui-crumbs a {
+    font-size: var(--type-body);
+  }
+  .nui-icon-btn,
+  .nui-avatar {
+    width: 40px;
+    height: 40px;
+  }
+  .nui-toolbar .nui-pill-btn {
+    display: none;
+  }
+  .nui .is-desktop-only {
+    display: none;
+  }
+  .nui .is-phone-only {
+    display: block;
+  }
+  .nui-dock-wrap {
+    gap: 8px;
+  }
+  .nui-dock {
+    gap: 4px;
+    padding: 6px;
+  }
+  .nui-dock-btn {
+    width: 46px;
+    height: 46px;
+  }
+  .nui-dock-btn > svg {
+    width: 21px;
+    height: 21px;
+  }
+  .nui-dock-accessory {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nui *,
+  .nui *::before,
+  .nui *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .nui-header,
+  .nui-toolbar,
+  .nui-dock-wrap {
+    display: none !important;
+  }
+}

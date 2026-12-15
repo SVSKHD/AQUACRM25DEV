@@ -1,4 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ReloginProvider, useRelogin } from "./contexts/reloginContext";
 import { ToastProvider } from "./components/Toast";
@@ -17,9 +23,26 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import InvoiceReportPage from "./pages/InvoiceReportPage";
 import ServicePage from "./pages/ServicePage";
 import NeedsSeoPage from "./pages/NeedsSeoPage";
+import NewApp from "./newui/NewApp";
+import { legacyToNewPath } from "./newui/legacyRoutes";
+import { getUiPreference } from "./newui/uiPreference";
+
+/**
+ * /dashboard: the classic UI, unless the user moved to the new UI. Then
+ * classic links (?tab=…) open the same screen in the new UI.
+ */
+function ClassicOrNewDashboard() {
+  const location = useLocation();
+  if (getUiPreference() === "new") {
+    return <Navigate to={legacyToNewPath(location.search)} replace />;
+  }
+  return <Dashboard />;
+}
 
 function AppContent() {
   const { user, isLocked, unlock, loading } = useAuth();
+  const { pathname } = useLocation();
+  const inNewUi = pathname === "/app" || pathname.startsWith("/app/");
   const { isReloginOpen } = useRelogin();
 
   if (loading) {
@@ -52,7 +75,15 @@ function AppContent() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <Dashboard />
+              <ClassicOrNewDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/app/:workspace?/:subtab?"
+          element={
+            <ProtectedRoute>
+              <NewApp />
             </ProtectedRoute>
           }
         />
@@ -101,7 +132,8 @@ function AppContent() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
       {/* Quick navigation on every signed-in screen. */}
-      {user && <QuickNav />}
+      {/* The new UI has its own dock with Easy invoice and the same Alt keys. */}
+      {user && !inNewUi && <QuickNav />}
       {user && isReloginOpen && <ReLoginScreen userEmail={user.email || ""} />}
     </>
   );

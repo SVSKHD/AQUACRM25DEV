@@ -15,6 +15,7 @@ Map a symptom or task to where to start. Add a row every time a problem gets sol
 | Blog SEO score / Auto fix / clickable field robots            | `src/utils`    | `src/utils/blogSeo.ts` → `scoreBlogSeo()`, `parseAutoFix()`; UI `BlogSeoPanel.tsx`; robots `AIFieldAnimation` `assist`/`action` → `AIAssist`                                                                                                         |
 | GSTIN autofill / validation in invoice form                   | `src/utils`    | `src/utils/gstin.ts` → `findGstDetails()`, `describeGstin()`; portal `src/services/gstinPortal.ts` → `lookupGstinOnPortal()` (backend `/crm/admin/gstin/:gstin`, Masters India); UI `invoiceDialog.tsx` → `handleGstinChange()`, `runPortalLookup()` |
 | API error fields (code/stage/photoIndex), timeouts, multipart | `src/services` | `src/services/api.ts` → `ApiService.request()`                                                                                                                                                                                                       |
+| New UI screen / move a classic tab into the new UI            | `src/newui`    | `src/newui/workspaces.ts` (workspaces, sub-tabs, gates, classic addresses) → `WorkspacePanel.tsx` (what each sub-tab renders); classic ⇄ new links `legacyRoutes.ts`; shell `NewApp.tsx`; styles `newui.css`                                         |
 
 ## Components
 
