@@ -11,7 +11,7 @@ import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
 import CustomersScreen from "./customers/CustomersScreen";
 import WhatsAppTab from "../components/tabs/WhatsAppTab";
 import NotificationsTab from "../components/tabs/NotificationsTab";
-import ServiceRemindersTab from "../components/tabs/ServiceRemindersTab";
+import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
 import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
@@ -156,7 +156,7 @@ export default function WorkspacePanel({
       panel = <NotificationsTab />;
       break;
     case "customers/service-reminders":
-      panel = <ServiceRemindersTab />;
+      panel = <ServiceRemindersScreen />;
       break;
     case "social/posts":
       panel = <SocialPostsTab />;

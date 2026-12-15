@@ -55,3 +55,53 @@ table .nc-activity {
 .nc-activity strong {
   font-variant-numeric: tabular-nums;
 }
+
+/* Customers → Service reminders */
+.nsr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nsr-link svg {
+  width: 13px;
+  height: 13px;
+}
+.nsr-error {
+  max-width: 180px;
+  color: var(--bad);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.nsr-delivery {
+  align-items: flex-start;
+}
+.nsr-delivery .ni-chip {
+  justify-self: start;
+}
+.nsr-confirm {
+  display: grid;
+  gap: 4px;
+}
+table .nsr-confirm {
+  min-width: 12rem;
+}
+.nsr-confirm .ni-filter {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.nsr-confirm select {
+  flex: 1;
+  min-width: 0;
+}
+.nsr-confirm .ni-muted {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* Phone cards: the confirmation select gets the card's full width. */
+.grid-cols-2 > div:has(.nsr-confirm) {
+  grid-column: 1 / -1;
+}
