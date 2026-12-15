@@ -48,6 +48,8 @@ import {
   STUDIO_STEPS,
   newRequestId,
   normalizeStudioBlogs,
+  studioActivity,
+  studioErrorText,
   studioStatusLabel,
   validateStudioForm,
   type RequeueMode,
@@ -527,6 +529,21 @@ export default function ImageStudioTab({
           title="Couldn't load the studio queue"
         />
 
+        {!list && state === "loading" && (
+          <div
+            className="grid gap-4"
+            aria-busy="true"
+            aria-label="Loading the queue"
+          >
+            {[0, 1].map((i) => (
+              <LiquidPanel key={i} className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+                <div className="h-1.5 w-full animate-pulse rounded-full bg-slate-200 dark:bg-white/10" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+              </LiquidPanel>
+            ))}
+          </div>
+        )}
         {list && list.jobs.length === 0 && (
           <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
             Nothing generated yet.
@@ -644,6 +661,35 @@ function Thumb({ url, label }: { url: string; label: string }) {
   );
 }
 
+// Re-renders every second while the post is working (elapsed time, retry
+// countdown); idle cards don't tick.
+const useNow = (enabled: boolean) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return undefined;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [enabled]);
+  return now;
+};
+
+function PhotoPlaceholder({ label }: { label: string }) {
+  return (
+    <div
+      className="block overflow-hidden rounded-xl border border-dashed border-slate-300 dark:border-white/15"
+      aria-hidden="true"
+    >
+      <div className="flex aspect-square w-full animate-pulse items-center justify-center bg-slate-100 dark:bg-white/5">
+        <Camera className="h-6 w-6 text-slate-400 dark:text-white/30" />
+      </div>
+      <span className="block px-2 py-1 text-[11px] text-neutral-500 dark:text-white/50">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function StudioCard({
   job,
   canManage,
@@ -668,6 +714,10 @@ function StudioCard({
   const tone = job.status === "skipped" ? "neutral" : statusTone(job);
   const [showCaption, setShowCaption] = useState(false);
   const concept = job.concept;
+  const now = useNow(job.active);
+  const activity = studioActivity(job, now);
+  const failure = studioErrorText(job.lastError);
+  const failed = job.status.startsWith("failed:");
   return (
     <LiquidPanel className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -692,26 +742,74 @@ function StudioCard({
           className={`inline-flex items-center gap-1 ${TONE_CLASSES[tone]}`}
         >
           <ToneIcon tone={tone} />
-          {job.running ? "Working…" : studioStatusLabel(job)}
+          {activity
+            ? activity.waiting
+              ? "Waiting"
+              : "Working…"
+            : studioStatusLabel(job)}
         </LiquidBadge>
       </div>
 
       <StudioSteps job={job} />
 
-      {job.lastError && (
-        <p
-          className={`mt-3 text-sm ${
-            job.status.startsWith("failed:")
-              ? "text-rose-700 dark:text-rose-300"
-              : "text-amber-700 dark:text-amber-200"
+      {activity && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-3 flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-100"
+        >
+          {activity.waiting ? (
+            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Loader2
+              className="mt-0.5 h-4 w-4 shrink-0 animate-spin"
+              aria-hidden="true"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="font-semibold">{activity.text}</p>
+            {activity.detail && (
+              <p className="text-xs opacity-80">{activity.detail}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {failure && (
+        <div
+          className={`mt-3 rounded-xl p-3 text-sm ${
+            failed
+              ? "bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-200"
+              : "bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100"
           }`}
         >
-          {job.status.startsWith("failed:") ? "Failed" : "Last error"} (
-          {job.lastError.stage}): {job.lastError.message || job.lastError.code}
-          {job.attempts > 0 && job.active
-            ? ` · attempt ${job.attempts} of ${job.maxAttempts}`
-            : ""}
-        </p>
+          <p className="flex items-start gap-2">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              <span className="font-semibold">
+                {failed ? "Stopped" : "Problem"}
+                {failure.step ? ` at ${failure.step}` : ""}:
+              </span>{" "}
+              {failure.message}
+              {failed
+                ? canManage && job.actions.retry
+                  ? " Press Retry or New concept."
+                  : ""
+                : job.active
+                  ? " It tries again by itself."
+                  : ""}
+            </span>
+          </p>
+          {failure.technical && (
+            <details className="mt-1 pl-6 text-xs opacity-80">
+              <summary className="cursor-pointer">Technical details</summary>
+              <p className="mt-1 break-words">{failure.technical}</p>
+            </details>
+          )}
+        </div>
       )}
 
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -766,11 +864,15 @@ function StudioCard({
                 </div>
               )}
             </>
+          ) : job.active ? (
+            <div className="space-y-2" aria-hidden="true">
+              <div className="h-3 w-1/4 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+              <div className="h-3 w-5/6 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+            </div>
           ) : (
             <p className="text-neutral-600 dark:text-white/60">
-              {job.active
-                ? "Waiting for Claude's concept…"
-                : "No concept was written."}
+              No concept was written.
             </p>
           )}
           {(job.imageModel || job.costUsd !== null) && (
@@ -780,11 +882,17 @@ function StudioCard({
             </p>
           )}
         </div>
-        {(job.photoUrl || job.finalUrl) && (
+        {(job.photoUrl || job.finalUrl || job.active) && (
           <div className="grid w-full grid-cols-2 gap-2 sm:w-72">
-            {job.photoUrl && <Thumb url={job.photoUrl} label="GPT photo" />}
-            {job.finalUrl && (
+            {job.photoUrl ? (
+              <Thumb url={job.photoUrl} label="GPT photo" />
+            ) : (
+              job.active && <PhotoPlaceholder label="GPT photo (coming)" />
+            )}
+            {job.finalUrl ? (
               <Thumb url={job.finalUrl} label="Post with logo" />
+            ) : (
+              job.active && <PhotoPlaceholder label="Post with logo (coming)" />
             )}
           </div>
         )}
