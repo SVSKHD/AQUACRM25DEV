@@ -1,5 +1,24 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-15 — New UI: Customers → Customers rebuilt in the prototype design
+
+- What: `/app/customers/customers` now renders `CustomersScreen`:
+  - Header with Add online user / Add offline customer (N).
+  - Source switch (Online ecommerce / Offline invoices; still the `source` URL param), search pill ("/" focuses it; same debounced search as classic) and Refresh in one row.
+  - Table with Customer (name, source and role), Phone (select to copy), Email, Address, Invoice login, Activity (Orders / Invoices / Reviews open those drawer tabs, as classic) and Total spent (new column; the figure classic already loaded and showed in the drawer).
+  - Under each row: View, WhatsApp (when there is a phone), Edit, Delete. A row click opens the profile.
+  - Phones get the table's cards with the same actions; client paging 10/25/50 as classic.
+- How: `components/tabs/useCustomersScreen.ts` holds the types, helpers, state, loaders and every save/delete, moved unchanged from `CustomersTab`. `CustomerDialogs` (exported from CustomersTab.tsx) holds the create/edit and detail drawers. The classic tab keeps its layout on top of them. The new screen replaces the old ViewSwitch + CustomersTab pair in `WorkspacePanel`.
+- Files:
+  - New: src/newui/customers/{CustomersScreen.tsx,customersScreen.css}, src/components/tabs/useCustomersScreen.ts.
+  - Changed: src/components/tabs/CustomersTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for Customers next.
+- Watch:
+  - The prototype's Columns picker and "…" row menu aren't built (actions sit under each row, as on the Billing screens).
+  - The drawers keep their classic look, including the low-contrast tab labels and counts in the detail drawer header (same in classic).
+  - Delete still uses the browser confirm (shared logic). Copy says "Copied" even when the browser refuses clipboard access (pre-existing).
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Pre-invoices rebuilt in the prototype design
 
 - What: `/app/billing/pre-invoices` now renders `PreInvoicesScreen`:
@@ -212,10 +231,3 @@
 - Files: src/components/modular/content/BannerRequestDrawer.tsx, src/components/tabs/ContentSlotBoard.tsx, src/utils/contentBoard.ts (BannerListStatus, candidate status, is_published reason), src/services/contentAutomationService.ts (getBannerCandidates status, requestBanners allowPublished) + test
 - Why: user wants the published blogs that have no image to get Claude banners from the CRM as well.
 - Watch: needs backend AQUAKARTBACKEND feat/content-banners-published (older server: the Published list shows drafts and published ones are skipped). Only the title image and alt text change; the article and status do not.
-
-### 2026-12-06 — Blog Automation: Claude images for existing image-less drafts
-
-- What: new "Images for existing drafts" section on the Slot board with "Add images to drafts" (settings.manage). It opens `BannerRequestDrawer`: drafts without a title image from `GET /content-automation/banners/candidates` (paged by 50, newest first; drafts already queued show their status and can't be ticked), tick up to 50 (selection kept across pages, Select all on this page), "Make N banners" → `POST /content-automation/banners`; a toast says how many were queued and why others were skipped. Banner jobs show as cards in that section ("Banner", status "Banner added" when done) with the same Details / Retry / Run now; Skip isn't offered for them.
-- Files: src/components/modular/content/BannerRequestDrawer.tsx (new), src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentJobDrawer.tsx, src/utils/contentBoard.ts (kind "banner", `banners.jobs`, `jobStatusLabel`, `normalizeBannerCandidates`, `normalizeBannerRequest`, `SKIP_REASONS`) + test (+2), src/services/contentAutomationService.ts (`getBannerCandidates`, `requestBanners`) + test (+1), docs.md
-- Why: user wants the automation to add Claude images to the drafts saved without one (older Gemini job).
-- Watch: needs backend AQUAKARTBACKEND feat/content-banners (404 → "isn't available on the server yet"). Only drafts get banners; the article is never changed.

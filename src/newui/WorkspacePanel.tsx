@@ -6,9 +6,8 @@ import LeadsTab, { type PaymentFilter } from "../components/tabs/LeadsTab";
 import DealsTab from "../components/tabs/DealsTab";
 import ActivitiesTab from "../components/tabs/ActivitiesTab";
 import OrdersTab from "../components/tabs/OrdersTab";
-import CustomersTab, {
-  type CustomerSourceTab,
-} from "../components/tabs/CustomersTab";
+import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
+import CustomersScreen from "./customers/CustomersScreen";
 import WhatsAppTab from "../components/tabs/WhatsAppTab";
 import NotificationsTab from "../components/tabs/NotificationsTab";
 import ServiceRemindersTab from "../components/tabs/ServiceRemindersTab";
@@ -174,15 +173,10 @@ export default function WorkspacePanel({
         (s) => s.id === params.get("source"),
       )?.id ?? "online") as CustomerSourceTab;
       panel = (
-        <>
-          <ViewSwitch
-            label="Customer sources"
-            options={CUSTOMER_SOURCES}
-            value={source}
-            onChange={(value) => setParam("source", value)}
-          />
-          <CustomersTab activeSource={source} />
-        </>
+        <CustomersScreen
+          source={source}
+          onSourceChange={(value) => setParam("source", value)}
+        />
       );
       break;
     }

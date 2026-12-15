@@ -1,0 +1,57 @@
+/* Customers → Customers. Shares the .ni-* layout of the Billing screens
+   (../billing/invoicesScreen.css); these are the cells only Customers has. */
+.nc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: var(--r-pill);
+  color: var(--text);
+  white-space: nowrap;
+}
+.nc-copy:hover {
+  background: var(--control-fill-hover);
+}
+.nc-copy:focus-visible,
+.nc-activity button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nc-copy svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
+.nc-email {
+  white-space: nowrap;
+}
+.nc-address {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 18rem;
+}
+.nc-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+table .nc-activity {
+  min-width: 11rem;
+}
+.nc-activity button {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.nc-activity button:hover {
+  background: var(--control-fill-hover);
+}
+.nc-activity strong {
+  font-variant-numeric: tabular-nums;
+}
