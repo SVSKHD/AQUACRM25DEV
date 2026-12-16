@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Sales → Deals rebuilt in the prototype design
+
+- What: `/app/sales/deals` now renders `DealsScreen`:
+  - Header with Add deal (N).
+  - 3 summary cards: Open pipeline (with the open deal count), Weighted value ("Amount × probability"), Won (green). Same sums as classic.
+  - Search pill ("/" focuses it; filters the loaded list as classic), Stage pill, Refresh.
+  - Table with Deal (title, first line of the notes), Amount, Probability, Stage, Expected close, Lead and Links (quote number; "Lost: <reason> · <competitor>" in red).
+  - Under each row: Edit, Delete. A row click opens the edit drawer (classic has no view drawer).
+- How: `components/tabs/useDealsScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `DealsTab`. `DealDialogs` (exported from DealsTab.tsx) holds the form drawer. The classic tab keeps its cards. Sales screens share `newui/sales/salesScreens.css` (was leadsScreen.css).
+- Files:
+  - New: src/newui/sales/DealsScreen.tsx, src/components/tabs/useDealsScreen.ts.
+  - Changed: src/components/tabs/DealsTab.tsx, src/newui/sales/{LeadsScreen.tsx,salesScreens.css}, src/newui/billing/invoicesScreen.css (`.ni-stats.is-3`), src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The two existing type errors in the deals save (`response.error` on a union) moved with the code into useDealsScreen.ts; the typecheck baseline stays 32.
+  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Leads rebuilt in the prototype design
 
 - What: `/app/sales/leads` now renders `LeadsScreen`:

@@ -13,6 +13,7 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
 import { StockDialogs } from "../../components/tabs/StockTab";
+import StockStatusDialog from "./StockStatusDialog";
 import {
   formatCurrency,
   useStockScreen,
@@ -361,7 +362,7 @@ export default function StockScreen() {
         pageSizeOptions={[10, 25, 50]}
       />
 
-      <StockDialogs s={s} />
+      <StockDialogs s={s} SendDialog={StockStatusDialog} />
     </section>
   );
 }

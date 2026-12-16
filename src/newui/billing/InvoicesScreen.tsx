@@ -47,7 +47,7 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
 import AquaInvoiceFormDialog from "../../components/modular/invoices/invoiceDialog";
-import AquaInvoiceViewDialog from "../../components/modular/invoices/invoiceView";
+import InvoiceViewDialog from "./InvoiceViewDialog";
 import InvoiceBackfillPanel from "../../components/modular/invoices/InvoiceBackfillPanel";
 import InvoiceCalendar from "../../components/modular/invoices/InvoiceCalendar";
 import {
@@ -924,7 +924,7 @@ export default function InvoicesScreen() {
         }
         lookupGstinOnPortal={lookupGstinOnPortal}
       />
-      <AquaInvoiceViewDialog
+      <InvoiceViewDialog
         showModal={showViewModal}
         viewingInvoice={viewingInvoice}
         setModal={setShowViewModal}

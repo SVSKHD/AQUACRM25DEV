@@ -28,7 +28,6 @@ import {
   LiquidIconButton,
   LiquidInput,
 } from "../ui/liquid";
-import { useModalLook } from "../ui/drawerTheme";
 import WhatsAppTemplateForm from "../modular/notifications/WhatsAppTemplateForm";
 
 export default function NotificationsTab() {
@@ -422,7 +421,6 @@ export function BroadcastDialogs({ s }: { s: BroadcastsScreenState }) {
     handleSendSingleMessage,
   } = s;
 
-  const look = useModalLook();
   const recipientOptions: {
     type: RecipientType;
     label: string;
@@ -442,7 +440,7 @@ export function BroadcastDialogs({ s }: { s: BroadcastsScreenState }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4${look.scrim}`}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
             onClick={closeMessageDialog}
           >
             <motion.div
@@ -453,11 +451,11 @@ export function BroadcastDialogs({ s }: { s: BroadcastsScreenState }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="broadcast-single-title"
-              className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6${look.panel}`}
+              className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6"
             >
               <h3
                 id="broadcast-single-title"
-                className={`text-xl font-bold text-neutral-950 dark:text-white mb-1${look.title}`}
+                className="text-xl font-bold text-neutral-950 dark:text-white mb-1"
               >
                 Send WhatsApp Message
               </h3>
@@ -523,7 +521,7 @@ export function BroadcastDialogs({ s }: { s: BroadcastsScreenState }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4${look.scrim}`}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
             onClick={closeForm}
           >
             <motion.div
@@ -534,11 +532,11 @@ export function BroadcastDialogs({ s }: { s: BroadcastsScreenState }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="broadcast-compose-title"
-              className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6${look.panel}`}
+              className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6"
             >
               <h3
                 id="broadcast-compose-title"
-                className={`text-2xl font-bold text-neutral-950 dark:text-white mb-6${look.title}`}
+                className="text-2xl font-bold text-neutral-950 dark:text-white mb-6"
               >
                 Compose Message
               </h3>

@@ -1,5 +1,51 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: dialog contents rebuilt in the prototype design
+
+- What: inside `/app`, four dialogs now have new-UI contents, not only the new-UI frame:
+  - Invoice view (Billing → Invoices):
+    - The title is the invoice number, with "Issued on …" under it and Paid / Delivery / GST chips. The delivery chip shows the date and who delivered on hover, as classic.
+    - Customer opened and Invoice enrichment are two status cells.
+    - Customer and GST details are label / value rows.
+    - Products are a table: name and serial, quantity, item total with base and GST under it, and a grand total row. `productPrice` is the line value, as classic.
+    - Payment method and reference.
+    - Footer: Close, Customer view, Admin view.
+  - Send stock status (Catalog → Stock):
+    - Products / Units / Total valuation figures.
+    - A products table that scrolls.
+    - The WhatsApp number (the same saved draft) beside the message preview with Copy.
+    - Footer: Clear draft, Close, Send stock status.
+  - Send WhatsApp message (Broadcasts):
+    - A customer row (initial, name, phone, total spent) and the same template form.
+    - Footer: Cancel, Send WhatsApp.
+  - New broadcast (was "Compose message"):
+    - Message (title and template form).
+    - Recipients: a Selected / High value / All switch with the selected count. High value shows the minimum amount; Selected shows a list of tick boxes with each customer's email, phone and spend; All shows a note.
+    - The failures list.
+    - Footer: Clear draft, Close, Send to N customers.
+- Every one uses the new `NuiDialog`:
+  - Header with a round close button; the body scrolls; buttons sit in a footer bar.
+  - On phones it is a bottom sheet with the buttons stacked.
+  - Escape and a scrim click close it, and Tab stays inside. Focus returns to the button that opened it. An open dropdown inside takes Escape first.
+  - A short rise-in, off with reduced motion.
+- Same state, drafts, validation and send calls as classic. Classic dialogs are unchanged.
+- How:
+  - `newui/NuiDialog.tsx` (with `NuiDialogSection`, `NuiFacts`).
+  - `newui/billing/InvoiceViewDialog.tsx` has the same props as `AquaInvoiceViewDialog`; InvoicesScreen uses it.
+  - `modular/stock/useStockStatusSend.ts` holds the phone draft, totals, message, copy and send, moved unchanged from `StockStatusSendDialog`. `newui/catalog/StockStatusDialog.tsx` uses it, and `StockDialogs` takes an optional `SendDialog`, which StockScreen passes.
+  - `newui/customers/BroadcastsDialogs.tsx` uses the same `useBroadcastsScreen` state as the classic `BroadcastDialogs`; BroadcastsScreen uses it.
+  - The previous entry's frame classes are removed from the classic invoice, stock and broadcast dialogs, which /app no longer renders; `useModalLook` keeps only the AI popover. Their `role="dialog"` and labelled titles stay.
+- Files:
+  - New: src/newui/{NuiDialog.tsx,billing/InvoiceViewDialog.tsx,catalog/StockStatusDialog.tsx,customers/BroadcastsDialogs.tsx}, src/components/modular/stock/useStockStatusSend.ts.
+  - Changed: src/newui/{dialogs.css,billing/InvoicesScreen.tsx,catalog/StockScreen.tsx,customers/BroadcastsScreen.tsx}, src/components/modular/stock/StockStatusSendDialog.tsx, src/components/tabs/{StockTab.tsx,NotificationsTab.tsx}, src/components/modular/invoices/invoiceView.tsx, src/components/ui/drawerTheme.ts.
+- Why: user asked to restyle the dialogs' contents.
+- Watch:
+  - "Clear draft" is now a quiet button, not red; it still clears straight away, as classic.
+  - The recipient list's React key now also uses phone and position, so customers without an email no longer share a key. Ticking still goes by email, as classic, so two such customers still tick together.
+  - Closing is instant.
+  - The template form (`WhatsAppTemplateForm`) keeps its Liquid fields.
+  - Checked in a browser with fixture data only (desktop light and dark, phone, classic stock dialog; Escape, Tab and focus return). Nothing was sent. The invoice view and the single-message dialog weren't opened on a phone. No DOM tests.
+
 ### 2026-12-16 — New UI: dialogs, dropdown menus and the field AI popover in the prototype design
 
 - What: inside `/app`, the pop-ups not built on the drawer now match the new-UI drawers and follow the app theme:
@@ -419,21 +465,3 @@
   - Two existing type errors in the activity save moved with the code; the typecheck baseline stays 32.
   - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
-
-### 2026-12-15 — New UI: Sales → Deals rebuilt in the prototype design
-
-- What: `/app/sales/deals` now renders `DealsScreen`:
-  - Header with Add deal (N).
-  - 3 summary cards: Open pipeline (with the open deal count), Weighted value ("Amount × probability"), Won (green). Same sums as classic.
-  - Search pill ("/" focuses it; filters the loaded list as classic), Stage pill, Refresh.
-  - Table with Deal (title, first line of the notes), Amount, Probability, Stage, Expected close, Lead and Links (quote number; "Lost: <reason> · <competitor>" in red).
-  - Under each row: Edit, Delete. A row click opens the edit drawer (classic has no view drawer).
-- How: `components/tabs/useDealsScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `DealsTab`. `DealDialogs` (exported from DealsTab.tsx) holds the form drawer. The classic tab keeps its cards. Sales screens share `newui/sales/salesScreens.css` (was leadsScreen.css).
-- Files:
-  - New: src/newui/sales/DealsScreen.tsx, src/components/tabs/useDealsScreen.ts.
-  - Changed: src/components/tabs/DealsTab.tsx, src/newui/sales/{LeadsScreen.tsx,salesScreens.css}, src/newui/billing/invoicesScreen.css (`.ni-stats.is-3`), src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with the unfinished screens.
-- Watch:
-  - The two existing type errors in the deals save (`response.error` on a union) moved with the code into useDealsScreen.ts; the typecheck baseline stays 32.
-  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.

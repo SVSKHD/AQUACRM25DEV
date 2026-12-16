@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useModalLook } from "../../ui/drawerTheme";
-import { usePersistentFormDraft } from "../../../hooks/usePersistentFormDraft";
+import {
+  formatCurrency,
+  useStockStatusSend,
+  type StockStatusSendDialogProps,
+} from "./useStockStatusSend";
 import { Clipboard, Send, X } from "lucide-react";
 import {
   LiquidButton,
@@ -10,51 +12,7 @@ import {
   LiquidPanel,
 } from "../../ui/liquid";
 
-export interface StockStatusProduct {
-  id: string;
-  productId: string;
-  name: string;
-  quantity: number;
-  dpPrice: number;
-  totalValue?: number;
-}
-
-interface StockStatusSendDialogProps {
-  open: boolean;
-  products: StockStatusProduct[];
-  onClose: () => void;
-  onSend: (phone: string, message: string) => Promise<void>;
-  isSending?: boolean;
-}
-
-const formatCurrency = (value: number) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-
-const buildStockStatusMessage = (products: StockStatusProduct[]) => {
-  const stockedProducts = products.filter(
-    (product) => Number(product.quantity || 0) > 0,
-  );
-  const totalUnits = stockedProducts.reduce(
-    (sum, product) => sum + Number(product.quantity || 0),
-    0,
-  );
-  const totalValue = stockedProducts.reduce(
-    (sum, product) =>
-      sum + Number(product.quantity || 0) * Number(product.dpPrice || 0),
-    0,
-  );
-  const today = new Date().toLocaleDateString("en-IN");
-
-  const productLines = stockedProducts
-    .map((product, index) => {
-      const valuation =
-        Number(product.quantity || 0) * Number(product.dpPrice || 0);
-      return `${index + 1}. ${product.name}\n   Qty: ${product.quantity}\n   DP: ${formatCurrency(product.dpPrice)}\n   Value: ${formatCurrency(valuation)}`;
-    })
-    .join("\n\n");
-
-  return `*Aquakart CRM Stock Status*\nDate: ${today}\n\n${productLines || "No CRM stock available."}\n\n*Total Units:* ${totalUnits}\n*Total Valuation:* ${formatCurrency(totalValue)}\n\nNote: This is CRM stock status only. Ecommerce product stock is separate.`;
-};
+export type { StockStatusProduct } from "./useStockStatusSend";
 
 export default function StockStatusSendDialog({
   open,
@@ -63,48 +21,17 @@ export default function StockStatusSendDialog({
   onSend,
   isSending = false,
 }: StockStatusSendDialogProps) {
-  const [phone, setPhone] = useState("");
-  const [copied, setCopied] = useState(false);
-  const sendDraft = usePersistentFormDraft({
-    key: "stock:send-status",
-    value: { phone },
-    onRestore: (draft) => setPhone(draft.phone || ""),
-    enabled: open,
-  });
-
-  const stockedProducts = useMemo(
-    () => products.filter((product) => Number(product.quantity || 0) > 0),
-    [products],
-  );
-
-  const totals = useMemo(
-    () => ({
-      units: stockedProducts.reduce(
-        (sum, product) => sum + Number(product.quantity || 0),
-        0,
-      ),
-      value: stockedProducts.reduce(
-        (sum, product) =>
-          sum + Number(product.quantity || 0) * Number(product.dpPrice || 0),
-        0,
-      ),
-    }),
-    [stockedProducts],
-  );
-
-  const message = useMemo(() => buildStockStatusMessage(products), [products]);
-
-  const copyMessage = async () => {
-    await navigator.clipboard.writeText(message);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
-
-  const look = useModalLook();
-
-  const submitSend = async () => {
-    await onSend(phone, message);
-  };
+  const {
+    phone,
+    setPhone,
+    copied,
+    sendDraft,
+    stockedProducts,
+    totals,
+    message,
+    copyMessage,
+    submitSend,
+  } = useStockStatusSend({ open, products, onSend });
 
   return (
     <AnimatePresence>
@@ -113,7 +40,7 @@ export default function StockStatusSendDialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`aquacrm-dialog-overlay fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xl sm:p-6${look.scrim}`}
+          className="aquacrm-dialog-overlay fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xl sm:p-6"
           onClick={onClose}
         >
           <motion.div
@@ -126,17 +53,13 @@ export default function StockStatusSendDialog({
             aria-labelledby="stock-status-send-title"
             className="w-full max-w-5xl"
           >
-            <LiquidPanel
-              className={`aquacrm-dialog-surface flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-[2rem] shadow-2xl sm:max-h-[calc(100vh-3rem)]${look.panel}`}
-            >
-              <div
-                className={`flex-shrink-0 border-b border-slate-200/60 bg-white/70 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/80 sm:p-6${look.head}`}
-              >
+            <LiquidPanel className="aquacrm-dialog-surface flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-[2rem] shadow-2xl sm:max-h-[calc(100vh-3rem)]">
+              <div className="flex-shrink-0 border-b border-slate-200/60 bg-white/70 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/80 sm:p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3
                       id="stock-status-send-title"
-                      className={`text-xl font-black text-neutral-950 dark:text-white sm:text-2xl${look.title}`}
+                      className="text-xl font-black text-neutral-950 dark:text-white sm:text-2xl"
                     >
                       Send CRM Stock Status
                     </h3>
@@ -155,9 +78,7 @@ export default function StockStatusSendDialog({
                 </div>
               </div>
 
-              <div
-                className={`aquacrm-dialog-scroll custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6${look.body}`}
-              >
+              <div className="aquacrm-dialog-scroll custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4">
                     <p className="text-xs font-black uppercase tracking-wide text-blue-700 dark:text-blue-300">
@@ -261,9 +182,7 @@ export default function StockStatusSendDialog({
                 </div>
               </div>
 
-              <div
-                className={`flex flex-shrink-0 flex-col gap-2 border-t border-slate-200/60 bg-white/75 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/85 sm:flex-row sm:justify-end sm:p-6${look.foot}`}
-              >
+              <div className="flex flex-shrink-0 flex-col gap-2 border-t border-slate-200/60 bg-white/75 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/85 sm:flex-row sm:justify-end sm:p-6">
                 <LiquidButton type="button" onClick={onClose} variant="soft">
                   Close
                 </LiquidButton>

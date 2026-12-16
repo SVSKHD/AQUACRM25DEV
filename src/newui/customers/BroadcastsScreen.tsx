@@ -10,7 +10,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { BroadcastDialogs } from "../../components/tabs/NotificationsTab";
+import BroadcastsDialogs from "./BroadcastsDialogs";
 import {
   useBroadcastsScreen,
   type Customer,
@@ -48,7 +48,7 @@ const sentWhen = (value?: string) => {
 /**
  * Customers → Broadcasts in the new UI. Customers, history, the bulk and
  * single WhatsApp sends and both dialogs come from useBroadcastsScreen /
- * BroadcastDialogs (shared with the classic NotificationsTab).
+ * BroadcastsDialogs (the classic dialogs' state and handlers, new layout).
  */
 export default function BroadcastsScreen() {
   const s = useBroadcastsScreen();
@@ -324,7 +324,7 @@ export default function BroadcastsScreen() {
         )}
       </section>
 
-      <BroadcastDialogs s={s} />
+      <BroadcastsDialogs s={s} />
     </section>
   );
 }

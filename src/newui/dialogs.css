@@ -1,20 +1,20 @@
 /*
- * Centred dialogs, Liquid dropdown menus and the field AI popover inside the
- * new UI (/app), in the prototype's design: an opaque new-UI surface with the
- * sheet radius, hairline border and shadow over a plain scrim (no blur), new-UI
- * header and footer, and a bottom sheet on phones. They follow the app theme.
+ * New-UI dialogs (NuiDialog), Liquid dropdown menus and the field AI popover
+ * inside /app, in the prototype's design: an opaque new-UI surface with the
+ * sheet radius, hairline border and shadow over a plain scrim (no blur), and a
+ * bottom sheet on phones. They follow the app theme.
  *
- * useModalLook() / useDrawerLook() add these classes only inside /app, so the
- * classic dialogs and menus are unchanged. The scrim, menu and popover carry
- * .nui-layer (new-UI tokens) and .nui-modal (app-theme `dark:` styles).
- * Selectors use two or three classes so they win over the classic utility
- * and glass-card rules (e.g. `.dark .glass-card`).
+ * Only /app renders these classes (NuiDialog, and useModalLook() /
+ * useDrawerLook() for the popover and menus), so classic is unchanged. The
+ * scrim, menu and popover carry .nui-layer (new-UI tokens) and .nui-modal
+ * (app-theme `dark:` styles). Two-class selectors win over the classic
+ * utility classes.
  */
 
-/* ---------- Dialogs ---------- */
+/* ---------- Scrim ---------- */
 
 .nui-modal.nui-modal-scrim {
-  /* Above the dock: some classic dialogs sit at z-50. */
+  /* Above the dock. */
   z-index: 9999;
   background: rgba(11, 31, 51, 0.34);
   -webkit-backdrop-filter: none;
@@ -30,89 +30,6 @@ html.dark .nui-modal.nui-modal-scrim {
 .nui-modal :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-.nui-modal.nui-modal-scrim .nui-modal-panel {
-  border-radius: var(--r-sheet);
-  border: 1px solid var(--line);
-  /* Opaque: no blur on a surface that animates in. */
-  background:
-    linear-gradient(180deg, var(--sheen-top) 0%, transparent 30%),
-    var(--surface);
-  box-shadow: var(--e3);
-  color: var(--text);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: none;
-}
-/* The classic glass card lifts and shows an edge on hover: not in a dialog. */
-.nui-modal.nui-modal-scrim .nui-modal-panel:hover {
-  transform: none;
-  box-shadow: var(--e3);
-}
-.nui-modal.nui-modal-scrim .nui-modal-panel::before {
-  content: none;
-}
-
-.nui-modal.nui-modal-scrim .nui-modal-head {
-  border-color: var(--line);
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  padding: 20px 20px 14px;
-  text-align: left;
-}
-.nui-modal.nui-modal-scrim .nui-modal-title {
-  color: var(--text);
-  font-size: var(--type-heading);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-.nui-modal.nui-modal-scrim .nui-modal-body {
-  padding: 18px 20px 20px;
-}
-.nui-modal.nui-modal-scrim .nui-modal-foot {
-  border-color: var(--line);
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  padding: 14px 20px;
-}
-
-/* Phones: a bottom sheet, as the prototype's dialogs. */
-@media (max-width: 767px) {
-  .nui-modal.nui-modal-scrim {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .nui-modal.nui-modal-scrim .nui-modal-panel {
-    width: 100%;
-    max-width: none;
-    max-height: calc(100dvh - 12px);
-    border-bottom: 0;
-    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  }
-  /* A wrapper that only sizes the panel (stock status) spans the width too,
-     and the classic mobile rule's 100% height becomes "up to the screen", so
-     the header stays on screen and the body scrolls. */
-  .nui-modal.nui-modal-scrim > [role="dialog"] {
-    max-width: none;
-  }
-  .nui-modal.nui-modal-scrim .nui-modal-panel.aquacrm-dialog-surface {
-    height: auto !important;
-    max-height: calc(100dvh - 12px) !important;
-    border-radius: var(--r-sheet) var(--r-sheet) 0 0 !important;
-  }
-  .nui-modal.nui-modal-scrim .nui-modal-head {
-    padding: 16px 16px 12px;
-  }
-  .nui-modal.nui-modal-scrim .nui-modal-body {
-    padding: 16px;
-  }
-  .nui-modal.nui-modal-scrim .nui-modal-foot {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  }
 }
 
 /* ---------- Field AI popover ---------- */
@@ -218,6 +135,519 @@ html.dark .nui-modal.nui-modal-scrim {
 
 @media (prefers-reduced-motion: reduce) {
   .nui-modal.nui-menu {
+    animation: none;
+  }
+}
+
+/* ---------- New-UI dialog (NuiDialog) ---------- */
+
+.nui-modal.nui-dlg-scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  animation: nui-drawer-fade var(--dur-base, 220ms) ease-out;
+}
+.nui-dlg {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 48px);
+  border-radius: var(--r-sheet);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 30%),
+    var(--surface);
+  box-shadow: var(--e3);
+  color: var(--text);
+  outline: none;
+  animation: nui-dlg-in 320ms var(--ease-glide);
+}
+.nui-dlg.is-sm {
+  width: min(460px, 100%);
+}
+.nui-dlg.is-lg {
+  width: min(820px, 100%);
+}
+@keyframes nui-dlg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.nui-dlg-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.nui-dlg-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.nui-dlg-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--type-heading);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.nui-dlg-sub {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nui-dlg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.nui-dlg-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.nui-dlg-close:hover {
+  background: var(--control-fill-hover);
+  color: var(--text);
+}
+.nui-dlg-close svg {
+  width: 18px;
+  height: 18px;
+}
+.nui-dlg-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 20px;
+}
+.nui-dlg-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* Sections and rows */
+.nui-dlg-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.nui-dlg-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nui-dlg-section-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.nui-dlg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nui-dlg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 20px;
+}
+.nui-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.nui-facts > div {
+  min-width: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.nui-facts > div:nth-child(odd):not(.is-wide) {
+  border-right: 1px solid var(--line);
+}
+.nui-facts > div.is-wide {
+  grid-column: 1 / -1;
+}
+.nui-facts > div:last-child,
+.nui-facts > div:nth-last-child(2):nth-child(odd):not(.is-wide) {
+  border-bottom: 0;
+}
+.nui-facts dt {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.nui-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+
+.nui-dlg-strong {
+  display: block;
+  font-weight: 600;
+}
+.nui-dlg-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+td .nui-dlg-muted {
+  display: block;
+  margin-top: 2px;
+}
+.nui-dlg-muted svg {
+  width: 12px;
+  height: 12px;
+}
+.nui-dlg-upper {
+  text-transform: uppercase;
+}
+.nui-dlg-cap {
+  text-transform: capitalize;
+}
+.nui-dlg-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nui-dlg-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nui-dlg-empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* Two status cells (invoice view) */
+.nui-dlg-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nui-dlg-status > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--neutral-bg);
+}
+.nui-dlg-status-label {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.nui-dlg-status > div > span:nth-child(2) {
+  font-weight: 650;
+}
+.nui-dlg-status .is-good {
+  color: var(--good);
+}
+.nui-dlg-status .is-warn {
+  color: var(--warn);
+}
+.nui-dlg-status-note {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+/* Figures row (stock status) */
+.nui-dlg-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.nui-dlg-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--neutral-bg);
+}
+.nui-dlg-stats span {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.nui-dlg-stats strong {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tables */
+.nui-dlg-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: auto;
+}
+.nui-dlg-table-wrap.is-scroll {
+  max-height: 280px;
+}
+.nui-dlg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.nui-dlg-table th,
+.nui-dlg-table td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.nui-dlg-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nui-dlg-table tbody tr + tr td {
+  border-top: 1px solid var(--line);
+}
+.nui-dlg-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nui-dlg-table tfoot th,
+.nui-dlg-table tfoot td {
+  border-top: 1px solid var(--line-2);
+  background: var(--surface-2);
+  font-weight: 650;
+}
+.nui-dlg-total {
+  font-size: 18px;
+}
+
+/* Copy link and message preview */
+.nui-dlg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nui-dlg-link:hover {
+  background: var(--accent-soft);
+}
+.nui-dlg-link svg {
+  width: 14px;
+  height: 14px;
+}
+.nui-dlg-pre {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--neutral-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* Person row (single message) */
+.nui-dlg-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--neutral-bg);
+}
+.nui-dlg-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-weight: 650;
+}
+.nui-dlg-person-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.nui-dlg-person-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* Recipients */
+.nui-modal .nui-dlg-seg {
+  align-self: flex-start;
+  margin: 0;
+}
+html.dark .nui-modal .nui-dlg-seg button[aria-pressed="true"] {
+  background: var(--control-fill-hover);
+}
+.nui-dlg-picklist {
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  list-style: none;
+}
+.nui-dlg-pick {
+  display: flex;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.nui-dlg-pick .liquid-checkbox-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+}
+.nui-dlg-pick:hover {
+  background: var(--control-fill);
+}
+.nui-dlg-pick-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.nui-dlg-pick-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nui-modal
+  .liquid-checkbox-input:not(:checked):not(:indeterminate)
+  + .liquid-checkbox-control {
+  border: 1.5px solid color-mix(in srgb, var(--text) 50%, transparent);
+}
+
+.nui-dlg-alert {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 13px;
+}
+.nui-dlg-alert p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-weight: 650;
+}
+.nui-dlg-alert svg {
+  width: 16px;
+  height: 16px;
+}
+.nui-dlg-alert ul {
+  max-height: 160px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .nui-modal.nui-dlg-scrim {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .nui-dlg,
+  .nui-dlg.is-sm,
+  .nui-dlg.is-lg {
+    width: 100%;
+    max-height: calc(100dvh - 12px);
+    border-bottom: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    animation-name: nui-drawer-up;
+  }
+  .nui-dlg-head {
+    padding: 16px 16px 12px;
+  }
+  .nui-dlg-body {
+    padding: 16px;
+  }
+  .nui-dlg-foot {
+    flex-direction: column-reverse;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .nui-dlg-foot > * {
+    width: 100%;
+  }
+  .nui-dlg-split,
+  .nui-dlg-status,
+  .nui-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nui-facts > div:nth-child(odd):not(.is-wide) {
+    border-right: 0;
+  }
+  .nui-facts > div:nth-last-child(2):nth-child(odd):not(.is-wide) {
+    border-bottom: 1px solid var(--line);
+  }
+  .nui-dlg-stats strong {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nui-modal.nui-dlg-scrim,
+  .nui-dlg {
     animation: none;
   }
 }

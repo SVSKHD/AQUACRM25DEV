@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, type ComponentType } from "react";
 import { Edit2, MessageCircle, Plus, Trash2 } from "lucide-react";
 import StockFormDialog from "../modular/stock/stockFormDialog";
 import DeletePrompt from "../modular/stock/stockDeleteDialog";
 import StockStatusSendDialog from "../modular/stock/StockStatusSendDialog";
+import type { StockStatusSendDialogProps } from "../modular/stock/useStockStatusSend";
 import TabInnerContent from "../Layout/tabInnerlayout";
 import AquaGenericTable, {
   AquaTableAction,
@@ -206,8 +207,18 @@ function StockStat({
   );
 }
 
-/** The stock form, stock status send and delete dialogs, shared with the new UI. */
-export function StockDialogs({ s }: { s: StockScreenState }) {
+/**
+ * The stock form, stock status send and delete dialogs, shared with the new
+ * UI. `SendDialog` replaces the stock status dialog (same props); the new UI
+ * passes its own.
+ */
+export function StockDialogs({
+  s,
+  SendDialog = StockStatusSendDialog,
+}: {
+  s: StockScreenState;
+  SendDialog?: ComponentType<StockStatusSendDialogProps>;
+}) {
   const {
     products,
     productOptions,
@@ -238,7 +249,7 @@ export function StockDialogs({ s }: { s: StockScreenState }) {
         productOptions={productOptions}
       />
 
-      <StockStatusSendDialog
+      <SendDialog
         open={sendStatusOpen}
         products={products}
         isSending={sendingStockStatus}
