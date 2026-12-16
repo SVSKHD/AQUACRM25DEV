@@ -22,6 +22,9 @@ import ContentAutomationTab from "../components/tabs/ContentAutomationTab";
 import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
 import CommerceAdminTab from "../components/tabs/CommerceAdminTab";
+import CommerceAdminScreen, {
+  type AdminCommerceView,
+} from "./admin/CommerceAdminScreen";
 import ProductsTab from "../components/tabs/ProductsTab";
 import JobsTab from "../components/tabs/JobsTab";
 import SettingsTab from "../components/tabs/SettingsTab";
@@ -219,16 +222,9 @@ export default function WorkspacePanel({
     case "admin/roles":
     case "admin/audit":
       panel = (
-        <CommerceAdminTab
-          view={
-            subtabId as
-              | "coupons"
-              | "payments"
-              | "referrals"
-              | "staff"
-              | "roles"
-              | "audit"
-          }
+        <CommerceAdminScreen
+          key={subtabId}
+          view={subtabId as AdminCommerceView}
         />
       );
       break;

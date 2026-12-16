@@ -1,5 +1,25 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Admin → Coupons, Payments, Referrals, Staff, Roles, Audit log rebuilt in the prototype design
+
+- What: `/app/admin/{coupons,payments,referrals,staff,roles,audit}` now render `CommerceAdminScreen`:
+  - Header with the title and, where classic has one, Create coupon / campaign / staff / role (N).
+  - Search pill ("/" focuses it) and pills: Status (Coupons, Payments, Staff, Roles), Role (Staff), Resource (Audit log); Refresh. New: these narrow the loaded records only; the server calls are the classic ones.
+  - Tables: Coupons (code, discount with max and minimum order, valid dates, used / limit, status), Payments (transaction and order, gateway, amount, status, created), Staff (name, email, role or "Legacy admin", status), Roles (name with System chip, description, permission count, status), Audit log (date and time, actor or "System", action, resource and id). Status chips are coloured.
+  - Under each row: Edit / Archive (coupons; Archive disabled when archived), Reconcile (payments), Edit / Disable or Enable (staff), Edit / Archive (roles; both disabled for system roles), Edit (campaigns). A row click opens the edit form. Coupons and Payments keep the server pages (Previous / Next).
+  - Payments: the gateway list with an Enabled switch (same update as the classic button).
+  - Referrals: 3 summary cards (Active campaigns, Referrals, Rewards pending), a Campaigns / Referrals / Rewards switch; Referrals and Rewards list everything loaded (classic shows the first 5), rewards keep Approve / Reject.
+  - The create/edit form opens in a drawer (classic shows it under the list).
+- How: `components/tabs/useCommerceAdminScreen.ts` holds the helpers, loader, saves and every action, moved unchanged from `CommerceAdminTab`, plus `commerceFormTitle`. `components/tabs/CommerceAdminForms.tsx` (`CommerceAdminForm`) holds the role, staff, coupon, campaign and page SEO forms, moved unchanged. The classic tab (also SEO → Page SEO in the new UI) keeps its layout and shows the same form inline. The UI audit baseline moves the forms' raw controls to the new file.
+- Files:
+  - New: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/components/tabs/{useCommerceAdminScreen.ts,CommerceAdminForms.tsx}.
+  - Changed: src/components/tabs/CommerceAdminTab.tsx, src/newui/WorkspacePanel.tsx, scripts/ui-consistency-baseline.json.
+- Why: user asked for the Admin screens next.
+- Watch:
+  - The form keeps its classic look inside the drawer. Archive and reconcile still run without a confirm (same as classic).
+  - Pre-existing: classic Commerce Admin picks its section from the sidebar, not `?sub=` in the address.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests. Jobs and Environment are still the classic tabs.
+
 ### 2026-12-16 — New UI: Catalog → Stock rebuilt in the prototype design (Catalog workspace done)
 
 - What: `/app/catalog/stock` now renders `StockScreen`:
@@ -322,10 +342,3 @@
 - Files: src/components/modular/social/{AudioPlayer,AudioStoragePanel,SeoPanel,CampaignBoard}.tsx (new), src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx (new), src/utils/{mediaPlayback,socialV2}.ts (new) + socialV2.test.ts (new, 12), src/utils/socialReels.ts (+ test), src/utils/socialPosts.ts, src/utils/contentAutomation.ts, src/services/socialPostsService.ts, src/components/tabs/{SocialPostsTab,ImageStudioTab,ContentAutomationTab}.tsx, docs.md, docs/ELEMENTS.md
 - Why: user's "Social Media Automation V2" + "Audio Source Management" spec (backend AQUAKARTBACKEND feat/social-v2).
 - Watch: needs the backend branch deployed (older servers: V2 fields are null and panels hide; 404s say "isn't available"). Stream links expire after 2 h (player says reload). Suggested times use the server defaults (09:30/13:30/18:30), not the saved settings. Player/drawer behaviour has no DOM tests.
-
-### 2026-12-10 — Social Posts: Instagram Reels (audio, rendered MP4 preview, Publish now / Schedule)
-
-- What: the Review drawer gets "Make a Reel" (`ReelEditor`): audio from the new Audio Library (`AudioLibraryDrawer`: upload MP3/WAV/AAC/M4A straight to Cloudinary with a server-signed ticket, licence tick required, category filter, search, WaveSurfer preview, edit, remove; AUDIO_IN_USE lists the posts), a WaveSurfer v7 Regions trim (`AudioWaveform`: drag/resize the selection, Play selection, loops when Repeat is on), start/end, volume 0–200 %, repeat, fade in/out, length 5–90 s, motion (slow zoom in/out, still), background (blurred picture, dark, light), video fade. "Generate video" saves (`PUT /:id/reel`); changed settings drop the old video, the approval and any schedule (confirm first). Render status badge, Render again after a failure, Undo changes, Back to picture post. When ready, `ReelVideoPlayer` plays the rendered MP4 (play/pause, replay, mute, volume, seek, time, fullscreen, download, 9:16) with its FFprobe details. Approve is disabled until the video is ready; the footer "Publish to Instagram" is hidden for Reels. `PublishPanel`: Publish now (Reels), Schedule / Reschedule (datetime in India time → UTC), Cancel schedule, state, attempts, last error, and the server's blockers. Cards show "Reel · status" and the schedule. The open post refreshes every 4 s (list every 10 s) while a video renders or a post publishes; the caption box keeps unsaved edits across those refreshes. New `LiquidRange`.
-- Files: src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel,ReelVideoPlayer}.tsx (new), src/utils/socialReels.ts (new) + socialReels.test.ts (new, 9), src/utils/socialPosts.ts (+ test transport), src/services/socialPostsService.ts (Reel, schedule, audio calls, `uploadToStorage`), src/components/tabs/SocialPostsTab.tsx, src/components/ui/liquid.tsx (`LiquidRange`), src/styles/liquidControls.css, package.json (wavesurfer.js, @wavesurfer/react), docs.md, docs/ELEMENTS.md
-- Why: user wants Reels made from a post's picture plus licensed audio, previewed as the real MP4 in the drawer, approved, then published now or at a chosen time (backend AQUAKARTBACKEND feat/social-reels).
-- Watch: needs the backend branch deployed with FFmpeg in the image (404 → "isn't available on the server yet"). A scheduled post is published by the server only because a person scheduled it here; any edit cancels it. Audio upload goes browser → Cloudinary directly (CSP must allow api.cloudinary.com if one is added). Player/waveform behaviour has no DOM tests.
