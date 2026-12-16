@@ -1,83 +1,37 @@
-import { useMemo, useState } from "react";
 import { ArrowRight, Check, Copy, Search } from "lucide-react";
-import { useToast } from "../../Toast";
 import type { LinkIssueKind, SiteAnalysis } from "../../../utils/siteAnalysis";
-import { Pill, RouteLink, StatCard, TypeBadge } from "./SiteParts";
 import {
-  LiquidButton,
-  LiquidDropdown,
-  LiquidInput,
-  type LiquidDropdownOption,
-} from "../../ui/liquid";
-
-const PAGE_SIZE = 60;
-
-const SEVERITY_OPTIONS: LiquidDropdownOption[] = [
-  { value: "", label: "All severities" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
-];
-
-const KIND_LABELS: Record<LinkIssueKind, string> = {
-  orphan: "Orphan pages",
-  "broken-link": "Broken links",
-  "missing-category": "Missing category",
-  "missing-subcategory": "Missing subcategory",
-  "taxonomy-mismatch": "Category mismatch",
-  "unknown-reference": "Deleted references",
-  "empty-category": "Empty categories",
-  "empty-subcategory": "Empty subcategories",
-  "blog-unlinked": "Unlinked blogs",
-  "no-supporting-content": "No supporting blog",
-  "link-opportunity": "Unlinked mentions",
-};
+  KIND_LABELS,
+  PAGE_SIZE,
+  SEVERITY_OPTIONS,
+  linkSnippet,
+  useInterlinking,
+} from "./useInterlinking";
+import { Pill, RouteLink, StatCard, TypeBadge } from "./SiteParts";
+import { LiquidButton, LiquidDropdown, LiquidInput } from "../../ui/liquid";
 
 export default function InterlinkingView({
   analysis,
 }: {
   analysis: SiteAnalysis;
 }) {
-  const { showToast } = useToast();
-  const { issues, stats } = analysis.interlinking;
-  const [kind, setKind] = useState<"" | LinkIssueKind>("");
-  const [severity, setSeverity] = useState("");
-  const [search, setSearch] = useState("");
-  const [visible, setVisible] = useState(PAGE_SIZE);
-  const [copied, setCopied] = useState("");
-
-  const kindCounts = useMemo(() => {
-    const counts = new Map<LinkIssueKind, number>();
-    issues.forEach((issue) =>
-      counts.set(issue.kind, (counts.get(issue.kind) || 0) + 1),
-    );
-    return counts;
-  }, [issues]);
-
-  const rows = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return issues.filter(
-      (issue) =>
-        (!kind || issue.kind === kind) &&
-        (!severity || issue.severity === severity) &&
-        (!needle ||
-          issue.page.title.toLowerCase().includes(needle) ||
-          issue.page.route.toLowerCase().includes(needle) ||
-          issue.target?.title.toLowerCase().includes(needle)),
-    );
-  }, [issues, kind, severity, search]);
-
-  const copy = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(id);
-      setTimeout(() => setCopied(""), 1500);
-    } catch {
-      showToast("Could not copy to clipboard", "error");
-    }
-  };
-
-  const resetPaging = () => setVisible(PAGE_SIZE);
+  const {
+    issues,
+    stats,
+    kind,
+    setKind,
+    severity,
+    setSeverity,
+    search,
+    setSearch,
+    visible,
+    setVisible,
+    copied,
+    kindCounts,
+    rows,
+    copy,
+    resetPaging,
+  } = useInterlinking(analysis);
 
   return (
     <div className="space-y-4">
@@ -182,10 +136,7 @@ export default function InterlinkingView({
 
         <ul className="divide-y divide-slate-200 dark:divide-white/10">
           {rows.slice(0, visible).map((issue) => {
-            const snippet =
-              issue.target && issue.anchor
-                ? `<a href="${issue.target.route}">${issue.anchor}</a>`
-                : "";
+            const snippet = linkSnippet(issue);
             return (
               <li
                 key={issue.id}

@@ -1,4 +1,9 @@
-import { useMemo, type ComponentType, type ReactNode } from "react";
+import {
+  useMemo,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { RefreshCw } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
 import { useSiteData } from "../../hooks/useSiteData";
@@ -10,8 +15,17 @@ import AutopilotView from "../modular/ai/AutopilotView";
 import InterlinkingView from "../modular/ai/InterlinkingView";
 import SiteDataView from "../modular/ai/SiteDataView";
 import { LiquidButton } from "../ui/liquid";
+import { SiteUiContext } from "../modular/ai/siteUi";
 
 export type AIAssistantView = "seo" | "autopilot" | "links" | "data" | "chat";
+
+/** Replacement components for the views, with the classic views' props. */
+export type AIAssistantViewOverrides = Partial<{
+  seo: ComponentType<ComponentProps<typeof SeoView>>;
+  autopilot: ComponentType<ComponentProps<typeof AutopilotView>>;
+  links: ComponentType<ComponentProps<typeof InterlinkingView>>;
+  data: ComponentType<ComponentProps<typeof SiteDataView>>;
+}>;
 
 const VIEW_COPY: Record<
   AIAssistantView,
@@ -78,18 +92,20 @@ function Frame({
       </TabInnerContent>
     );
   return (
-    <section className="ni nai" aria-labelledby="nai-title">
-      <header className="ni-head">
-        <div className="ni-head-text">
-          <h1 id="nai-title" className="ni-title">
-            {NEWUI_TITLE[view]}
-          </h1>
-          <p className="ni-lede">{copy.description}</p>
-        </div>
-        {actions && <div className="ni-head-actions">{actions}</div>}
-      </header>
-      {children}
-    </section>
+    <SiteUiContext.Provider value="newui">
+      <section className="ni nai" aria-labelledby="nai-title">
+        <header className="ni-head">
+          <div className="ni-head-text">
+            <h1 id="nai-title" className="ni-title">
+              {NEWUI_TITLE[view]}
+            </h1>
+            <p className="ni-lede">{copy.description}</p>
+          </div>
+          {actions && <div className="ni-head-actions">{actions}</div>}
+        </header>
+        {children}
+      </section>
+    </SiteUiContext.Provider>
   );
 }
 
@@ -97,12 +113,15 @@ export default function AIAssistantTab({
   view,
   layout = "classic",
   RefreshButton,
+  views = {},
 }: {
   view: AIAssistantView;
   /** "newui": the /app header; the views inside are the same. */
   layout?: "classic" | "newui";
   /** Replaces the classic Refresh data button (the new UI's pill). */
   RefreshButton?: ComponentType<{ onClick: () => void; loading: boolean }>;
+  /** Per-view replacements (the new UI's rebuilt views). */
+  views?: AIAssistantViewOverrides;
 }) {
   const {
     data,
@@ -122,6 +141,11 @@ export default function AIAssistantTab({
         : undefined,
     [analysis, data?.readiness],
   );
+
+  const SeoViewC = views.seo || SeoView;
+  const AutopilotViewC = views.autopilot || AutopilotView;
+  const InterlinkingViewC = views.links || InterlinkingView;
+  const SiteDataViewC = views.data || SiteDataView;
 
   const refreshButton = RefreshButton ? (
     <RefreshButton onClick={reload} loading={loading} />
@@ -176,7 +200,7 @@ export default function AIAssistantTab({
           Loading catalog, SEO records and readiness report…
         </div>
       ) : view === "seo" ? (
-        <SeoView
+        <SeoViewC
           analysis={analysis}
           readiness={data.readiness}
           records={data.seoRecords}
@@ -187,7 +211,7 @@ export default function AIAssistantTab({
           onCatalogChanged={reload}
         />
       ) : view === "autopilot" ? (
-        <AutopilotView
+        <AutopilotViewC
           analysis={analysis}
           readiness={data.readiness}
           records={data.seoRecords}
@@ -195,9 +219,9 @@ export default function AIAssistantTab({
           onSeoRecordsSaved={replaceSeoRecords}
         />
       ) : view === "links" ? (
-        <InterlinkingView analysis={analysis} />
+        <InterlinkingViewC analysis={analysis} />
       ) : (
-        <SiteDataView
+        <SiteDataViewC
           analysis={analysis}
           data={data}
           onSeoRecordsSaved={replaceSeoRecords}

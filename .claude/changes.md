@@ -1,5 +1,19 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → Interlinking rebuilt; SEO parts in the new-UI style
+
+- What:
+  - `/app/seo/interlinking` now renders `InterlinkingScreen` (prototype layout): 6 summary cards (Contextual links, Orphan pages and Taxonomy gaps amber when above zero, Broken links red, Unlinked mentions, No contextual links); search pill ("/" focuses it; page or target, as classic), Issue pill (each kind with its count, replaces the classic chip row), Severity pill, Clear filters; a Findings table with Severity, Page (type, title, storefront link), Issue (kind, message, suggestion) and Link to (target and anchor). Copy link HTML under rows that have a link to add (same text and "Copied" as classic). Pages of 20/50/100 replace "Show 60 more".
+  - Inside /app, the shared SEO parts (`StatCard`, `Pill`, `TypeBadge`, `RouteLink`, `ScoreBar` in SiteParts) use the new-UI cards, chips and colours, on every SEO screen. Classic is unchanged.
+- How: `modular/ai/useInterlinking.ts` holds the filters, counts and copy, moved unchanged from `InterlinkingView` (plus `linkSnippet`). `modular/ai/siteUi.ts` holds `SiteUiContext`, set to "newui" by `AIAssistantTab layout="newui"`. `AIAssistantTab` takes `views` (replacement components with the classic views' props); `SiteToolsScreen` passes the rebuilt ones. Styles in `newui/seo/seoScreens.css`; "/" in `newui/seo/useSlashFocus.ts`.
+- Files:
+  - New: src/newui/seo/{InterlinkingScreen.tsx,seoScreens.css,useSlashFocus.ts}, src/components/modular/ai/{useInterlinking.ts,siteUi.ts}.
+  - Changed: src/components/modular/ai/{InterlinkingView.tsx,SiteParts.tsx}, src/components/tabs/AIAssistantTab.tsx, src/newui/seo/SiteToolsScreen.tsx.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Columns picker and "…" row menu aren't built.
+  - Checked in a browser with fixture data only (desktop, phone, dark); the classic view wasn't opened (classic picks it from the sidebar), its code only moved into the hook. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → SEO control under the new-UI header (Content and SEO workspaces done)
 
 - What: `/app/seo/seo` renders `SeoControlScreen`: the new-UI header "SEO control" with the classic description as the lede; below it the classic SEO & Indexing Control Center (coverage, filters, editor drawer, Fill with Claude, Google product readiness, indexing endpoints), unchanged.
@@ -406,10 +420,3 @@
 - Files: src/newui/home/{HomeOverview.tsx,homeOverview.css,overviewModel.ts} (new) + overviewModel.test.ts (new, 5), src/services/dashboardData.ts (new, moved from DashboardOverview), src/components/tabs/DashboardOverview.tsx, src/newui/WorkspacePanel.tsx, src/newui/NewApp.tsx
 - Why: user chose Home overview as the first screen to move to the new design.
 - Watch: the prototype's "select a bar to open that month's invoices" isn't built (Invoices has no month link yet), so bars only show a tooltip. Delivery "Not delivered" is neutral grey rather than the prototype's purple. Checked in a browser with fixture data only (desktop, phone, dark); no DOM tests.
-
-### 2026-12-15 — New UI (prototype 1) at /app: workspaces, sub-tabs, dock, Ctrl K; classic stays the default
-
-- What: the "Aquakart CRM prototype 1" design as a second shell at `/app/<workspace>/<subtab>` (`src/newui/`). Floating glass header (logo, breadcrumb, Ctrl K search, theme, profile menu: Admin, Classic UI, Lock Ctrl L, Sign out), a pill row of sub-tabs with a sliding highlight, a floating dock of workspaces (Home, Sales, Billing, Customers, Social, Content, SEO, Catalog; phones: 4 + More) with Easy invoice beside it (Alt Q; Alt B opens Blog automation), and a command palette (every screen the login can open + Easy invoice, theme, open in classic, lock, sign out). Every sub-tab renders the existing classic tab (same services, drawers, permissions), mapped as in the prototype; new: Admin → Overview cards, Leads view and Customer source switches as URL params (`filter`, `source`), Quotations/Pre-invoices open a record from `?record=`. Tokens are the prototype's "Aqua crystal" (light) and "Aqua midnight" (dark), scoped to `.nui`. Switching: Quick nav "Try the new UI" (Alt U) or `/app` saves `aquacrm:ui=new`; then `/dashboard?tab=…` links (bookmarks, classic `navigate()` calls, login) redirect to the same screen in the new UI (`legacyToNewPath`); "Classic UI" saves `classic` and opens the same screen in the classic shell (`newToLegacyPath`). `ReportsTab` takes an optional `view` ("sales" | "gst") so Sales report and GST filing are separate sub-tabs.
-- Files: src/newui/{workspaces,legacyRoutes,uiPreference,useWorkspaceGates}.ts, src/newui/{NewApp,WorkspacePanel,CommandPalette,AdminIndex}.tsx, src/newui/newui.css, src/newui/legacyRoutes.test.ts (new, 5), src/App.tsx (routes, `ClassicOrNewDashboard`, Quick nav hidden on /app), src/config/quickActions.ts, src/components/tabs/ReportsTab.tsx
-- Why: user wants to move to the new UI/UX from the prototype zip gradually, keeping all utils and API behaviour from the current app.
-- Watch: screens inside are still the classic tabs, so some show their own title, inner tab switch or Easy invoice button next to the new chrome; replace them screen by screen in `WorkspacePanel`. Social → Settings shows the Blog Automation settings (where the Social media settings live). Classic dark mode keeps Tailwind `dark:` variants on the OS setting (tailwind.config has no `darkMode: "class"`), so some classic panels stay light in app dark mode in both shells; the new UI only fixes the tab titles. Prototype extras not built yet: theme picker, table density, dock magnify, notifications badge, demo-only tools.

@@ -1,8 +1,15 @@
 import { RefreshCw } from "lucide-react";
 import AIAssistantTab, {
   type AIAssistantView,
+  type AIAssistantViewOverrides,
 } from "../../components/tabs/AIAssistantTab";
+import InterlinkingScreen from "./InterlinkingScreen";
 import "../billing/invoicesScreen.css";
+import "./seoScreens.css";
+
+const VIEWS: AIAssistantViewOverrides = {
+  links: InterlinkingScreen,
+};
 
 function RefreshButton({
   onClick,
@@ -36,6 +43,7 @@ export default function SiteToolsScreen({ view }: { view: AIAssistantView }) {
       view={view}
       layout="newui"
       RefreshButton={RefreshButton}
+      views={VIEWS}
     />
   );
 }

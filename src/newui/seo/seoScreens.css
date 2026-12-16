@@ -1,0 +1,110 @@
+/* SEO workspace (new UI): shared pieces for the rebuilt SEO screens.
+   SiteParts render these classes when SiteUiContext is "newui". */
+.ni-stats.is-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 1279px) {
+  .ni-stats.is-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .ni-stats.is-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.nseo-pill {
+  text-transform: capitalize;
+}
+.nseo-type {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--neutral-bg);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.nseo-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+  color: var(--accent-text);
+  font-size: 12px;
+  text-decoration: none;
+}
+.nseo-route span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nseo-route svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.nseo-route:hover {
+  text-decoration: underline;
+}
+.nseo-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.nseo-score-track {
+  display: block;
+  width: 72px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--neutral-bg);
+  overflow: hidden;
+}
+.nseo-score-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text-2);
+}
+.nseo-score.is-good .nseo-score-track > span {
+  background: var(--good);
+}
+.nseo-score.is-warn .nseo-score-track > span {
+  background: var(--warn);
+}
+.nseo-score.is-bad .nseo-score-track > span {
+  background: var(--bad);
+}
+.nseo-score-value {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text);
+}
+.nseo-page-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 500;
+}
+.nseo-kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.nseo-suggestion {
+  font-size: 12px;
+  color: var(--accent-text);
+}
+.nseo-suggestion::before {
+  content: "→ ";
+}
+.nseo-arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
