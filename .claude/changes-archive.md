@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Billing → Pre-invoices rebuilt in the prototype design
+
+- What: `/app/billing/pre-invoices` now renders `PreInvoicesScreen`:
+  - Header with New pre-invoice (N; only with preinvoices.manage). The shell's Easy invoice pill hides here.
+  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
+  - Table with Pre-invoice (and "From <quotation>"), Date, Customer (name and phone), Items, Total, Status (plus "Payment: …" when it differs) and Link columns.
+  - Under each row: Open, plus Send link or Create & send link (same rules as classic; shows "Sending…" while in flight). A row click opens it.
+  - Server pages with Previous/Next.
+  - The same detail and form drawers, and the same no-access message.
+- How: `components/tabs/usePreInvoicesScreen.ts` holds the state, loading, link look-ups, send-link and search logic, moved unchanged from `PreInvoicesTab`. `PreInvoiceDialogs` (exported from PreInvoicesTab.tsx) wires the two drawers. The classic tab keeps its layout on top of them. The status chips use the new UI's tones (classic tones follow the OS dark setting).
+- Files:
+  - New: src/newui/billing/PreInvoicesScreen.tsx, src/components/tabs/usePreInvoicesScreen.ts.
+  - Changed: src/components/tabs/PreInvoicesTab.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
+- Why: user asked for the next screens.
+- Watch:
+  - The prototype's Calendar view and Columns picker aren't built.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); payment links were mocked as "none", and the detail drawer wasn't checked with data. No DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Quotations rebuilt in the prototype design
 
 - What: `/app/billing/quotations` now renders `QuotationsScreen`:

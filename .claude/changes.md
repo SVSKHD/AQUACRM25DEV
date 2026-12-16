@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → SEO control rebuilt in the prototype design (SEO workspace done)
+
+- What: `/app/seo/seo` now renders its own `SeoControlScreen` (it showed the classic control center under the new header):
+  - Header "SEO control" with the recommendations chip, Fill with Claude (N) and Add SEO (N).
+  - 4 summary cards (Total pages, Complete, Incomplete, Needs SEO); a click picks that status filter, as the classic cards did.
+  - Search pill ("/" focuses it; page, page key, route or SEO title, as classic), Status pill, Refresh.
+  - SEO coverage table: Page (and type), Page key, Route, SEO status chip, Missing. Under each row "Edit / review", "Review suggestion" or "Add SEO" (classic's third label is "NEEDS SEO") and Fill with Claude when not complete; a row click opens the editor. Pages of 25/50/100.
+  - Google product readiness table (Product, Merchant status, Identifiers, Google category, Missing; "N/M ready") and the three indexing endpoints.
+  - The same editor drawer (deep links, browser drafts, JSON and bulk import, Claude fill, Approve & Save, Enable / Disable) and Claude dialog.
+- How: `components/tabs/useSeoControl.ts` holds the helpers, state, loaders, deep links, drafts, imports, Claude fill and saves, moved unchanged from `SeoTab`. `SeoControlDialogs` (exported from SeoTab.tsx) holds the editor drawer and Claude dialog. SeoTab is classic only again (its `layout` prop is gone; the classic look is unchanged).
+- Files:
+  - New: src/components/tabs/useSeoControl.ts.
+  - Changed: src/components/tabs/SeoTab.tsx, src/newui/seo/{SeoControlScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - SeoTab's 12 existing lint problems moved with the code into useSeoControl.ts.
+  - The drawer keeps its classic look. Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was saved, the Claude dialog was opened and closed. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → Keywords rebuilt in the prototype design
 
 - What: `/app/seo/keywords` now renders `KeywordsScreen`:
@@ -402,21 +420,3 @@
   - The drawers keep their classic look, including the low-contrast tab labels and counts in the detail drawer header (same in classic).
   - Delete still uses the browser confirm (shared logic). Copy says "Copied" even when the browser refuses clipboard access (pre-existing).
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
-
-### 2026-12-15 — New UI: Billing → Pre-invoices rebuilt in the prototype design
-
-- What: `/app/billing/pre-invoices` now renders `PreInvoicesScreen`:
-  - Header with New pre-invoice (N; only with preinvoices.manage). The shell's Easy invoice pill hides here.
-  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
-  - Table with Pre-invoice (and "From <quotation>"), Date, Customer (name and phone), Items, Total, Status (plus "Payment: …" when it differs) and Link columns.
-  - Under each row: Open, plus Send link or Create & send link (same rules as classic; shows "Sending…" while in flight). A row click opens it.
-  - Server pages with Previous/Next.
-  - The same detail and form drawers, and the same no-access message.
-- How: `components/tabs/usePreInvoicesScreen.ts` holds the state, loading, link look-ups, send-link and search logic, moved unchanged from `PreInvoicesTab`. `PreInvoiceDialogs` (exported from PreInvoicesTab.tsx) wires the two drawers. The classic tab keeps its layout on top of them. The status chips use the new UI's tones (classic tones follow the OS dark setting).
-- Files:
-  - New: src/newui/billing/PreInvoicesScreen.tsx, src/components/tabs/usePreInvoicesScreen.ts.
-  - Changed: src/components/tabs/PreInvoicesTab.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
-- Why: user asked for the next screens.
-- Watch:
-  - The prototype's Calendar view and Columns picker aren't built.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); payment links were mocked as "none", and the detail drawer wasn't checked with data. No DOM tests.
