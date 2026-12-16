@@ -153,9 +153,11 @@ html.dark :is(.nui-drawer, .nui-modal) .liquid-checkbox-control {
 }
 
 /* ---------- Buttons ---------- */
+/* Also on /app pages (.nui): classic screens shown there (GST, analytics,
+   social) keep Liquid buttons, whose white highlight sat behind the label. */
 
-:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
-:is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
+:is(.nui, .nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
   border: 1px solid var(--line-2);
   background: var(--surface);
   color: var(--text);
@@ -169,50 +171,57 @@ html.dark :is(.nui-drawer, .nui-modal) .liquid-checkbox-control {
     border-color var(--dur-base) ease,
     color var(--dur-base) ease;
 }
-:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl) {
   /* Half the 44px height: a pill on one line, rounded when the label wraps. */
   border-radius: 22px;
   font-weight: 600;
 }
-:is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
   border-radius: 50%;
 }
-html.dark :is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
-html.dark :is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+html.dark :is(.nui, .nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
+html.dark
+  :is(.nui, .nui-drawer, .nui-modal)
+  .liquid-icon-button:not(.aqua-ctl) {
   background: var(--control-fill);
 }
-:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl):hover:not(:disabled),
-:is(.nui-drawer, .nui-modal)
+:is(.nui, .nui-drawer, .nui-modal)
+  .liquid-button:not(.aqua-ctl):hover:not(:disabled),
+:is(.nui, .nui-drawer, .nui-modal)
   .liquid-icon-button:not(.aqua-ctl):hover:not(:disabled) {
   transform: none;
   background: var(--surface-2);
 }
 html.dark
-  :is(.nui-drawer, .nui-modal)
+  :is(.nui, .nui-drawer, .nui-modal)
   .liquid-button:not(.aqua-ctl):hover:not(:disabled),
 html.dark
-  :is(.nui-drawer, .nui-modal)
+  :is(.nui, .nui-drawer, .nui-modal)
   .liquid-icon-button:not(.aqua-ctl):hover:not(:disabled) {
   background: var(--control-fill-hover);
 }
-:is(.nui-drawer, .nui-modal)
+:is(.nui, .nui-drawer, .nui-modal)
   .liquid-button:not(.aqua-ctl):active:not(:disabled),
-:is(.nui-drawer, .nui-modal)
+:is(.nui, .nui-drawer, .nui-modal)
   .liquid-icon-button:not(.aqua-ctl):active:not(:disabled) {
   transform: scale(0.97);
 }
 
-:is(.nui-drawer, .nui-modal) .liquid-button-ghost:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-button-ghost:not(.aqua-ctl) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
-html.dark :is(.nui-drawer, .nui-modal) .liquid-button-ghost:not(.aqua-ctl) {
+html.dark
+  :is(.nui, .nui-drawer, .nui-modal)
+  .liquid-button-ghost:not(.aqua-ctl) {
   background: transparent;
 }
 
-:is(.nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl),
-html.dark :is(.nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl),
+html.dark
+  :is(.nui, .nui-drawer, .nui-modal)
+  .liquid-button-primary:not(.aqua-ctl) {
   color: var(--on-accent);
   border-color: color-mix(in srgb, var(--accent) 70%, white);
   background:
@@ -232,10 +241,10 @@ html.dark :is(.nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl) {
     inset 0 -1px 0 rgba(0, 0, 0, 0.16),
     0 6px 16px -8px color-mix(in srgb, var(--accent) 75%, transparent);
 }
-:is(.nui-drawer, .nui-modal)
+:is(.nui, .nui-drawer, .nui-modal)
   .liquid-button-primary:not(.aqua-ctl):hover:not(:disabled),
 html.dark
-  :is(.nui-drawer, .nui-modal)
+  :is(.nui, .nui-drawer, .nui-modal)
   .liquid-button-primary:not(.aqua-ctl):hover:not(:disabled) {
   background:
     radial-gradient(
@@ -252,17 +261,19 @@ html.dark
 }
 
 /* Danger: a quiet red button, as in the prototype. */
-:is(.nui-drawer, .nui-modal) .liquid-button-danger:not(.aqua-ctl),
-html.dark :is(.nui-drawer, .nui-modal) .liquid-button-danger:not(.aqua-ctl) {
+:is(.nui, .nui-drawer, .nui-modal) .liquid-button-danger:not(.aqua-ctl),
+html.dark
+  :is(.nui, .nui-drawer, .nui-modal)
+  .liquid-button-danger:not(.aqua-ctl) {
   color: var(--bad);
   border-color: color-mix(in srgb, var(--bad) 30%, transparent);
   background: var(--bad-bg);
   box-shadow: none;
 }
-:is(.nui-drawer, .nui-modal)
+:is(.nui, .nui-drawer, .nui-modal)
   .liquid-button-danger:not(.aqua-ctl):hover:not(:disabled),
 html.dark
-  :is(.nui-drawer, .nui-modal)
+  :is(.nui, .nui-drawer, .nui-modal)
   .liquid-button-danger:not(.aqua-ctl):hover:not(:disabled) {
   background: color-mix(in srgb, var(--bad) 16%, var(--bad-bg));
 }

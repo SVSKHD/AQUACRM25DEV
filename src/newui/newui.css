@@ -42,11 +42,13 @@
   --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
   --target: 44px;
   color-scheme: light;
-  --good: #0b6b1f;
+  /* Status text is dark enough for 4.5:1 even where a tint lets the
+     wallpaper through (measured against the composited background). */
+  --good: #0a5c1b;
   --good-bg: rgba(12, 163, 12, 0.12);
-  --warn: #8a4b00;
+  --warn: #7a4100;
   --warn-bg: rgba(250, 178, 25, 0.2);
-  --bad: #b42323;
+  --bad: #a31f1f;
   --bad-bg: rgba(208, 59, 59, 0.11);
   --info: #0a57a9;
   --info-bg: rgba(5, 80, 162, 0.1);
@@ -718,6 +720,8 @@ html.dark .nui-panel .text-black {
 }
 html.dark .nui .nui-segmented button[aria-pressed="true"] {
   background: var(--control-fill-hover);
+  /* Accent text on the light pill is under 4.5:1 in dark mode. */
+  color: var(--text);
 }
 
 /* Admin overview cards */
@@ -1073,4 +1077,108 @@ html.dark .nui .nui-palette-option[aria-selected="true"] {
   .nui-dock-wrap {
     display: none !important;
   }
+}
+
+/* ---------- Classic content inside /app: readable on the wallpaper ---------- */
+/*
+ * Classic screens and parts shown in the new UI (tables, GST filing,
+ * analytics, assistant, Liquid fields) use slate-500 greys and a light
+ * cyan button gradient made for the classic page. On the new-UI wallpaper
+ * they fell below 4.5:1, so in light mode they take the new-UI text and
+ * accent colours.
+ */
+html:not(.dark) .nui {
+  --aqua-tx3: #4f5f71;
+  --liquid-control-muted: var(--text-2);
+  --liquid-primary-a: #0550a2;
+  --liquid-primary-b: #0a62b8;
+  --liquid-danger-a: #b42323;
+  --liquid-danger-b: #c53030;
+}
+html:not(.dark) .nui :is(.text-slate-500, .text-gray-500) {
+  color: var(--text-2);
+}
+html:not(.dark) .nui :is(.text-rose-500, .text-red-500) {
+  color: var(--bad);
+}
+html:not(.dark) .nui :is(.glass, .glass-card) {
+  color: var(--text-2);
+}
+html:not(.dark) .nui .text-rose-800 {
+  color: #881337;
+}
+html.dark .nui {
+  --aqua-tx3: var(--text-2);
+  --liquid-control-muted: var(--text-2);
+}
+html.dark
+  .nui.nui
+  :is(
+    .text-slate-500,
+    .dark\:text-white\/40,
+    .dark\:text-white\/45,
+    .dark\:text-white\/50,
+    .dark\:text-white\/55,
+    .dark\:text-white\/60,
+    .text-white\/50,
+    .text-white\/60
+  ) {
+  color: var(--text-2);
+}
+
+/* Classic cards (glass-card, LiquidPanel) on /app pages: the new-UI panel,
+   near-opaque and without blur, so their text reads the same over every
+   part of the wallpaper. Drawers and dialogs style theirs in
+   drawerContents.css. */
+.nui :is(.glass-card, .liquid-panel) {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.nui .glass-card::before {
+  display: none;
+}
+html.dark .nui :not(.is-primary) > kbd {
+  color: var(--text);
+}
+
+/* Liquid fields on /app pages take the new-UI field (as in drawers,
+   drawerContents.css): 10px corners, solid fill, hairline border, focus
+   ring, no glass. Bare inputs are left alone: the search pills hold some. */
+.nui
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    .liquid-dropdown-trigger
+  ) {
+  border-radius: var(--r-input) !important;
+  border: 1px solid var(--line-2) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: 0 1px 2px var(--edge) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+}
+html.dark
+  .nui
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    .liquid-dropdown-trigger
+  ) {
+  background: var(--control-fill) !important;
+}
+.nui :is(.liquid-field, .liquid-textarea, .liquid-select):focus,
+.nui .liquid-dropdown-trigger-open {
+  border-color: var(--focus) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
+}
+.nui .liquid-select-shell::before {
+  display: none;
 }

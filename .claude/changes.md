@@ -1,5 +1,24 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: review fixes (contrast, classic content on /app pages, labels)
+
+- What: a review of every `/app` screen in light, dark and on a phone (41 routes), with fixes for what it found:
+  - Light status colours are darker so chips and red/amber/green text reach 4.5:1 on the wallpaper: `--good` #0a5c1b, `--warn` #7a4100, `--bad` #a31f1f.
+  - Classic content still shown inside /app (GST filing, Live analytics, Sales report, Social screens, Assistant, the SEO views' parts) used classic greys (slate-500, white/40–60, `--aqua-tx3`, Liquid muted text) that were too faint on the wallpaper. They now use the new-UI secondary text colour (`--text-2`) in both themes; rose/red-500 text uses `--bad` in light.
+  - Classic cards (`glass-card`, `liquid-panel`) on /app pages get the new-UI card (surface, hairline, panel radius, no blur), so text on them is measured against a solid surface.
+  - Liquid fields and buttons on /app pages get the same prototype style as inside drawers (previous entry). The Liquid button's white highlight sat behind the label and made light primary buttons unreadable.
+  - Dark: the selected segment of a switch and `kbd` hints get the main text colour.
+  - Both UIs: the table "Rows per page" select (`AquaGenericTable`) had no accessible name; it now has `aria-label="Rows per page"`. No visual change.
+- How it was checked:
+  - axe-core on every route, plus a contrast check on the real composited pixels (axe can't see the wallpaper, which `.nui::before` paints, so its contrast results there are false positives).
+  - Light went from 154 failing text runs to 0, dark from 51 to 0. What's left is text under the dock or the top bar, and a fixture error toast.
+  - Focus is visible on every tabbed element; no horizontal overflow at desktop or phone widths.
+  - Fixture data only; nothing was saved. No DOM tests.
+- Files: src/newui/{newui.css,drawerContents.css}, src/components/modular/invoices/invoiceTable.tsx.
+- Watch:
+  - Not rebuilt yet (still the classic layout under the new shell): GST filing, Live analytics, Sales report, Social posts / studio / settings.
+  - Render errors seen in the crawl (analytics, sales report, orders, service reminders, SEO views, jobs) came from the generic fixture missing fields, not from the app.
+
 ### 2026-12-16 — New UI: closing animations for drawers and dialogs
 
 - What: inside `/app`, drawers and the new-UI dialogs now animate out instead of vanishing:
@@ -465,21 +484,3 @@
 - Watch:
   - The template form (`WhatsAppTemplateForm`) keeps its Liquid look.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes (mark read, close) went to a mock, no template was sent. No DOM tests.
-
-### 2026-12-15 — New UI: Customers → Service reminders rebuilt in the prototype design
-
-- What: `/app/customers/service-reminders` now renders `ServiceRemindersScreen`:
-  - Header "Service reminders"; the message after a confirmation update or Resend shows as a dismissible line (green for the two success texts, red otherwise; classic shows one blue panel).
-  - 4 summary cards: Total (server total), Sent, Confirmed (green), Failed (red); the last three count the loaded page, as classic, and say "On this page".
-  - Search pill ("/" focuses it, Enter searches on the server as before), Type, Delivery and Confirmation pills, Refresh.
-  - Table with Customer (name, phone), Invoice / Product (invoice link opens in a new tab), Reminder (type, due), Delivery (status chip, attempts, error code) and Confirmation (the same select: asks for optional notes, then saves; "By staff · time" or "Awaiting customer").
-  - Resend under each row (disabled while that row is working). Server pages with Previous/Next.
-- How: `components/tabs/useServiceRemindersScreen.ts` holds the types, options, loader, search, confirmation update and resend, moved unchanged from `ServiceRemindersTab`. The classic tab keeps its layout on top of it.
-- Files:
-  - New: src/newui/customers/ServiceRemindersScreen.tsx, src/components/tabs/useServiceRemindersScreen.ts.
-  - Changed: src/components/tabs/ServiceRemindersTab.tsx, src/newui/customers/customersScreen.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with the unfinished screens.
-- Watch:
-  - The notes prompt is still the browser prompt (shared logic). The existing `replaceAll` type error in the classic tab stays; the typecheck baseline stays 30.
-  - The prototype's Columns picker and "…" row menu aren't built.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.

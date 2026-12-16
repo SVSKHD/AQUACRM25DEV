@@ -714,6 +714,7 @@ export function AquaGenericTable<T>({
             <label className="flex items-center gap-2 font-semibold text-aqua-tx3">
               Rows
               <LiquidSelect
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
                 className="min-w-20 py-1.5"

@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Customers → Service reminders rebuilt in the prototype design
+
+- What: `/app/customers/service-reminders` now renders `ServiceRemindersScreen`:
+  - Header "Service reminders"; the message after a confirmation update or Resend shows as a dismissible line (green for the two success texts, red otherwise; classic shows one blue panel).
+  - 4 summary cards: Total (server total), Sent, Confirmed (green), Failed (red); the last three count the loaded page, as classic, and say "On this page".
+  - Search pill ("/" focuses it, Enter searches on the server as before), Type, Delivery and Confirmation pills, Refresh.
+  - Table with Customer (name, phone), Invoice / Product (invoice link opens in a new tab), Reminder (type, due), Delivery (status chip, attempts, error code) and Confirmation (the same select: asks for optional notes, then saves; "By staff · time" or "Awaiting customer").
+  - Resend under each row (disabled while that row is working). Server pages with Previous/Next.
+- How: `components/tabs/useServiceRemindersScreen.ts` holds the types, options, loader, search, confirmation update and resend, moved unchanged from `ServiceRemindersTab`. The classic tab keeps its layout on top of it.
+- Files:
+  - New: src/newui/customers/ServiceRemindersScreen.tsx, src/components/tabs/useServiceRemindersScreen.ts.
+  - Changed: src/components/tabs/ServiceRemindersTab.tsx, src/newui/customers/customersScreen.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The notes prompt is still the browser prompt (shared logic). The existing `replaceAll` type error in the classic tab stays; the typecheck baseline stays 30.
+  - The prototype's Columns picker and "…" row menu aren't built.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Orders rebuilt in the prototype design (Sales workspace done)
 
 - What: `/app/sales/orders` now renders `OrdersScreen`:
