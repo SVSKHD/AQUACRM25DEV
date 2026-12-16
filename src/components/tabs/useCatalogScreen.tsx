@@ -1,0 +1,953 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  clearFormDraft,
+  listFormDrafts,
+  usePersistentFormDraft,
+  type FormDraftRecord,
+} from "../../hooks/usePersistentFormDraft";
+import { useReducedMotion } from "framer-motion";
+import {
+  productsService,
+  categoriesService,
+  subcategoriesService,
+} from "../../services/apiService";
+import {
+  savedCategory,
+  type CategorySaveResult,
+} from "../../services/categoryPhotos";
+import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../Toast";
+import { useKeyboardShortcut } from "../../hooks/useKeyboardShortcut";
+import {
+  emptyProductForm,
+  productFormFromProduct,
+  validateProductForm,
+  type ProductForm,
+} from "../modular/products/productForm";
+import { describePhotoUpload, startUploadTask } from "../../utils/uploadTasks";
+import {
+  productAiErrorText,
+  productPageKey,
+  type ProductSeoCopy,
+} from "../../utils/productAi";
+import { productAiService } from "../../services/productAiService";
+import { extractArrayPayload } from "../../utils/apiPayload";
+import {
+  UNCATEGORIZED,
+  referenceId,
+  referenceTitle,
+} from "../../utils/catalogRefs";
+import {
+  filterAndSortProducts,
+  filterAndSortTaxonomy,
+  productCategoryKey,
+  productCounts,
+  productsPerTaxonomy,
+  type ActiveFilter,
+  type CatalogPhoto,
+  type CatalogProduct,
+  type CatalogTaxonomy,
+  type ProductSort,
+  type StockFilter,
+  type TaxonomySort,
+} from "../../utils/productList";
+
+export type Product = CatalogProduct;
+export type Category = CatalogTaxonomy;
+export type Subcategory = CatalogTaxonomy & { category_id: string };
+export type ApiResult = { data?: unknown; error?: string; errors?: unknown };
+export type RawRecord = Record<string, unknown>;
+
+export const emptyCategoryForm = () => ({
+  title: "",
+  description: "",
+  keywords: "",
+  photos: [] as CatalogPhoto[],
+});
+
+export const emptySubcategoryForm = () => ({
+  category_id: "",
+  title: "",
+  description: "",
+  keywords: "",
+  photos: [] as CatalogPhoto[],
+});
+
+export const formApiError = (
+  response: ApiResult | undefined,
+  fallback: string,
+) => {
+  const details = Array.isArray(response?.errors)
+    ? response.errors
+        .map((item: { field?: string; message?: string }) =>
+          [item?.field, item?.message].filter(Boolean).join(": "),
+        )
+        .filter(Boolean)
+    : [];
+
+  return [response?.error || fallback, ...details]
+    .filter((item, index, items) => item && items.indexOf(item) === index)
+    .join(" • ");
+};
+
+export const normalizePhotos = (photos: unknown): CatalogPhoto[] =>
+  Array.isArray(photos)
+    ? photos.map((photo) =>
+        typeof photo === "string"
+          ? { id: Math.random().toString(), secure_url: photo }
+          : (photo as CatalogPhoto),
+      )
+    : [];
+
+export const toCategory = (cat: RawRecord): Category => ({
+  ...(cat as unknown as Category),
+  id: String(cat._id || cat.id || ""),
+  title: String(cat.title || cat.name || ""),
+  photos: normalizePhotos(cat.photos),
+  keywords: String(cat.keywords || ""),
+});
+
+export const ACTIVE_OPTIONS = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
+export const STOCK_OPTIONS = [
+  { value: "all", label: "Any stock" },
+  { value: "in", label: "In stock" },
+  { value: "low", label: "Low stock (≤5)" },
+  { value: "out", label: "Out of stock" },
+];
+
+export const PRODUCT_SORT_OPTIONS = [
+  { value: "title-asc", label: "Name A–Z" },
+  { value: "title-desc", label: "Name Z–A" },
+  { value: "price-asc", label: "Price: low to high" },
+  { value: "price-desc", label: "Price: high to low" },
+  { value: "stock-asc", label: "Stock: low to high" },
+  { value: "stock-desc", label: "Stock: high to low" },
+];
+
+export const TAXONOMY_SORT_OPTIONS = [
+  { value: "title-asc", label: "Name A–Z" },
+  { value: "title-desc", label: "Name Z–A" },
+  { value: "products-desc", label: "Most products" },
+];
+
+export type PendingConfirm = {
+  title: string;
+  message: ReactNode;
+  confirmLabel?: string;
+  loadingLabel?: string;
+  action: () => Promise<void>;
+};
+
+export type ProductViewMode =
+  | "products"
+  | "categories"
+  | "subcategories"
+  | "blogs";
+
+/**
+ * Catalog state, loaders, filters, drafts, saves and deletes for products,
+ * categories and subcategories, shared by the classic ProductsTab and the
+ * new UI's catalog screens.
+ */
+export function useCatalogScreen(viewMode: ProductViewMode) {
+  const { showToast } = useToast();
+  const reduceMotion = useReducedMotion();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productSection, setProductSection] = useState<
+    "products" | "drafts" | "categories" | "subcategories"
+  >("products");
+  const [productDrafts, setProductDrafts] = useState<
+    FormDraftRecord<ProductForm>[]
+  >([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [showSubcategoryModal, setShowSubcategoryModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [editingSubcategory, setEditingSubcategory] =
+    useState<Subcategory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
+    null,
+  );
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const { user } = useAuth();
+
+  const [productForm, setProductForm] = useState(emptyProductForm);
+  const [categoryForm, setCategoryForm] = useState(emptyCategoryForm);
+  const [subcategoryForm, setSubcategoryForm] = useState(emptySubcategoryForm);
+
+  const [productQuery, setProductQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
+  const [stockFilter, setStockFilter] = useState<StockFilter>("all");
+  const [excludedProductCategories, setExcludedProductCategories] = useState<
+    string[]
+  >([]);
+  const [productSort, setProductSort] = useState<ProductSort>("title-asc");
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const [categorySort, setCategorySort] = useState<TaxonomySort>("title-asc");
+  const [subcategoryQuery, setSubcategoryQuery] = useState("");
+  const [subcategorySort, setSubcategorySort] =
+    useState<TaxonomySort>("title-asc");
+  const [excludedParents, setExcludedParents] = useState<string[]>([]);
+
+  const productDraft = usePersistentFormDraft({
+    key: `products:${editingProduct?._id || editingProduct?.id || "create"}`,
+    value: productForm,
+    onRestore: setProductForm,
+    enabled: showProductModal,
+  });
+  const categoryDraft = usePersistentFormDraft({
+    key: `categories:${editingCategory?.id || "create"}`,
+    value: categoryForm,
+    onRestore: setCategoryForm,
+    enabled: showCategoryModal,
+  });
+  const subcategoryDraft = usePersistentFormDraft({
+    key: `subcategories:${editingSubcategory?.id || "create"}`,
+    value: subcategoryForm,
+    onRestore: setSubcategoryForm,
+    enabled: showSubcategoryModal,
+  });
+
+  const refreshProductDrafts = useCallback(async () => {
+    const drafts = await listFormDrafts<ProductForm>("products:");
+    setProductDrafts(drafts);
+  }, []);
+
+  const showPhotoError = useCallback(
+    (message: string) => showToast(message, "error"),
+    [showToast],
+  );
+
+  useKeyboardShortcut(
+    "Escape",
+    () => {
+      if (pendingConfirm) return;
+      if (showProductModal) {
+        setShowProductModal(false);
+      } else if (showCategoryModal) {
+        setShowCategoryModal(false);
+      } else if (showSubcategoryModal) {
+        setShowSubcategoryModal(false);
+      }
+    },
+    showProductModal || showCategoryModal || showSubcategoryModal,
+  );
+
+  const fetchProducts = useCallback(async () => {
+    const { data, error } = (await productsService.getAll()) as ApiResult;
+    if (error) return error;
+
+    setProducts(
+      extractArrayPayload<RawRecord>(data).map((product) => {
+        const categoryReference = product.category ?? product.category_id;
+        const subcategoryReference =
+          product.subCategory ?? product.subcategory ?? product.subcategory_id;
+
+        return {
+          ...(product as Product),
+          id: String(product._id || product.id || ""),
+          category_id: referenceId(categoryReference),
+          subcategory_id: referenceId(subcategoryReference),
+          categories: referenceTitle(categoryReference)
+            ? { title: referenceTitle(categoryReference) }
+            : undefined,
+          subcategories: referenceTitle(subcategoryReference)
+            ? { title: referenceTitle(subcategoryReference) }
+            : undefined,
+        };
+      }),
+    );
+    return "";
+  }, []);
+
+  const fetchCategories = useCallback(async () => {
+    const { data, error } = (await categoriesService.getAll()) as ApiResult;
+    if (error) return error;
+    setCategories(extractArrayPayload<RawRecord>(data).map(toCategory));
+    return "";
+  }, []);
+
+  const fetchSubcategories = useCallback(async () => {
+    const { data, error } = (await subcategoriesService.getAll()) as ApiResult;
+    if (error) return error;
+    setSubcategories(
+      extractArrayPayload<RawRecord>(data).map((sub) => ({
+        ...(sub as unknown as Subcategory),
+        id: String(sub._id || sub.id || ""),
+        category_id: referenceId(sub.category ?? sub.category_id),
+        title: String(sub.title || sub.name || ""),
+        photos: normalizePhotos(sub.photos),
+        keywords: String(sub.keywords || ""),
+      })),
+    );
+    return "";
+  }, []);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    const errors = await Promise.all([
+      fetchProducts(),
+      fetchCategories(),
+      fetchSubcategories(),
+    ]);
+    const message = errors.filter(Boolean).join(" • ");
+    if (message) setLoadError(message);
+    setLoading(false);
+  }, [fetchProducts, fetchCategories, fetchSubcategories]);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  useEffect(() => {
+    if (viewMode === "products") {
+      void refreshProductDrafts();
+    }
+  }, [viewMode, showProductModal, productDraft.savedAt, refreshProductDrafts]);
+
+  // ---------- derived lists ----------
+  const counts = useMemo(() => productCounts(products), [products]);
+  const taxonomyCounts = useMemo(
+    () => productsPerTaxonomy(products),
+    [products],
+  );
+  const categoryTitle = useCallback(
+    (id?: string) =>
+      categories.find((category) => category.id === id)?.title || "",
+    [categories],
+  );
+  const categoryOptions = useMemo(
+    () =>
+      [...categories]
+        .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
+        .map((category) => ({
+          value: category.id,
+          label: category.title || "Untitled category",
+        })),
+    [categories],
+  );
+  const productCategoryFilterOptions = useMemo(() => {
+    const options = categoryOptions.filter((option) =>
+      products.some((product) => product.category_id === option.value),
+    );
+    return products.some(
+      (product) => productCategoryKey(product) === UNCATEGORIZED,
+    )
+      ? [...options, { value: UNCATEGORIZED, label: "Uncategorized" }]
+      : options;
+  }, [categoryOptions, products]);
+  const parentFilterOptions = useMemo(() => {
+    const options = categoryOptions.filter((option) =>
+      subcategories.some(
+        (subcategory) => subcategory.category_id === option.value,
+      ),
+    );
+    return subcategories.some((subcategory) => !subcategory.category_id)
+      ? [...options, { value: UNCATEGORIZED, label: "No parent" }]
+      : options;
+  }, [categoryOptions, subcategories]);
+
+  const visibleProducts = useMemo(
+    () =>
+      filterAndSortProducts(products, {
+        query: productQuery,
+        active: activeFilter,
+        stock: stockFilter,
+        excludedCategories: excludedProductCategories,
+        sort: productSort,
+      }),
+    [
+      products,
+      productQuery,
+      activeFilter,
+      stockFilter,
+      excludedProductCategories,
+      productSort,
+    ],
+  );
+  const visibleCategories = useMemo(
+    () =>
+      filterAndSortTaxonomy(
+        categories,
+        { query: categoryQuery, sort: categorySort },
+        (category) => taxonomyCounts.byCategory.get(category.id) || 0,
+      ),
+    [categories, categoryQuery, categorySort, taxonomyCounts],
+  );
+  const visibleSubcategories = useMemo(
+    () =>
+      filterAndSortTaxonomy(
+        subcategories,
+        { query: subcategoryQuery, sort: subcategorySort, excludedParents },
+        (subcategory) => taxonomyCounts.bySubcategory.get(subcategory.id) || 0,
+        (subcategory) => categoryTitle(subcategory.category_id),
+      ),
+    [
+      subcategories,
+      subcategoryQuery,
+      subcategorySort,
+      excludedParents,
+      taxonomyCounts,
+      categoryTitle,
+    ],
+  );
+
+  const productFiltersActive =
+    Boolean(productQuery.trim()) ||
+    activeFilter !== "all" ||
+    stockFilter !== "all" ||
+    excludedProductCategories.length > 0;
+  const clearProductFilters = () => {
+    setProductQuery("");
+    setActiveFilter("all");
+    setStockFilter("all");
+    setExcludedProductCategories([]);
+  };
+
+  // ---------- saves ----------
+  const handleProductSubmit = async () => {
+    const validationErrors = validateProductForm(productForm);
+    if (validationErrors.length) return validationErrors.join(" • ");
+
+    const { claudeSeo, ...formFields } = productForm;
+    const productData = {
+      ...formFields,
+      category: productForm.category_id || null,
+      subCategory: productForm.subcategory_id || null,
+      category_id: productForm.category_id || null,
+      subcategory_id: productForm.subcategory_id || null,
+      user_id: user?.id,
+    };
+
+    const productName = productForm.title.trim() || "Product";
+    const photoInfo = describePhotoUpload(productForm.photos);
+    const task = startUploadTask(
+      editingProduct ? `Updating ${productName}` : `Adding ${productName}`,
+      `Uploading ${photoInfo.text}…`,
+      0,
+    );
+    const onProgress = (fraction: number) =>
+      task.progress(
+        fraction < 1 ? fraction : null,
+        fraction < 1
+          ? `Uploading ${photoInfo.text}…`
+          : photoInfo.newPhotos
+            ? "Upload sent. Storing photos and saving the product…"
+            : "Saving the product…",
+      );
+
+    try {
+      const response = (
+        editingProduct
+          ? await productsService.update(
+              editingProduct._id || editingProduct.id,
+              productData,
+              onProgress,
+            )
+          : await productsService.create(productData, onProgress)
+      ) as ApiResult;
+
+      if (response.error) {
+        const message = formApiError(response, "Failed to save product");
+        task.fail(message);
+        return message;
+      }
+
+      task.done(
+        photoInfo.newPhotos ? `Saved with ${photoInfo.text}.` : "Saved.",
+      );
+      showToast(
+        editingProduct
+          ? "Product updated successfully"
+          : "Product created successfully",
+        "success",
+      );
+      if (claudeSeo) void saveClaudeSeo(claudeSeo, productForm);
+      setShowProductModal(false);
+      await productDraft.clearDraft();
+      setProductForm(emptyProductForm());
+      setEditingProduct(null);
+      setProductSection("products");
+      await Promise.all([fetchProducts(), refreshProductDrafts()]);
+      return "";
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to save product";
+      task.fail(message);
+      return message;
+    }
+  };
+
+  // Claude's reviewed SEO for the product page, saved once the product
+  // exists (the storefront page key comes from its slug, else its title).
+  const saveClaudeSeo = async (copy: ProductSeoCopy, form: ProductForm) => {
+    const pageKey = productPageKey(form.slug || form.title);
+    if (!pageKey) return;
+    const task = startUploadTask(
+      "Saving SEO from Claude",
+      "Product page title, description and keywords…",
+    );
+    const response = await productAiService.applySeo(pageKey, copy);
+    if (response.error) {
+      task.fail(
+        response.code === "UNKNOWN_PAGES"
+          ? "The product saved, but its storefront page wasn't found yet. Use Fill with Claude on the SEO screen once it appears."
+          : `The product saved, but its SEO didn't: ${productAiErrorText(response)}`,
+      );
+      return;
+    }
+    task.done("SEO saved for the product page.");
+  };
+
+  const handleCategorySubmit = async () => {
+    const categoryData = { ...categoryForm, user_id: user?.id };
+    try {
+      const response = (
+        editingCategory
+          ? await categoriesService.update(editingCategory.id, categoryData)
+          : await categoriesService.create(categoryData)
+      ) as CategorySaveResult;
+
+      if (response.error) {
+        const message = formApiError(response, "Failed to save category");
+        showToast(message, "error");
+        // A timed-out upload may still have saved on the server.
+        if (response.code === "TIMEOUT") void fetchCategories();
+        return message;
+      }
+
+      showToast(
+        editingCategory
+          ? "Category updated successfully"
+          : "Category created successfully",
+        "success",
+      );
+      if (response.warning) showToast(response.warning, "info");
+      setShowCategoryModal(false);
+      await categoryDraft.clearDraft();
+      setCategoryForm(emptyCategoryForm());
+      setEditingCategory(null);
+      // Update the list from the saved record; refetch only if it's missing.
+      const saved = toCategory(savedCategory(response.data) as RawRecord);
+      if (saved.id) {
+        setCategories((current) =>
+          current.some((category) => category.id === saved.id)
+            ? current.map((category) =>
+                category.id === saved.id ? saved : category,
+              )
+            : [saved, ...current],
+        );
+      } else {
+        await fetchCategories();
+      }
+      return "";
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to save category";
+      showToast(message, "error");
+      return message;
+    }
+  };
+
+  const handleSubcategorySubmit = async () => {
+    if (!subcategoryForm.category_id) return "Choose a parent category.";
+    const subcategoryData = {
+      ...subcategoryForm,
+      category: subcategoryForm.category_id,
+      user_id: user?.id,
+    };
+
+    try {
+      const response = (
+        editingSubcategory
+          ? await subcategoriesService.update(
+              editingSubcategory.id,
+              subcategoryData,
+            )
+          : await subcategoriesService.create(subcategoryData)
+      ) as ApiResult;
+
+      if (response.error)
+        return formApiError(response, "Failed to save subcategory");
+
+      showToast(
+        editingSubcategory
+          ? "Subcategory updated successfully"
+          : "Subcategory created successfully",
+        "success",
+      );
+      setShowSubcategoryModal(false);
+      await subcategoryDraft.clearDraft();
+      setSubcategoryForm(emptySubcategoryForm());
+      setEditingSubcategory(null);
+      await fetchSubcategories();
+      return "";
+    } catch (error) {
+      return error instanceof Error
+        ? error.message
+        : "Failed to save subcategory";
+    }
+  };
+
+  // ---------- confirmations ----------
+  const runPendingConfirm = async () => {
+    if (!pendingConfirm || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      await pendingConfirm.action();
+      setPendingConfirm(null);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Action failed",
+        "error",
+      );
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const strong = (text: string) => (
+    <span className="font-bold text-white">"{text}"</span>
+  );
+
+  const handleDeleteProduct = (product: Product) => {
+    const productId = product._id || product.id;
+    if (!productId) {
+      showToast("Unable to delete product because its ID is missing", "error");
+      return;
+    }
+    setPendingConfirm({
+      title: "Delete product?",
+      message: (
+        <p>
+          Delete {strong(product.title || "this product")}? This permanently
+          removes the saved product. Any local edit draft for it will also be
+          cleared.
+        </p>
+      ),
+      action: async () => {
+        const response = (await productsService.delete(productId)) as ApiResult;
+        if (response.error)
+          throw new Error(formApiError(response, "Failed to delete product"));
+        await clearFormDraft(`products:${productId}`);
+        await Promise.all([fetchProducts(), refreshProductDrafts()]);
+        showToast("Product deleted successfully", "success");
+      },
+    });
+  };
+
+  const handleDeleteCategory = (category: Category) => {
+    const used = taxonomyCounts.byCategory.get(category.id) || 0;
+    setPendingConfirm({
+      title: "Delete category?",
+      message: (
+        <div className="space-y-2">
+          <p>Delete category {strong(category.title)}?</p>
+          {used > 0 && (
+            <p className="text-amber-300">
+              {used} product{used === 1 ? " uses" : "s use"} this category.
+            </p>
+          )}
+        </div>
+      ),
+      action: async () => {
+        const response = (await categoriesService.delete(
+          category.id,
+        )) as ApiResult;
+        if (response.error)
+          throw new Error(formApiError(response, "Failed to delete category"));
+        await fetchCategories();
+        showToast("Category deleted successfully", "success");
+      },
+    });
+  };
+
+  const handleDeleteSubcategory = (subcategory: Subcategory) => {
+    const used = taxonomyCounts.bySubcategory.get(subcategory.id) || 0;
+    setPendingConfirm({
+      title: "Delete subcategory?",
+      message: (
+        <div className="space-y-2">
+          <p>Delete subcategory {strong(subcategory.title)}?</p>
+          {used > 0 && (
+            <p className="text-amber-300">
+              {used} product{used === 1 ? " uses" : "s use"} this subcategory.
+            </p>
+          )}
+        </div>
+      ),
+      action: async () => {
+        const response = (await subcategoriesService.delete(
+          subcategory.id,
+        )) as ApiResult;
+        if (response.error)
+          throw new Error(
+            formApiError(response, "Failed to delete subcategory"),
+          );
+        await fetchSubcategories();
+        showToast("Subcategory deleted successfully", "success");
+      },
+    });
+  };
+
+  const handleDeleteProductDraft = (draft: FormDraftRecord<ProductForm>) => {
+    const title = draft.value.title?.trim() || "Untitled product";
+    setPendingConfirm({
+      title: "Delete draft?",
+      confirmLabel: "Delete draft",
+      message: (
+        <p>
+          Delete draft {strong(title)}? This only removes the locally saved
+          draft. It does not delete a published product.
+        </p>
+      ),
+      action: async () => {
+        await clearFormDraft(draft.key);
+        await refreshProductDrafts();
+        showToast("Product draft deleted", "success");
+      },
+    });
+  };
+
+  const clearProductForm = () => {
+    const title = productForm.title?.trim() || "this product";
+    setPendingConfirm({
+      title: "Clear draft?",
+      confirmLabel: "Clear draft",
+      loadingLabel: "Clearing…",
+      message: (
+        <p>
+          Clear the draft for {strong(title)}? Unsaved changes will be removed
+          and the editor will close.
+        </p>
+      ),
+      action: async () => {
+        setShowProductModal(false);
+        await productDraft.clearDraft();
+        setProductForm(emptyProductForm());
+        setEditingProduct(null);
+        await refreshProductDrafts();
+        showToast("Product draft cleared", "success");
+      },
+    });
+  };
+
+  // ---------- open editors ----------
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setProductForm(productFormFromProduct(product, subcategories));
+    setShowProductModal(true);
+  };
+
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setCategoryForm({
+      title: category.title,
+      description: category.description || "",
+      keywords: category.keywords || "",
+      photos: category.photos || [],
+    });
+    setShowCategoryModal(true);
+  };
+
+  const handleEditSubcategory = (subcategory: Subcategory) => {
+    setEditingSubcategory(subcategory);
+    setSubcategoryForm({
+      category_id: subcategory.category_id,
+      title: subcategory.title,
+      description: subcategory.description || "",
+      keywords: subcategory.keywords || "",
+      photos: subcategory.photos || [],
+    });
+    setShowSubcategoryModal(true);
+  };
+
+  const openCreateProduct = () => {
+    setEditingProduct(null);
+    setProductForm(emptyProductForm());
+    setShowProductModal(true);
+  };
+
+  const handleResumeProductDraft = (draft: FormDraftRecord<ProductForm>) => {
+    const draftProductId = draft.key.replace(/^products:/, "");
+    const product =
+      draftProductId === "create"
+        ? null
+        : products.find(
+            (item) => String(item._id || item.id) === String(draftProductId),
+          ) || null;
+
+    if (draftProductId !== "create" && !product) {
+      showToast(
+        "The original product no longer exists. Delete this stale draft or create a new product.",
+        "error",
+      );
+      return;
+    }
+
+    const baseForm = product
+      ? productFormFromProduct(product, subcategories)
+      : emptyProductForm();
+
+    setEditingProduct(product);
+    setProductForm({
+      ...baseForm,
+      ...(draft.value || {}),
+      photos: Array.isArray(draft.value?.photos)
+        ? draft.value.photos
+        : baseForm.photos,
+      category_id: draft.value?.category_id || baseForm.category_id || "",
+      subcategory_id:
+        draft.value?.subcategory_id || baseForm.subcategory_id || "",
+    });
+    setShowProductModal(true);
+  };
+
+  const openCreateCategory = () => {
+    setEditingCategory(null);
+    setCategoryForm(emptyCategoryForm());
+    setShowCategoryModal(true);
+  };
+
+  const openCreateSubcategory = () => {
+    setEditingSubcategory(null);
+    setSubcategoryForm(emptySubcategoryForm());
+    setShowSubcategoryModal(true);
+  };
+
+  const clearCategoryForm = async () => {
+    await categoryDraft.clearDraft();
+    setCategoryForm(emptyCategoryForm());
+    setEditingCategory(null);
+    showToast("Category draft cleared", "success");
+  };
+
+  const clearSubcategoryForm = async () => {
+    await subcategoryDraft.clearDraft();
+    setSubcategoryForm(emptySubcategoryForm());
+    setEditingSubcategory(null);
+    showToast("Subcategory draft cleared", "success");
+  };
+
+  return {
+    showToast,
+    reduceMotion,
+    products,
+    setProducts,
+    productSection,
+    setProductSection,
+    productDrafts,
+    setProductDrafts,
+    categories,
+    setCategories,
+    subcategories,
+    setSubcategories,
+    showProductModal,
+    setShowProductModal,
+    showCategoryModal,
+    setShowCategoryModal,
+    showSubcategoryModal,
+    setShowSubcategoryModal,
+    editingProduct,
+    setEditingProduct,
+    editingCategory,
+    setEditingCategory,
+    editingSubcategory,
+    setEditingSubcategory,
+    loading,
+    setLoading,
+    loadError,
+    setLoadError,
+    pendingConfirm,
+    setPendingConfirm,
+    confirmBusy,
+    setConfirmBusy,
+    user,
+    productForm,
+    setProductForm,
+    categoryForm,
+    setCategoryForm,
+    subcategoryForm,
+    setSubcategoryForm,
+    productQuery,
+    setProductQuery,
+    activeFilter,
+    setActiveFilter,
+    stockFilter,
+    setStockFilter,
+    excludedProductCategories,
+    setExcludedProductCategories,
+    productSort,
+    setProductSort,
+    categoryQuery,
+    setCategoryQuery,
+    categorySort,
+    setCategorySort,
+    subcategoryQuery,
+    setSubcategoryQuery,
+    subcategorySort,
+    setSubcategorySort,
+    excludedParents,
+    setExcludedParents,
+    productDraft,
+    categoryDraft,
+    subcategoryDraft,
+    refreshProductDrafts,
+    showPhotoError,
+    fetchProducts,
+    fetchCategories,
+    fetchSubcategories,
+    fetchAll,
+    counts,
+    taxonomyCounts,
+    categoryTitle,
+    categoryOptions,
+    productCategoryFilterOptions,
+    parentFilterOptions,
+    visibleProducts,
+    visibleCategories,
+    visibleSubcategories,
+    productFiltersActive,
+    clearProductFilters,
+    handleProductSubmit,
+    saveClaudeSeo,
+    handleCategorySubmit,
+    handleSubcategorySubmit,
+    runPendingConfirm,
+    strong,
+    handleDeleteProduct,
+    handleDeleteCategory,
+    handleDeleteSubcategory,
+    handleDeleteProductDraft,
+    clearProductForm,
+    handleEditProduct,
+    handleEditCategory,
+    handleEditSubcategory,
+    openCreateProduct,
+    handleResumeProductDraft,
+    openCreateCategory,
+    openCreateSubcategory,
+    clearCategoryForm,
+    clearSubcategoryForm,
+    viewMode,
+  };
+}
+
+export type CatalogScreenState = ReturnType<typeof useCatalogScreen>;

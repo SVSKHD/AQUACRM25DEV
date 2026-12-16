@@ -6,6 +6,8 @@ import { type PaymentFilter } from "../components/tabs/LeadsTab";
 import LeadsScreen from "./sales/LeadsScreen";
 import DealsScreen from "./sales/DealsScreen";
 import ActivitiesScreen from "./sales/ActivitiesScreen";
+import ProductsScreen from "./catalog/ProductsScreen";
+import TaxonomyScreen from "./catalog/TaxonomyScreen";
 import OrdersScreen from "./sales/OrdersScreen";
 import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
 import CustomersScreen from "./customers/CustomersScreen";
@@ -196,13 +198,13 @@ export default function WorkspacePanel({
       panel = <AIAssistantTab view="data" />;
       break;
     case "catalog/products":
-      panel = <ProductsTab viewMode="products" />;
+      panel = <ProductsScreen />;
       break;
     case "catalog/categories":
-      panel = <ProductsTab viewMode="categories" />;
+      panel = <TaxonomyScreen kind="categories" />;
       break;
     case "catalog/subcategories":
-      panel = <ProductsTab viewMode="subcategories" />;
+      panel = <TaxonomyScreen kind="subcategories" />;
       break;
     case "catalog/stock":
       panel = <StockTab />;

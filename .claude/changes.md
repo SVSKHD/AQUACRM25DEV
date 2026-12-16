@@ -1,5 +1,27 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Catalog → Products, Categories, Subcategories rebuilt in the prototype design
+
+- What:
+  - `/app/catalog/products` renders `ProductsScreen`:
+    - Header with Add product (N).
+    - 4 summary cards: Products ("N inactive"), Active, Low stock ("5 or fewer"), Out of stock. Low and Out of stock toggle the stock filter, as the classic chips did.
+    - Products (N) | Drafts (N) switch (classic also listed Categories / Subcategories there; they are their own sub-tabs here).
+    - Search pill ("/" focuses it), Category (one category or all; classic multi-select still works in classic), Status, Stock and Sort pills, Grid | Table switch (remembered in this browser), Refresh. "Showing X of Y products" with Clear filters.
+    - Grid: cards with first photo, title, brand · subcategory, price (struck price and "% off" when discounted), stock chip, Inactive chip, Edit and Delete. Table: Product (photo, title, brand · SKU), Category / Subcategory, Price, Stock, Status, with Edit / Delete under each row. A card or row click opens the editor.
+    - Drafts: the same list (Resume, Delete draft, "Original product is no longer available").
+    - The load error line with Retry.
+  - `/app/catalog/categories` and `/app/catalog/subcategories` render `TaxonomyScreen`: header with Add category / Add subcategory (N), search, (Category pill for subcategories), Sort pill, Refresh; table with Title (photo, first line of the description), Category (subcategories), Products, Keywords (first 4); Edit / Delete under each row, row click edits.
+- How: `components/tabs/useCatalogScreen.tsx` holds the types, options, helpers, loaders, filters, drafts, saves and deletes, moved unchanged from `ProductsTab`. `CatalogDialogs` (exported from ProductsTab.tsx) holds the product and taxonomy drawers, the upload pop-up and the delete confirm. The classic tab (also used for Content → Blogs) keeps its layout on top of them.
+- Files:
+  - New: src/newui/catalog/{ProductsScreen.tsx,TaxonomyScreen.tsx,catalogScreens.css}, src/components/tabs/useCatalogScreen.tsx.
+  - Changed: src/components/tabs/ProductsTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Catalog screens next.
+- Watch:
+  - The drawers and delete confirm keep their classic look. The prototype's Columns picker and "…" row menu aren't built.
+  - The Category pill picks one category; a several-category pick made otherwise shows as "Several".
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic, Blogs); nothing was saved or deleted. No DOM tests.
+
 ### 2026-12-16 — New UI: Customers → Broadcasts rebuilt in the prototype design (Customers workspace done)
 
 - What: `/app/customers/broadcasts` now renders `BroadcastsScreen`:
@@ -297,10 +319,3 @@
 - What: the blog picker was always empty because GET /all-blogs answers `{ success, data: [...] }` and the tab only read a bare list or `blogs`. New `normalizeStudioBlogs` reads all three shapes (same as Products → Blogs via `extractArrayPayload`); type to search, pick a blog, Generate.
 - Files: src/utils/imageStudio.ts (`normalizeStudioBlogs`, `StudioBlogOption`) + test (+1), src/components/tabs/ImageStudioTab.tsx
 - Why: user reported that choosing "From a blog" showed no blog titles.
-
-### 2026-12-09 — Blog Automation: Image studio (Generate → Claude concept → GPT Image → logo → draft), queue and requeue
-
-- What: new third view "Image studio" (Slot board | Image studio | Settings, also in the sidebar). Status line (GPT Image ready or the server's problems, model, cost per picture, budget left, pictures used today). With settings.manage: "New post" with A topic / From a blog (searchable blog list) and an optional note for Claude; Generate opens a confirm with the estimate and budget, then `POST /content-automation/studio` with one requestId per press (kept after a network failure so a resend can't queue twice). Queue (newest first, refreshes every 8 s while something runs, else 30 s): status, 6-step bar (Queued → Concept → GPT photo → Logo → Checked → Draft), error, Claude's concept (eyebrow, headline, subline, the scene sent to GPT Image, caption), GPT photo and the final post with logo, model and cost, Review in Social Posts, Details (job drawer), Retry / Run now / Cancel (existing job actions), and Requeue: "New photo, same concept" or "New concept" (each confirmed with the cost).
-- Files: src/components/tabs/ImageStudioTab.tsx (new), src/utils/imageStudio.ts (new) + imageStudio.test.ts (new, 3), src/services/contentAutomationService.ts (`getStudio`, `generateStudio`, `requeueStudio`), src/components/modular/content/ContentViewSwitch.tsx, src/components/tabs/ContentAutomationTab.tsx (view id), src/pages/Dashboard.tsx
-- Why: user wants to press Generate, have Claude make the concept and GPT Image make the picture from the same concept with the Aquakart logo, plus a queue and requeue (backend AQUAKARTBACKEND feat/image-studio).
-- Watch: needs the backend deployed (404 → "isn't available on the server yet"). Generate is disabled while GPT Image isn't ready or today's limit is used. Each Generate/Requeue is one paid picture; Retry reuses a picture already paid for. Posts are never published from here.
