@@ -235,6 +235,35 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // --- Threads cross-post -------------------------------------------------------
+
+  // "Also post to Threads" tick before publishing (true/false, or null to
+  // follow Blog Automation → Settings social.threads.crossPost).
+  async setThreadsOption(
+    postId: string,
+    enabled: boolean | null,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(postId, "/threads-option"), {
+        enabled,
+      }),
+    );
+  },
+
+  // Post to Threads / Try again for a published post (never Instagram).
+  async retryThreads(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/threads/retry"), {}),
+    );
+  },
+
+  // Gives up on Threads for this post so its temporary media can be cleaned.
+  async skipThreads(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/threads/skip"), {}),
+    );
+  },
+
   // --- Publish now / Schedule --------------------------------------------------
 
   // at: UTC ISO time, or null for Publish now. Again on a scheduled post =

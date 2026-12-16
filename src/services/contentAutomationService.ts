@@ -107,6 +107,18 @@ export const createContentAutomationService = (transport: Transport = api) => ({
     );
   },
 
+  // Saves only the given part of the settings (the server merges objects key
+  // by key, e.g. { social: { threads: { crossPost: true } } }).
+  async patchSettings(
+    patch: Record<string, unknown>,
+  ): Promise<Result<ContentAutomationView>> {
+    return viewFrom(
+      await transport.put<Envelope>("/content-automation/settings", {
+        settings: patch,
+      }),
+    );
+  },
+
   async setSecret(
     name: string,
     value: string,
