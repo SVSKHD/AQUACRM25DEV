@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Sales → Activities rebuilt in the prototype design
+
+- What: `/app/sales/activities` now renders `ActivitiesScreen`:
+  - Header "Sales activities" with Add activity (N).
+  - 3 summary cards: Pending, Overdue (red when above zero), Completed (green). Same counts as classic.
+  - Search pill ("/" focuses it; new: narrows the loaded list by title, notes, type or related record, the server call is unchanged), Status and Type pills, Refresh.
+  - Table with Activity (title, crossed out when completed; first line of the notes), Type (icon and name), Related to ("Lead · name"), Due (red when overdue, same rule as classic) and Status (Completed / Overdue / Pending).
+  - Under each row: Complete or Reopen (the classic round icon), Edit, Delete. A row click opens the edit drawer.
+- How: `components/tabs/useActivitiesScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `ActivitiesTab`. `ActivityDialogs` (exported from ActivitiesTab.tsx) holds the form drawer. The classic tab keeps its list.
+- Files:
+  - New: src/newui/sales/ActivitiesScreen.tsx, src/components/tabs/useActivitiesScreen.ts.
+  - Changed: src/components/tabs/ActivitiesTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - Two existing type errors in the activity save moved with the code; the typecheck baseline stays 32.
+  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Deals rebuilt in the prototype design
 
 - What: `/app/sales/deals` now renders `DealsScreen`:

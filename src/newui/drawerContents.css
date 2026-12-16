@@ -1,0 +1,389 @@
+/*
+ * New UI: what's inside drawers and centred dialogs.
+ *
+ * Drawers (ResizableFloatingSidebar, "nui-drawer") and dialogs ("nui-modal")
+ * hold the classic forms: Liquid fields, dropdowns, tick boxes and buttons,
+ * LiquidPanel / FormSection cards and uppercase section titles. Inside /app
+ * they take the prototype's form look instead: flat sections split by a
+ * hairline, sentence-case titles, 10px fields with a focus ring, pill
+ * buttons. Only appearance changes; the markup and behaviour are the
+ * classic ones. Classic drawers and dialogs never get these classes.
+ *
+ * No backdrop blur and no hover lift: these surfaces are opaque and scroll.
+ */
+
+/* ---------- Fields ---------- */
+
+:is(.nui-drawer, .nui-modal)
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ):not([type="color"]):not(.liquid-dropdown-search-input):not(
+        .easy-inline
+      ),
+    textarea,
+    select
+  ),
+:is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
+  border-radius: var(--r-input) !important;
+  border: 1px solid var(--line-2) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: 0 1px 2px var(--edge) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  transition:
+    border-color var(--dur-base) ease,
+    box-shadow var(--dur-base) ease,
+    background-color var(--dur-base) ease !important;
+}
+html.dark
+  :is(.nui-drawer, .nui-modal)
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ):not([type="color"]):not(.liquid-dropdown-search-input):not(
+        .easy-inline
+      ),
+    textarea,
+    select
+  ),
+html.dark :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
+  background: var(--control-fill) !important;
+}
+
+:is(.nui-drawer, .nui-modal)
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ):not([type="color"]):not(.liquid-dropdown-search-input):not(
+        .easy-inline
+      ),
+    textarea,
+    select
+  ):hover:not(:focus):not(:disabled),
+:is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger:hover {
+  border-color: color-mix(in srgb, var(--text-2) 55%, var(--line-2)) !important;
+}
+
+:is(.nui-drawer, .nui-modal)
+  :is(
+    .liquid-field,
+    .liquid-textarea,
+    .liquid-select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ):not([type="color"]):not(.liquid-dropdown-search-input):not(
+        .easy-inline
+      ),
+    textarea,
+    select
+  ):focus,
+:is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger-open {
+  border-color: var(--focus) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
+}
+
+:is(.nui-drawer, .nui-modal) :is(input, textarea, select):disabled,
+:is(.nui-drawer, .nui-modal) :is(input, textarea)[readonly] {
+  background: var(--surface-2) !important;
+}
+
+:is(.nui-drawer, .nui-modal) :is(.liquid-field, .liquid-textarea)::placeholder,
+:is(.nui-drawer, .nui-modal) :is(input, textarea)::placeholder {
+  color: color-mix(in srgb, var(--text-2) 85%, transparent);
+}
+
+:is(.nui-drawer, .nui-modal) .liquid-select-shell {
+  border-radius: var(--r-input);
+}
+:is(.nui-drawer, .nui-modal) .liquid-select-shell::before {
+  display: none;
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-dropdown-trigger-open
+  .liquid-dropdown-icon {
+  color: var(--accent-text);
+}
+
+:is(.nui-drawer, .nui-modal) .liquid-label {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Tick boxes */
+:is(.nui-drawer, .nui-modal) .liquid-checkbox {
+  font-weight: 500;
+}
+:is(.nui-drawer, .nui-modal) .liquid-checkbox-control {
+  border-radius: 6px;
+  border-color: var(--line-2);
+  background: var(--surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.dark :is(.nui-drawer, .nui-modal) .liquid-checkbox-control {
+  background: var(--control-fill);
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-checkbox-input:is(:checked, :indeterminate)
+  + .liquid-checkbox-control {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: none;
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-checkbox-input:focus-visible
+  + .liquid-checkbox-control {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+}
+
+/* ---------- Buttons ---------- */
+
+:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
+:is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px var(--edge);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  letter-spacing: 0;
+  transition:
+    transform var(--dur-fast, 120ms) var(--ease-out, ease-out),
+    background-color var(--dur-base) ease,
+    border-color var(--dur-base) ease,
+    color var(--dur-base) ease;
+}
+:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl) {
+  /* Half the 44px height: a pill on one line, rounded when the label wraps. */
+  border-radius: 22px;
+  font-weight: 600;
+}
+:is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+  border-radius: 50%;
+}
+html.dark :is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl),
+html.dark :is(.nui-drawer, .nui-modal) .liquid-icon-button:not(.aqua-ctl) {
+  background: var(--control-fill);
+}
+:is(.nui-drawer, .nui-modal) .liquid-button:not(.aqua-ctl):hover:not(:disabled),
+:is(.nui-drawer, .nui-modal)
+  .liquid-icon-button:not(.aqua-ctl):hover:not(:disabled) {
+  transform: none;
+  background: var(--surface-2);
+}
+html.dark
+  :is(.nui-drawer, .nui-modal)
+  .liquid-button:not(.aqua-ctl):hover:not(:disabled),
+html.dark
+  :is(.nui-drawer, .nui-modal)
+  .liquid-icon-button:not(.aqua-ctl):hover:not(:disabled) {
+  background: var(--control-fill-hover);
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-button:not(.aqua-ctl):active:not(:disabled),
+:is(.nui-drawer, .nui-modal)
+  .liquid-icon-button:not(.aqua-ctl):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:is(.nui-drawer, .nui-modal) .liquid-button-ghost:not(.aqua-ctl) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+html.dark :is(.nui-drawer, .nui-modal) .liquid-button-ghost:not(.aqua-ctl) {
+  background: transparent;
+}
+
+:is(.nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl),
+html.dark :is(.nui-drawer, .nui-modal) .liquid-button-primary:not(.aqua-ctl) {
+  color: var(--on-accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, white);
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgba(255, 255, 255, 0.3),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 82%, white) 0%,
+      var(--accent) 52%,
+      color-mix(in srgb, var(--accent) 86%, black) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 6px 16px -8px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-button-primary:not(.aqua-ctl):hover:not(:disabled),
+html.dark
+  :is(.nui-drawer, .nui-modal)
+  .liquid-button-primary:not(.aqua-ctl):hover:not(:disabled) {
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgba(255, 255, 255, 0.36),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 74%, white) 0%,
+      color-mix(in srgb, var(--accent) 92%, white) 52%,
+      var(--accent) 100%
+    );
+}
+
+/* Danger: a quiet red button, as in the prototype. */
+:is(.nui-drawer, .nui-modal) .liquid-button-danger:not(.aqua-ctl),
+html.dark :is(.nui-drawer, .nui-modal) .liquid-button-danger:not(.aqua-ctl) {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 30%, transparent);
+  background: var(--bad-bg);
+  box-shadow: none;
+}
+:is(.nui-drawer, .nui-modal)
+  .liquid-button-danger:not(.aqua-ctl):hover:not(:disabled),
+html.dark
+  :is(.nui-drawer, .nui-modal)
+  .liquid-button-danger:not(.aqua-ctl):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 16%, var(--bad-bg));
+}
+
+/* ---------- Sections ---------- */
+
+/*
+ * A form's top-level groups (FormSection, or a LiquidPanel that isn't inside
+ * another) become flat sections split by a hairline, as in the prototype.
+ * Panels nested inside them stay boxes, in the quieter new-UI surface.
+ */
+.nui-drawer .nui-drawer-body .aqua-form-section,
+.nui-drawer
+  .nui-drawer-body
+  .liquid-panel:not(.liquid-panel .liquid-panel):not(
+    .aqua-form-section .liquid-panel
+  ) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 4px 0 24px;
+}
+.nui-drawer-body
+  :is(
+    .aqua-form-section,
+    .liquid-panel:not(.liquid-panel .liquid-panel):not(
+        .aqua-form-section .liquid-panel
+      )
+  ):last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+:is(.nui-drawer, .nui-modal) .liquid-panel .liquid-panel,
+:is(.nui-drawer, .nui-modal) .aqua-form-section .liquid-panel,
+.nui-modal .liquid-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.dark :is(.nui-drawer, .nui-modal) .liquid-panel .liquid-panel,
+html.dark :is(.nui-drawer, .nui-modal) .aqua-form-section .liquid-panel,
+html.dark .nui-modal .liquid-panel {
+  background: var(--control-fill);
+}
+
+:is(.nui-drawer, .nui-modal)
+  :is(h2, h3, h4).aqua-form-section-title.aqua-form-section-title,
+:is(.nui-drawer, .nui-modal)
+  :is(h2, h3, h4).aqua-section-title.aqua-section-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+:is(.nui-drawer, .nui-modal) .aqua-section-title svg {
+  color: var(--accent-text);
+}
+:is(.nui-drawer, .nui-modal) p.aqua-form-section-desc.aqua-form-section-desc {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Sentence case: no uppercase tracked labels (prototype). */
+:is(.nui-drawer, .nui-modal) .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Lighter emphasis than classic's 800–900 weights. */
+.nui-drawer-body :is(.font-black, .font-extrabold) {
+  font-weight: 650;
+}
+
+/* Callout cards: the classic 24px corners become the new-UI panel radius. */
+.nui-drawer-body .rounded-3xl {
+  border-radius: var(--r-panel);
+}
+
+/* ---------- No purple ---------- */
+/*
+ * Classic marks AI helpers in violet. The new UI has no purple: they use
+ * the accent instead.
+ */
+:is(.nui-drawer, .nui-modal)
+  :is([class*="bg-violet-"], [class*="bg-purple-"], [class*="bg-fuchsia-"]):not(
+    .text-white
+  ) {
+  background-color: var(--accent-soft);
+}
+:is(.nui-drawer, .nui-modal)
+  :is(
+    [class*="border-violet-"],
+    [class*="border-purple-"],
+    [class*="border-fuchsia-"]
+  ) {
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+:is(.nui-drawer, .nui-modal)
+  :is(
+    [class*="text-violet-"],
+    [class*="text-purple-"],
+    [class*="text-fuchsia-"]
+  ) {
+  color: var(--accent-text);
+}
+:is(.nui-drawer, .nui-modal)
+  :is(
+    [class*="bg-violet-"],
+    [class*="bg-purple-"],
+    [class*="bg-fuchsia-"]
+  ).text-white {
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}

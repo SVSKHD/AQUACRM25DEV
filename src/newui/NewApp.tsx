@@ -38,6 +38,7 @@ import { DrawerLookContext } from "../components/ui/drawerTheme";
 import "./newui.css";
 import "./drawers.css";
 import "./dialogs.css";
+import "./drawerContents.css";
 
 /*
  * New UI shell (from the "Aquakart CRM prototype 1" design): floating glass

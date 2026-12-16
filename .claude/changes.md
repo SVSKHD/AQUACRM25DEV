@@ -1,5 +1,31 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: drawer and dialog contents in the prototype form style
+
+- What: inside `/app`, the forms inside every drawer (product, category, lead, deal, activity, customer, invoice, quotation, pre-invoice, stock, coupon, staff, environment and the rest) and inside the new-UI dialogs now look like the prototype's forms:
+  - Fields, text areas, selects and dropdowns: 10px corners, a solid field colour with a hairline border, and a focus ring in the accent colour. No glass blur, no hover lift.
+  - Labels: 13px, semi-bold, in the main text colour.
+  - Sections (`FormSection` and top-level `LiquidPanel` cards): flat groups split by a hairline, instead of nested rounded cards. Their titles are 16px sentence case, not small uppercase. Cards inside a section stay as quiet boxes.
+  - No uppercase tracked labels anywhere inside drawers and dialogs.
+  - Buttons: primary in the accent colour; secondary white (dark: the control fill) with a border; ghost plain; danger a quiet red (red text on a pale red fill, as in the prototype) instead of solid red.
+  - Tick boxes: square-ish, filled with the accent when ticked.
+  - The violet AI helpers (Fill with Claude, AI title and typo corrections) use the accent blue; the new UI has no purple.
+  - Works in light, dark and on phones.
+- Classic drawers and dialogs are unchanged.
+- How:
+  - New `newui/drawerContents.css`, imported by NewApp. Every rule is under `.nui-drawer` or `.nui-modal`, which only the new UI adds.
+  - `FormSection` gets the hook classes `aqua-form-section`, `aqua-form-section-title` and `aqua-form-section-desc`. The invoice form's `SectionHeader` title gets `aqua-section-title`. These hook classes don't change how classic looks.
+- Files:
+  - New: src/newui/drawerContents.css.
+  - Changed: src/newui/NewApp.tsx, src/components/ui/FormSection.tsx, src/components/modular/invoices/invoiceFormParts.tsx.
+- Why: user asked to restyle what's inside the drawers.
+- Watch:
+  - Only appearance changed. The forms' fields, order, validation, drafts and saves are the classic ones.
+  - "Clear draft" and other danger buttons are now quiet red buttons, not solid red. They still act straight away, as before.
+  - Button corners are 22px, so a label that wraps to two lines (the narrow Add CRM stock drawer) gives a rounded rectangle, not a capsule.
+  - Compact table controls (`aqua-ctl`) keep their look.
+  - Checked in a browser with fixture data only: 12 create drawers in light, dark and on a phone, the four new-UI dialogs, and a classic drawer. Nothing was saved or sent. No DOM tests.
+
 ### 2026-12-16 — New UI: dialog contents rebuilt in the prototype design
 
 - What: inside `/app`, four dialogs now have new-UI contents, not only the new-UI frame:
@@ -446,22 +472,4 @@
 - Why: user asked to continue with the unfinished screens.
 - Watch:
   - The details drawer keeps its classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
-
-### 2026-12-15 — New UI: Sales → Activities rebuilt in the prototype design
-
-- What: `/app/sales/activities` now renders `ActivitiesScreen`:
-  - Header "Sales activities" with Add activity (N).
-  - 3 summary cards: Pending, Overdue (red when above zero), Completed (green). Same counts as classic.
-  - Search pill ("/" focuses it; new: narrows the loaded list by title, notes, type or related record, the server call is unchanged), Status and Type pills, Refresh.
-  - Table with Activity (title, crossed out when completed; first line of the notes), Type (icon and name), Related to ("Lead · name"), Due (red when overdue, same rule as classic) and Status (Completed / Overdue / Pending).
-  - Under each row: Complete or Reopen (the classic round icon), Edit, Delete. A row click opens the edit drawer.
-- How: `components/tabs/useActivitiesScreen.ts` holds the types, options, helpers, loaders and saves, moved unchanged from `ActivitiesTab`. `ActivityDialogs` (exported from ActivitiesTab.tsx) holds the form drawer. The classic tab keeps its list.
-- Files:
-  - New: src/newui/sales/ActivitiesScreen.tsx, src/components/tabs/useActivitiesScreen.ts.
-  - Changed: src/components/tabs/ActivitiesTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with the unfinished screens.
-- Watch:
-  - Two existing type errors in the activity save moved with the code; the typecheck baseline stays 32.
-  - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
