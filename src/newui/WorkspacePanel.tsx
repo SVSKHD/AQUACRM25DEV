@@ -23,11 +23,11 @@ import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
 import CommerceAdminTab from "../components/tabs/CommerceAdminTab";
 import JobsScreen from "./admin/JobsScreen";
+import EnvironmentScreen from "./admin/EnvironmentScreen";
 import CommerceAdminScreen, {
   type AdminCommerceView,
 } from "./admin/CommerceAdminScreen";
 import ProductsTab from "../components/tabs/ProductsTab";
-import SettingsTab from "../components/tabs/SettingsTab";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -232,7 +232,7 @@ export default function WorkspacePanel({
       panel = <JobsScreen />;
       break;
     case "admin/environment":
-      panel = <SettingsTab view="environment" />;
+      panel = <EnvironmentScreen />;
       break;
   }
 

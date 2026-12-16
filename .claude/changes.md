@@ -1,5 +1,22 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Admin → Environment rebuilt in the prototype design (Admin workspace done)
+
+- What: `/app/admin/environment` now renders `EnvironmentScreen`:
+  - Header "Environment" with Import .env / JSON, Firebase service account and New variable (N); only with settings.manage, disabled as in classic (no encryption key, or while loading).
+  - The same alerts as classic: encryption key missing, variables that failed to load at the last start, load error with Try again, and the dismissible restart note. The restart / settings.manage note below them.
+  - Search pill ("/" focuses it; by key only, never values, as classic) and Kind pill (All / Secret / Plain / Needs attention, new; narrows the loaded list), Refresh.
+  - Table: Key (and description), Value (masked as classic; "Not readable" in red), Type (Secret / Plain chip), Updated (time and by whom), Status (Not readable / Not in effect chips, or "In effect").
+  - Edit / Delete under each row with settings.manage; a row click edits. Without settings.read: the same no-access message.
+- How: `EnvironmentSettings` (SettingsTab.tsx) is exported and takes an optional `View` component with the same props as `EnvironmentView`; loading, saves, imports and every dialog stay there. The classic tab is unchanged.
+- Files:
+  - New: src/newui/admin/EnvironmentScreen.tsx.
+  - Changed: src/components/tabs/SettingsTab.tsx, src/newui/admin/adminScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Admin screens next.
+- Watch:
+  - The dialogs keep their classic look. Pre-existing (all drawers): the drawer surface is always dark but uses the app theme's text colours, so in light mode some text in it (here the current value and the Multi-line / Secret tick labels) is dark on dark.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); placeholder values, nothing was saved, imported or deleted. No DOM tests.
+
 ### 2026-12-16 — New UI: Admin → Scheduled jobs rebuilt in the prototype design; readable run/delete confirm
 
 - What: `/app/admin/jobs` now renders `JobsScreen`:
@@ -346,10 +363,3 @@
 - Files: src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`usePicture`), src/utils/socialPosts.ts + test (+2), docs.md
 - Why: user wants ready posts without audio to be publishable without generating a video (backend AQUAKARTBACKEND feat/picture-without-audio; automatic posts now become picture posts when no audio is available).
 - Watch: needs the backend deployed (older servers 404 on /picture). Any change needs approval again.
-
-### 2026-12-10 — Blog Automation: topic mix (70 % softeners/sand/iron filters, 30 % RO); Story tick for every post
-
-- What: (1) Settings → "Topic mix" (`TopicMixPanel`, `settings.topicMix`): steer blog topics by product on/off, per focus the label, share (with %), what the blogs cover (told to Claude) and keywords; add/remove focus areas (1–6); a preview lists each slot's focus (3 slots at 70/30: morning softeners/filters, afternoon RO, evening softeners/filters). Checks mirror the server's field paths. (2) Slot board: a "Topic mix" line with the shares, and each slot/spare card shows "Focus" (picked) or "Planned focus". (3) Social Posts → Publish panel: "Also post it to the Story when it is published" tick for picture posts and Reels before publishing (`PUT /social-posts/:id/story-option`); untouched follows Settings → Social media (on by default). Publish/schedule confirms say whether a Story follows. The Social media setting's label now says it covers all posts.
-- Files: src/components/modular/content/TopicMixPanel.tsx (new), src/utils/topicMix.ts (new) + topicMix.test.ts (new, 7), src/utils/{contentBoard,contentAutomation,socialPosts}.ts, src/services/socialPostsService.ts (`setStoryOption`), src/components/tabs/{ContentAutomationTab,ContentSlotBoard,SocialPostsTab}.tsx, src/components/modular/social/PublishPanel.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
-- Why: user wants 3 daily blogs, 2 on softeners/sand/iron filters and 1 on RO, and a tick so a published post also goes to the Story (backend AQUAKARTBACKEND feat/blog-topic-mix).
-- Watch: needs the backend branch deployed (older servers: no `topicMix`, so the section and badges hide; the Story tick call 404s). The tick shows "on" when it follows the setting, even if the setting was switched off; the confirm text still follows the tick only.

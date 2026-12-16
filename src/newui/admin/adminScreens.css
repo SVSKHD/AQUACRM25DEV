@@ -175,3 +175,75 @@
   width: 22px;
   height: 22px;
 }
+
+/* Admin → Environment */
+.nenv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  font-weight: 500;
+}
+.nenv-note > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.nenv-note > p,
+.nenv-note > div {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.nenv-note .nui-pill-btn,
+.nenv-note .ni-icon-btn {
+  flex: none;
+  color: inherit;
+}
+.nenv-note.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.nenv-note.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.nenv-note.is-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.nenv-note-title {
+  margin: 0;
+  font-weight: 600;
+}
+.nenv-failed {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.nenv-help {
+  max-width: 60rem;
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.nenv-help code,
+.nadm-locked code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.nenv-key {
+  overflow-wrap: anywhere;
+}
+.nenv-value {
+  overflow-wrap: anywhere;
+}
+.nenv-value.is-bad {
+  color: var(--bad);
+}
+.nenv-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
