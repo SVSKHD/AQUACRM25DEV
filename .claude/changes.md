@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
+
+- What: `/app/content/slots` now renders `SlotBoardScreen`:
+  - Header "Blog automation" with the Day picker and Refresh; a summary line (slots drafted, jobs needing attention in red, spare posts ready, last update).
+  - The load error and the "Automation is off" notice with Open settings (opens Content → Automation settings in the new UI).
+  - Health and watchdog card: blog job and watchdog lines (failed in red), findings, Cloudinary / disk use; Check now and Run blog job now with settings.manage, as classic.
+  - Slots: topic mix line, one card per slot (status chip, 6-step bar with failed / current steps, what is happening, banner or illustration, title / topic, words, attempts, last error, warnings), and the planned slots that have no job.
+  - Card actions as classic: Open draft / Open in Social Posts, Details (job drawer), Retry or Resume, Run now, Skip (asks first), History.
+  - Sections for Instagram posts (Open Social Posts), Images for existing blogs (Add images to blogs with settings.manage) and Spare posts.
+- How: `components/tabs/useSlotBoardScreen.ts` holds the loader, 30-second refresh, actions and confirm, moved unchanged from `ContentSlotBoard`. `SlotBoardDialogs` (exported from ContentSlotBoard.tsx) holds the job drawer, banner drawer and skip confirm. `modular/content/contentHealth.ts` holds `jobLineState` and `useHealthRun`, moved from ContentHealthPanel. The classic board keeps its layout.
+- Files:
+  - New: src/newui/content/SlotBoardScreen.tsx, src/components/tabs/useSlotBoardScreen.ts, src/components/modular/content/contentHealth.ts.
+  - Changed: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentHealthPanel.tsx, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The drawers keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one Retry went to a mock, the skip confirm was cancelled. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
 
 - What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
@@ -378,10 +396,3 @@
 - Files: src/components/tabs/ImageStudioTab.tsx, src/utils/imageStudio.ts + test (+4)
 - Why: user saw "Failed to parse structured output: scene: Too big…" on every blog image request and found the studio hard to follow with no loader. The failure itself is fixed in the backend (AQUAKARTBACKEND fix/studio-concept-scene: studio scenes up to 1200 characters).
 - Watch: the elapsed time counts from the job start, not the current step. Placeholders show only while the post is active.
-
-### 2026-12-14 — Social V3 M1: audio modes, honest publish states, Reel failures and uncertain outcomes
-
-- What: (1) Reel editor: "Audio" select — Automatic (default: the server picks a licensed track, else makes a silent Reel; `audioNote` says why), Choose a track, No audio; sent as `config.audioMode`. "Pick audio for me" is folded into Automatic. The save toast follows the returned render status (rendering / ready / waiting for audio / failed). Failed renders list the FFprobe problems; queued renders show the next retry time and profile; the video line shows bitrate, profile and "video only" for MP4s without an audio stream. (2) Publish: `publishState` drives the Publish panel badge, card badges and polling; the panel shows the server's step (sending, Instagram processing, publishing, verifying); Publish now toasts "Queued to post"; the picture publish toast says "Posted" only when verified. (3) Failure panel covers Reels (`publishSchedule.lastError`) as well as pictures, says "video" for Reels, shows Meta details (step, HTTP, code/subcode, container status, trace id) and the fresh-try number; an uncertain outcome gets an amber "Instagram may have posted this" panel and card badge with no repost button. (4) Settings → Social media: new silent-Reel label (on by default), "Silent Reels carry" (silent AAC / no audio stream) and "Video encoding" profile selects (only when the server sends them). New error texts (CONTAINER_FAILED, META_TIMEOUT, PUBLISH_INTERRUPTED, SILENT_REELS_OFF, RENDER_INTERRUPTED, …).
-- Files: src/utils/{socialReels,socialPosts,socialV2}.ts + socialReels.test.ts (+3, 1 extended), socialPosts.test.ts (+4, 1 updated), src/services/socialPostsService.ts (`saveReel` audioMode), src/components/tabs/SocialPostsTab.tsx, src/components/modular/social/{ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
-- Why: V3 audit (backend AQUAKARTBACKEND feat/reels-m1-reliability): no Reel ever reached Meta because audio was mandatory; the CRM also said "Posted" before Instagram confirmed and hid Reel failures.
-- Watch: needs the backend M1 branch deployed (older servers: `audioMode`/`publishState` are null and the UI falls back to the old behaviour). Story status display is unchanged (already from the server).

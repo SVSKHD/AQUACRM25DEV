@@ -17,7 +17,6 @@ import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
-import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
 import ContentAutomationTab from "../components/tabs/ContentAutomationTab";
 import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
@@ -27,6 +26,7 @@ import CommerceAdminScreen, {
   type AdminCommerceView,
 } from "./admin/CommerceAdminScreen";
 import BlogsScreen from "./content/BlogsScreen";
+import SlotBoardScreen from "./content/SlotBoardScreen";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -176,7 +176,7 @@ export default function WorkspacePanel({
       panel = <BlogsScreen />;
       break;
     case "content/slots":
-      panel = <ContentSlotBoard />;
+      panel = <SlotBoardScreen />;
       break;
     case "content/assistant":
       panel = <AIAssistantTab view="chat" />;

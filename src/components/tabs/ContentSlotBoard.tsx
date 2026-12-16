@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -22,16 +22,9 @@ import {
   LiquidInput,
   LiquidPanel,
   SidebarRequestBanner,
-  type RequestState,
 } from "../ui/liquid";
-import { useToast } from "../Toast";
-import { useSettingsAccess } from "../../hooks/useSettingsAccess";
+import { type JobActionName } from "../../services/contentAutomationService";
 import {
-  contentAutomationService,
-  type JobActionName,
-} from "../../services/contentAutomationService";
-import {
-  ACTION_ERRORS,
   STEP_LABELS,
   describeJob,
   formatDateTime,
@@ -41,7 +34,6 @@ import {
   jobStatusLabel,
   statusTone,
   type BoardJob,
-  type SlotBoard,
   type StatusTone,
 } from "../../utils/contentBoard";
 import { focusLabelFor } from "../../utils/topicMix";
@@ -52,6 +44,7 @@ import ContentViewSwitch, {
 } from "../modular/content/ContentViewSwitch";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import BannerRequestDrawer from "../modular/content/BannerRequestDrawer";
+import { useSlotBoardScreen, type SlotBoardState } from "./useSlotBoardScreen";
 
 // Content Automation → Slot board: the blog pipeline for one day (default
 // today): each slot's step, retries, errors, banner and the draft once
@@ -59,8 +52,6 @@ import BannerRequestDrawer from "../modular/content/BannerRequestDrawer";
 // Refreshes every 30 s while the page is visible. With settings.manage,
 // staff can retry, skip or start a job now and open its full detail; no
 // action ever publishes a blog.
-
-const REFRESH_MS = 30 * 1000;
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   neutral: "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/80",
@@ -113,8 +104,6 @@ function StepBar({ job }: { job: BoardJob }) {
     </ol>
   );
 }
-
-type PendingAction = { job: BoardJob; action: JobActionName } | null;
 
 function JobCard({
   job,
@@ -332,11 +321,49 @@ function JobCard({
   );
 }
 
-const ACTION_DONE: Record<JobActionName, string> = {
-  retry: "Queued again. The blog job has been started.",
-  "run-now": "Started. The card updates as it works.",
-  skip: "Slot skipped. Resume brings it back.",
-};
+/** Detail drawer, banner request drawer and the skip confirm (shared with the new UI). */
+export function SlotBoardDialogs({ s }: { s: SlotBoardState }) {
+  const {
+    load,
+    runAction,
+    timeZone,
+    bannersOpen,
+    setBannersOpen,
+    confirm,
+    setConfirm,
+    detailKey,
+    setDetailKey,
+  } = s;
+  return (
+    <>
+      <ContentJobDrawer
+        jobKey={detailKey}
+        timeZone={timeZone}
+        onClose={() => setDetailKey(null)}
+      />
+      <BannerRequestDrawer
+        open={bannersOpen}
+        onClose={() => setBannersOpen(false)}
+        onQueued={() => {
+          void load(true);
+          window.setTimeout(() => void load(true), 5000);
+        }}
+      />
+      <JobConfirmDialog
+        open={confirm !== null}
+        title={`Skip the ${confirm?.job.slot || ""} slot?`}
+        message="No draft will be made for this slot today, and no spare post takes its place. You can bring it back with Resume while there's still time."
+        confirmLabel="Skip slot"
+        onConfirm={() => {
+          const pending = confirm;
+          setConfirm(null);
+          if (pending) void runAction(pending.job, pending.action);
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+    </>
+  );
+}
 
 export default function ContentSlotBoard({
   onViewChange,
@@ -344,93 +371,23 @@ export default function ContentSlotBoard({
   /** Shows the Slot board | Settings switch at the top. */
   onViewChange?: (view: ContentViewId) => void;
 } = {}) {
-  const { showToast } = useToast();
   const navigate = useNavigate();
-  const { canManage } = useSettingsAccess();
-  const [date, setDate] = useState("");
-  const [board, setBoard] = useState<SlotBoard | null>(null);
-  const [state, setState] = useState<RequestState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  const [detailKey, setDetailKey] = useState<string | null>(null);
-  const [bannersOpen, setBannersOpen] = useState(false);
-  const [confirm, setConfirm] = useState<PendingAction>(null);
-  const [busy, setBusy] = useState<{
-    key: string;
-    action: JobActionName;
-  } | null>(null);
-  const requestId = useRef(0);
-
-  const load = useCallback(
-    async (quiet = false) => {
-      const id = ++requestId.current;
-      if (!quiet) setState("loading");
-      const result = await contentAutomationService.getBoard(date || undefined);
-      if (id !== requestId.current) return;
-      if (result.error || !result.data) {
-        setState("error");
-        setError(
-          result.status === 404
-            ? "The slot board isn't available on the server yet."
-            : result.error || "Could not load the slot board.",
-        );
-        return;
-      }
-      setBoard(result.data);
-      setError(null);
-      setState("idle");
-    },
-    [date],
-  );
-
-  useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load(true);
-    }, REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [load]);
-
-  const runAction = async (job: BoardJob, action: JobActionName) => {
-    setBusy({ key: job.key, action });
-    const result = await contentAutomationService.jobAction(
-      job.key,
-      action,
-      job.status,
-    );
-    setBusy(null);
-    if (result.error || !result.data) {
-      showToast(
-        (result.code && ACTION_ERRORS[result.code]) ||
-          result.error ||
-          "That didn't work.",
-        "error",
-      );
-      void load(true);
-      return;
-    }
-    const extra = result.data.deadlineMoved
-      ? " Its deadline moved 2 hours ahead."
-      : result.data.run && !result.data.run.started
-        ? " It starts on the next run (within 5 minutes)."
-        : "";
-    showToast(`${ACTION_DONE[action]}${extra}`, "success");
-    void load(true);
-    // The blog job takes a moment; refresh again shortly.
-    if (action !== "skip") window.setTimeout(() => void load(true), 5000);
-  };
-
-  const onAction = (job: BoardJob, action: JobActionName) => {
-    if (action === "skip") setConfirm({ job, action });
-    else void runAction(job, action);
-  };
-
-  const timeZone = board?.timezone || "Asia/Kolkata";
-  const slotsWithoutJobs = board
-    ? board.slots.filter(
-        (slot) => !board.jobs.some((job) => job.slot === slot.name),
-      )
-    : [];
-  const manage = canManage === true;
+  const s = useSlotBoardScreen();
+  const {
+    load,
+    manage,
+    onAction,
+    slotsWithoutJobs,
+    timeZone,
+    setBannersOpen,
+    board,
+    busy,
+    date,
+    setDate,
+    setDetailKey,
+    error,
+    state,
+  } = s;
   const card = (job: BoardJob) => (
     <JobCard
       key={job.id}
@@ -628,31 +585,7 @@ export default function ContentSlotBoard({
         )}
       </div>
 
-      <ContentJobDrawer
-        jobKey={detailKey}
-        timeZone={timeZone}
-        onClose={() => setDetailKey(null)}
-      />
-      <BannerRequestDrawer
-        open={bannersOpen}
-        onClose={() => setBannersOpen(false)}
-        onQueued={() => {
-          void load(true);
-          window.setTimeout(() => void load(true), 5000);
-        }}
-      />
-      <JobConfirmDialog
-        open={confirm !== null}
-        title={`Skip the ${confirm?.job.slot || ""} slot?`}
-        message="No draft will be made for this slot today, and no spare post takes its place. You can bring it back with Resume while there's still time."
-        confirmLabel="Skip slot"
-        onConfirm={() => {
-          const pending = confirm;
-          setConfirm(null);
-          if (pending) void runAction(pending.job, pending.action);
-        }}
-        onCancel={() => setConfirm(null)}
-      />
+      <SlotBoardDialogs s={s} />
     </TabInnerContent>
   );
 }

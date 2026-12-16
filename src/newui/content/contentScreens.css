@@ -100,3 +100,345 @@
   height: 8px;
   accent-color: var(--accent);
 }
+
+/* Content → Blog automation (slot board) */
+.nslot-date input[type="date"] {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  min-height: 28px;
+}
+.nslot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.nslot-summary strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.nslot-summary .is-bad,
+.nslot-summary .is-bad strong {
+  color: var(--bad);
+}
+.nslot-off {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--r-card);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+}
+.nslot-off p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--text);
+}
+.nslot-off > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.nslot-health,
+.nslot-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nslot-health {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.nslot-health-head,
+.nslot-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nslot-health h2,
+.nslot-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nslot-health h2 svg,
+.nslot-section h2 svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text-2);
+}
+.nslot-health-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.nslot-health-lines dt {
+  font-size: 12px;
+}
+.nslot-health-lines dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-health-lines dd.is-bad {
+  color: var(--bad);
+}
+.nslot-findings {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.nslot-findings li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-findings li svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.nslot-findings li.is-bad svg {
+  color: var(--bad);
+}
+.nslot-findings li.is-warn svg {
+  color: var(--warn);
+}
+.nslot-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--good);
+}
+.nslot-ok svg {
+  width: 15px;
+  height: 15px;
+}
+.nslot-storage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nslot-storage label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nslot-storage progress {
+  width: 120px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.nslot-section {
+  margin-bottom: 22px;
+}
+.nslot-section-text {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  max-width: 80ch;
+}
+.nslot-section-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.nslot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.nslot-empty {
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-card);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.nslot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.nslot-card.is-failed {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+.nslot-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.nslot-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.nslot-time,
+.nslot-focus {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.nslot-focus {
+  color: var(--text-2);
+}
+.nslot-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.nslot-status svg {
+  width: 13px;
+  height: 13px;
+}
+.nslot-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.nslot-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nslot-steps li > span[aria-hidden] {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.nslot-steps li.is-done > span[aria-hidden] {
+  background: var(--good);
+}
+.nslot-steps li.is-current {
+  color: var(--text);
+}
+.nslot-steps li.is-current > span[aria-hidden] {
+  background: var(--info);
+}
+.nslot-steps li.is-bad {
+  color: var(--bad);
+}
+.nslot-steps li.is-bad > span[aria-hidden] {
+  background: var(--bad);
+}
+.nslot-describe {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-body.has-image {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+}
+.nslot-image {
+  display: block;
+  border-radius: var(--r-control);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  aspect-ratio: 1;
+}
+.nslot-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.nslot-facts {
+  min-width: 0;
+}
+.nslot-label {
+  margin: 0;
+  font-size: 11px;
+}
+.nslot-value {
+  margin: 1px 0 4px;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.nslot-meta {
+  margin: 0;
+  font-size: 12px;
+}
+.nslot-warn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+.nslot-warnings {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--warn);
+}
+.nslot-actions {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.ni-row-action.is-primary {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nslot-history {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+.nslot-history li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .nslot-grid {
+    grid-template-columns: 1fr;
+  }
+}
