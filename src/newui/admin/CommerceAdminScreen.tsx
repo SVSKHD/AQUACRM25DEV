@@ -33,7 +33,8 @@ export type AdminCommerceView =
   | "referrals"
   | "staff"
   | "roles"
-  | "audit";
+  | "audit"
+  | "seo";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -77,7 +78,11 @@ const statusFor = (view: AdminCommerceView, row: RecordItem) =>
     ? row.isActive === false
       ? "archived"
       : "active"
-    : String(row.status || "");
+    : view === "seo"
+      ? row.active
+        ? "active"
+        : "disabled"
+      : String(row.status || "");
 
 const shortDate = (value: unknown) => {
   if (!value) return "—";
@@ -130,6 +135,12 @@ const COPY: Record<
     title: "Audit log",
     lede: "Who changed what in the admin area.",
     search: "Action, person, resource",
+  },
+  seo: {
+    title: "Page SEO",
+    lede: "The title, description and share image each storefront page uses, by page key. Readiness scores are in SEO control.",
+    create: "Create page SEO",
+    search: "Page key, route or title",
   },
 };
 
@@ -200,8 +211,16 @@ export default function CommerceAdminScreen({
   const copy = COPY[view];
 
   // Search and the pills narrow the loaded records only; the server calls
-  // are the classic ones.
-  const [search, setSearch] = useState("");
+  // are the classic ones. Page SEO searches on the server, as classic does.
+  const [localSearch, setLocalSearch] = useState("");
+  const search = view === "seo" ? "" : localSearch;
+  const searchText = view === "seo" ? s.search : localSearch;
+  const setSearchText = (value: string) => {
+    if (view === "seo") {
+      setPage(1);
+      s.setSearch(value);
+    } else setLocalSearch(value);
+  };
   const [status, setStatus] = useState("all");
   const [role, setRole] = useState("all");
   const [resource, setResource] = useState("all");
@@ -399,6 +418,26 @@ export default function CommerceAdminScreen({
           onClick: () => openEdit(row),
         },
       ];
+    if (view === "seo")
+      return [
+        {
+          label: "Edit",
+          icon: <Pencil aria-hidden="true" />,
+          onClick: () => openEdit(row),
+        },
+        {
+          label: row.active ? "Disable" : "Enable",
+          danger: Boolean(row.active),
+          onClick: () =>
+            row._id &&
+            void done(
+              service.updateSeo(row._id, {
+                active: !row.active,
+              }),
+              `SEO ${row.active ? "disabled" : "enabled"}`,
+            ),
+        },
+      ];
     return [];
   };
 
@@ -411,7 +450,9 @@ export default function CommerceAdminScreen({
           ? staffName(row)
           : view === "audit"
             ? String(row.action || "entry")
-            : String(row.name || "record");
+            : view === "seo"
+              ? String(row.pageKey || "page")
+              : String(row.name || "record");
 
   const columnsByView: Record<
     AdminCommerceView,
@@ -597,6 +638,52 @@ export default function CommerceAdminScreen({
         render: (row) => <StatusChip value={statusOf(row)} />,
       },
     ],
+    seo: [
+      {
+        key: "page",
+        header: "Page",
+        wrap: true,
+        render: (row) => (
+          <span className="ni-cell-stack">
+            <strong className="ni-mono">{row.pageKey}</strong>
+            <span className="ni-muted ni-mono">{row.route}</span>
+          </span>
+        ),
+        sortValue: (row) => String(row.pageKey || ""),
+      },
+      {
+        key: "preview",
+        header: "Search preview",
+        wrap: true,
+        headerClassName: "min-w-[20rem]",
+        render: (row) => (
+          <span className="nadm-serp">
+            <strong>{row.title}</strong>
+            <span className="nadm-serp-url">
+              {row.canonicalUrl || row.route}
+            </span>
+            <span className="ni-muted">
+              {row.description || "No description provided"}
+            </span>
+          </span>
+        ),
+      },
+      {
+        key: "social",
+        header: "Social",
+        render: (row) =>
+          row.ogImage || row.twitterImage ? (
+            <span className="ni-chip is-good">Configured</span>
+          ) : (
+            <span className="ni-chip">Default</span>
+          ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        render: (row) => <StatusChip value={statusOf(row)} />,
+      },
+    ],
     audit: [
       {
         key: "date",
@@ -646,7 +733,9 @@ export default function CommerceAdminScreen({
             ? ["Edit", "Archive"]
             : view === "referrals"
               ? ["Edit"]
-              : []
+              : view === "seo"
+                ? ["Edit", "Status"]
+                : []
   ).map((label, index) => ({
     label: label === "Status" ? "Enable / disable" : label,
     icon:
@@ -668,6 +757,7 @@ export default function CommerceAdminScreen({
     view === "coupons" ||
     view === "staff" ||
     view === "referrals" ||
+    view === "seo" ||
     (view === "roles" && !row.isSystem);
 
   const table = (
@@ -773,13 +863,13 @@ export default function CommerceAdminScreen({
         <input
           ref={searchRef}
           type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
           placeholder={copy.search}
           aria-label={`Search ${copy.title.toLowerCase()}`}
           aria-keyshortcuts="/"
         />
-        {!search && <kbd aria-hidden="true">/</kbd>}
+        {!searchText && <kbd aria-hidden="true">/</kbd>}
       </label>
       <div className="ni-filters">
         {view !== "audit" &&

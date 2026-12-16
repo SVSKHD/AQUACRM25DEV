@@ -247,3 +247,19 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* Admin → Page SEO: search result preview */
+.nadm-serp {
+  display: grid;
+  gap: 2px;
+  max-width: 44rem;
+}
+.nadm-serp strong {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nadm-serp-url {
+  color: var(--good);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}

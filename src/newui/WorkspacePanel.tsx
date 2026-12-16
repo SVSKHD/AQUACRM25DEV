@@ -21,7 +21,6 @@ import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
 import ContentAutomationTab from "../components/tabs/ContentAutomationTab";
 import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
-import CommerceAdminTab from "../components/tabs/CommerceAdminTab";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
 import CommerceAdminScreen, {
@@ -186,7 +185,7 @@ export default function WorkspacePanel({
       panel = <SeoTab />;
       break;
     case "seo/page-seo":
-      panel = <CommerceAdminTab view="seo" />;
+      panel = <CommerceAdminScreen key="seo" view="seo" />;
       break;
     case "seo/keywords":
       panel = <AIAssistantTab view="seo" />;

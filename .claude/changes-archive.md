@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-12-14 — Social Posts: clear message and working retry when Instagram publishing fails
+
+- What: a failed publish used to show only Instagram's own text ("An unknown error has occurred.") in a banner, with a small red line under the picture, and kept the old revision, so pressing Publish again said "Someone changed this post meanwhile". Now every failed action in the review drawer reloads the post; a failed publish shows a "Not posted to Instagram" panel at the top (what happened in plain words per code: META_UNAVAILABLE, META_RATE_LIMITED, META_REQUEST_REJECTED, META_NOT_FOUND, INSTAGRAM_TOKEN_INVALID, TIMEOUT, NETWORK_ERROR; what Instagram said; time of the last try; "the post is still approved; nothing went live"; Try again → the same publish confirm) plus an error toast, and cards show "Posting failed · open to retry". New `socialErrorText`, `publishFailure`; `lastError.at` is read.
+- Files: src/components/tabs/SocialPostsTab.tsx, src/utils/socialPosts.ts + test (+3), docs.md
+- Why: user found a failed publish (post 6b1f8731, META_UNAVAILABLE) confusing: no clear failure message and retries failing.
+- Watch: no backend change. Reels retry from "Publish now" in the Publish panel. PublishPanel/ReelEditor pick up the new Meta texts through SOCIAL_ERRORS.
+
 ### 2026-12-11 — Social Posts: reject asks for a reason; delete rejected posts
 
 - What: Reject in the review drawer now opens a "Why are you rejecting this post? (required)" box; "Reject post" stays disabled until a reason is typed (the server already required one). The old optional note is now "Approval note (optional)" and shows only when approving is possible. Rejected posts get "Delete post" (danger, confirm dialog naming the rejection reason; `DELETE /social-posts/:id?expectedRevision=`); the drawer then closes. `socialActions().remove`, `socialPostsService.remove`, `SOCIAL_POST_NOT_DELETABLE` message.

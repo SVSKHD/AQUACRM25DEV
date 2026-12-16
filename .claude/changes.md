@@ -1,5 +1,19 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
+
+- What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
+  - Header "Page SEO" with Create page SEO (N).
+  - Search pill ("/" focuses it): searches on the server as classic does (page 1, every keystroke). Status pill (Active / Disabled, narrows the loaded page), Refresh.
+  - Table: Page (page key, route), Search preview (title, canonical URL or route, description or "No description provided"), Social (Configured / Default), Status chip. Edit and Disable / Enable under each row (same update call and toast as classic); a row click edits. Server pages with Previous / Next.
+  - The create/edit form opens in a drawer (classic shows it under the list).
+- How: `CommerceAdminScreen` gets the `seo` view (copy, columns, actions, status from `active`); its search box uses the hook's server search for this view only. The form is the shared `CommerceAdminForm` SEO form. The classic Commerce Admin tab is unchanged.
+- Files: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Blogs rebuilt in the prototype design
 
 - What: `/app/content/blogs` now renders `BlogsScreen`:
@@ -371,10 +385,3 @@
 - Files: src/utils/{socialReels,socialPosts,socialV2}.ts + socialReels.test.ts (+3, 1 extended), socialPosts.test.ts (+4, 1 updated), src/services/socialPostsService.ts (`saveReel` audioMode), src/components/tabs/SocialPostsTab.tsx, src/components/modular/social/{ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
 - Why: V3 audit (backend AQUAKARTBACKEND feat/reels-m1-reliability): no Reel ever reached Meta because audio was mandatory; the CRM also said "Posted" before Instagram confirmed and hid Reel failures.
 - Watch: needs the backend M1 branch deployed (older servers: `audioMode`/`publishState` are null and the UI falls back to the old behaviour). Story status display is unchanged (already from the server).
-
-### 2026-12-14 — Social Posts: clear message and working retry when Instagram publishing fails
-
-- What: a failed publish used to show only Instagram's own text ("An unknown error has occurred.") in a banner, with a small red line under the picture, and kept the old revision, so pressing Publish again said "Someone changed this post meanwhile". Now every failed action in the review drawer reloads the post; a failed publish shows a "Not posted to Instagram" panel at the top (what happened in plain words per code: META_UNAVAILABLE, META_RATE_LIMITED, META_REQUEST_REJECTED, META_NOT_FOUND, INSTAGRAM_TOKEN_INVALID, TIMEOUT, NETWORK_ERROR; what Instagram said; time of the last try; "the post is still approved; nothing went live"; Try again → the same publish confirm) plus an error toast, and cards show "Posting failed · open to retry". New `socialErrorText`, `publishFailure`; `lastError.at` is read.
-- Files: src/components/tabs/SocialPostsTab.tsx, src/utils/socialPosts.ts + test (+3), docs.md
-- Why: user found a failed publish (post 6b1f8731, META_UNAVAILABLE) confusing: no clear failure message and retries failing.
-- Watch: no backend change. Reels retry from "Publish now" in the Publish panel. PublishPanel/ReelEditor pick up the new Meta texts through SOCIAL_ERRORS.
