@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Edit2,
@@ -11,18 +10,8 @@ import {
   Trash2,
 } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
-import { useToast } from "../Toast";
 import { useJobsAccess } from "../../hooks/useJobsAccess";
-import { useJobRunner } from "../../hooks/useJobRunner";
-import {
-  MESSAGING_ACTIONS,
-  jobsService,
-  type JobAction,
-  type JobListQuery,
-  type JobStatus,
-  type Pagination,
-  type ScheduledJob,
-} from "../../services/jobsService";
+import { type ScheduledJob } from "../../services/jobsService";
 import {
   describeSchedule,
   formatInZone,
@@ -41,29 +30,12 @@ import {
   LiquidSelect,
 } from "../ui/liquid";
 
-const PAGE_SIZE = 20;
-const AUTO_REFRESH_MS = 15000;
-
-type Filters = {
-  enabled: "" | "true" | "false";
-  status: "" | JobStatus;
-  action: string;
-  system: "" | "true" | "false";
-  q: string;
-};
-
-const EMPTY_FILTERS: Filters = {
-  enabled: "",
-  status: "",
-  action: "",
-  system: "",
-  q: "",
-};
-
-type Confirm =
-  | { kind: "delete"; job: ScheduledJob }
-  | { kind: "run"; job: ScheduledJob }
-  | null;
+import {
+  EMPTY_FILTERS,
+  useJobsScreen,
+  type Filters,
+  type JobsScreenState,
+} from "./useJobsScreen";
 
 export default function JobsTab() {
   const { canRead, canManage } = useJobsAccess();
@@ -94,209 +66,34 @@ export default function JobsTab() {
 }
 
 function JobsWorkspace({ canManage }: { canManage: boolean }) {
-  const { showToast } = useToast();
-  const [actions, setActions] = useState<JobAction[]>([]);
-  const [jobs, setJobs] = useState<ScheduledJob[]>([]);
-  const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<{
-    open: boolean;
-    job: ScheduledJob | null;
-  }>({ open: false, job: null });
-  const [confirm, setConfirm] = useState<Confirm>(null);
-  const [togglingIds, setTogglingIds] = useState<Set<string>>(() => new Set());
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-
-  const refreshAll = useCallback(() => setRefreshKey((key) => key + 1), []);
-  const { run, activeJobIds } = useJobRunner(refreshAll);
-
-  const actionLabel = useCallback(
-    (key: string) => actions.find((action) => action.key === key)?.label || key,
-    [actions],
-  );
-
-  useEffect(() => {
-    jobsService.listActions().then(({ data, error: actionsError }) => {
-      if (data) setActions(data);
-      else if (actionsError) showToast(actionsError, "error");
-    });
-  }, [showToast]);
-
-  // Debounce the name search.
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setFilters((current) =>
-        current.q === search.trim()
-          ? current
-          : { ...current, q: search.trim() },
-      );
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  const loadJobs = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      const query: JobListQuery = {
-        page,
-        limit: PAGE_SIZE,
-        q: filters.q || undefined,
-        action: filters.action || undefined,
-        status: filters.status || undefined,
-        enabled: filters.enabled ? filters.enabled === "true" : undefined,
-        system: filters.system ? filters.system === "true" : undefined,
-      };
-      const { data, error: listError } = await jobsService.list(query);
-      setLoading(false);
-      if (listError || !data) {
-        setError(listError || "Failed to load jobs");
-        return;
-      }
-      setError("");
-      setJobs(data.items);
-      setPagination(data.pagination);
-      setNow(Date.now());
-    },
-    [filters, page],
-  );
-
-  useEffect(() => {
-    loadJobs(refreshKey > 0);
-  }, [loadJobs, refreshKey]);
-
-  const anyRunning =
-    jobs.some((job) => job.lastStatus === "running") || activeJobIds.size > 0;
-
-  useEffect(() => {
-    if (!anyRunning || selectedJobId) return;
-    const timer = window.setInterval(() => loadJobs(true), AUTO_REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [anyRunning, loadJobs, selectedJobId]);
-
-  // Keep relative times ("in 3 min", "due") fresh between refreshes.
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const setFilter = (patch: Partial<Filters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-    setPage(1);
-  };
-
-  const toggleEnabled = async (job: ScheduledJob) => {
-    const enabled = !job.enabled;
-    setTogglingIds((current) => new Set(current).add(job._id));
-    setJobs((current) =>
-      current.map((item) =>
-        item._id === job._id ? { ...item, enabled } : item,
-      ),
-    );
-    const { data, error: updateError } = await jobsService.update(job._id, {
-      enabled,
-    });
-    setTogglingIds((current) => {
-      const next = new Set(current);
-      next.delete(job._id);
-      return next;
-    });
-    if (updateError || !data) {
-      setJobs((current) =>
-        current.map((item) => (item._id === job._id ? job : item)),
-      );
-      showToast(updateError || "Failed to update job", "error");
-      return;
-    }
-    setJobs((current) =>
-      current.map((item) =>
-        item._id === job._id ? { ...item, ...data } : item,
-      ),
-    );
-    showToast(
-      enabled ? `"${job.name}" resumed` : `"${job.name}" paused`,
-      "success",
-    );
-  };
-
-  const requestRun = (job: ScheduledJob) => {
-    if (MESSAGING_ACTIONS.has(job.action)) setConfirm({ kind: "run", job });
-    else run(job);
-  };
-
-  const handleConfirm = async () => {
-    if (!confirm) return;
-    const { kind, job } = confirm;
-    setConfirm(null);
-    if (kind === "run") {
-      run(job);
-      return;
-    }
-    const { error: deleteError } = await jobsService.remove(job._id);
-    if (deleteError) {
-      showToast(deleteError, "error");
-      return;
-    }
-    showToast(`"${job.name}" deleted`, "success");
-    if (selectedJobId === job._id) setSelectedJobId(null);
-    refreshAll();
-  };
-
-  const handleSaved = (job: ScheduledJob, created: boolean) => {
-    setDrawer({ open: false, job: null });
-    showToast(
-      created ? `"${job.name}" created` : `"${job.name}" saved`,
-      "success",
-    );
-    refreshAll();
-  };
-
-  const actionOptions = useMemo(
-    () =>
-      [...actions].sort(
-        (a, b) =>
-          Number(a.systemOnly) - Number(b.systemOnly) ||
-          a.label.localeCompare(b.label),
-      ),
-    [actions],
-  );
-
-  const sharedDialogs = (
-    <>
-      <JobFormDrawer
-        open={drawer.open}
-        job={drawer.job}
-        actions={actions}
-        onClose={() => setDrawer({ open: false, job: null })}
-        onSaved={handleSaved}
-      />
-      <JobConfirmDialog
-        open={Boolean(confirm)}
-        tone={confirm?.kind === "delete" ? "danger" : "warning"}
-        title={
-          confirm?.kind === "delete"
-            ? `Delete "${confirm.job.name}"?`
-            : `Run "${confirm?.job.name}" now?`
-        }
-        message={
-          confirm?.kind === "delete"
-            ? "The job and its schedule will be removed. This can't be undone."
-            : `This job (${confirm ? actionLabel(confirm.job.action) : ""}) sends real messages to its recipients right away.`
-        }
-        confirmLabel={
-          confirm?.kind === "delete" ? "Yes, delete" : "Yes, run now"
-        }
-        onConfirm={handleConfirm}
-        onCancel={() => setConfirm(null)}
-      />
-    </>
-  );
+  const s = useJobsScreen();
+  const {
+    jobs,
+    pagination,
+    page,
+    setPage,
+    filters,
+    search,
+    setSearch,
+    loading,
+    error,
+    selectedJobId,
+    setSelectedJobId,
+    setDrawer,
+    setConfirm,
+    togglingIds,
+    refreshKey,
+    now,
+    activeJobIds,
+    actionLabel,
+    loadJobs,
+    setFilter,
+    toggleEnabled,
+    requestRun,
+    actions,
+    actionOptions,
+  } = s;
+  const sharedDialogs = <JobsDialogs s={s} />;
 
   if (selectedJobId) {
     return (
@@ -657,5 +454,49 @@ function RowButton({
     >
       {children}
     </LiquidIconButton>
+  );
+}
+
+/** The job form drawer and the run/delete confirm (shared with the new UI). */
+export function JobsDialogs({ s }: { s: JobsScreenState }) {
+  const {
+    drawer,
+    setDrawer,
+    actions,
+    handleSaved,
+    confirm,
+    setConfirm,
+    actionLabel,
+    handleConfirm,
+  } = s;
+  return (
+    <>
+      <JobFormDrawer
+        open={drawer.open}
+        job={drawer.job}
+        actions={actions}
+        onClose={() => setDrawer({ open: false, job: null })}
+        onSaved={handleSaved}
+      />
+      <JobConfirmDialog
+        open={Boolean(confirm)}
+        tone={confirm?.kind === "delete" ? "danger" : "warning"}
+        title={
+          confirm?.kind === "delete"
+            ? `Delete "${confirm.job.name}"?`
+            : `Run "${confirm?.job.name}" now?`
+        }
+        message={
+          confirm?.kind === "delete"
+            ? "The job and its schedule will be removed. This can't be undone."
+            : `This job (${confirm ? actionLabel(confirm.job.action) : ""}) sends real messages to its recipients right away.`
+        }
+        confirmLabel={
+          confirm?.kind === "delete" ? "Yes, delete" : "Yes, run now"
+        }
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirm(null)}
+      />
+    </>
   );
 }

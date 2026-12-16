@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Admin → Scheduled jobs rebuilt in the prototype design; readable run/delete confirm
+
+- What: `/app/admin/jobs` now renders `JobsScreen`:
+  - Header "Scheduled jobs" with New job (N; needs jobs.manage, disabled until the actions load).
+  - Search pill ("/" focuses it; same debounced server search by name) and Enabled, Status, Action and Type pills (the same server filters), Refresh.
+  - Table: Name (Built-in chip, description), Action, Schedule, Enabled (switch; same pause/resume call, disabled without jobs.manage or while saving), Next run (Paused / Running now / Due / "in 5 h" with the time in the job's zone), Last status (Success / Failed / Running chip, error on hover, "18 h ago"), Runs ("N failed" in red).
+  - Under each row: Run now (disabled while running; messaging jobs ask first, as classic), Edit, History, Delete (custom jobs only, same confirm). A row click opens the job detail page (classic layout).
+  - Server pages with Previous / Next; the same "no jobs.read" message.
+- Fix (both UIs): the run/delete confirm showed its message in black on the always-dark dialog, so "This job sends real messages…" was unreadable in light mode; it is now light text.
+- How: `components/tabs/useJobsScreen.ts` holds the filters, loader, auto refresh, enable switch, run / delete / save handlers, moved unchanged from `JobsTab`. `JobsDialogs` (exported from JobsTab.tsx) holds the form drawer and the confirm. The classic tab keeps its layout.
+- Files:
+  - New: src/newui/admin/JobsScreen.tsx, src/components/tabs/useJobsScreen.ts.
+  - Changed: src/components/tabs/JobsTab.tsx, src/components/modular/jobs/JobConfirmDialog.tsx, src/newui/admin/adminScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Admin screens next.
+- Watch:
+  - The job detail page, form drawer and confirm keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); the resume switch went to a mock, no job was run or deleted. No DOM tests.
+
 ### 2026-12-16 — New UI: Admin → Coupons, Payments, Referrals, Staff, Roles, Audit log rebuilt in the prototype design
 
 - What: `/app/admin/{coupons,payments,referrals,staff,roles,audit}` now render `CommerceAdminScreen`:
@@ -335,10 +353,3 @@
 - Files: src/components/modular/content/TopicMixPanel.tsx (new), src/utils/topicMix.ts (new) + topicMix.test.ts (new, 7), src/utils/{contentBoard,contentAutomation,socialPosts}.ts, src/services/socialPostsService.ts (`setStoryOption`), src/components/tabs/{ContentAutomationTab,ContentSlotBoard,SocialPostsTab}.tsx, src/components/modular/social/PublishPanel.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
 - Why: user wants 3 daily blogs, 2 on softeners/sand/iron filters and 1 on RO, and a tick so a published post also goes to the Story (backend AQUAKARTBACKEND feat/blog-topic-mix).
 - Watch: needs the backend branch deployed (older servers: no `topicMix`, so the section and badges hide; the Story tick call 404s). The tick shows "on" when it follows the setting, even if the setting was switched off; the confirm text still follows the tick only.
-
-### 2026-12-10 — Social V2: native audio player, Aureon library, Story/SEO/cleanup, Image Studio campaigns
-
-- What: (1) Audio playback fix: root cause was the player waiting on WaveSurfer `isReady` (no waveform → no playback). New `AudioPlayer` uses a native `<audio>` (no crossOrigin) with play/pause, seek, volume, mute, time, loading, error text + Retry, "Play segment", "Use N s from here"; one track at a time (`utils/mediaPlayback.ts`). `AudioWaveform` is now a picture only (own muted element; failure shows a note). (2) Audio Library: V2 categories (legacy ones still shown), tags, import from a trusted https link, storage badges and use count, recommended tracks for the post, `AudioStoragePanel` (provider health, Copy to Aureon / Release Cloudinary copies: dry run first, real run confirmed). (3) Reels: defaults 10 s, still, no video fade; default segment skips a 10% intro (repeats short tracks); "Pick audio for me" (`autoAudio`); `waiting_audio` state; peak level shown. (4) `PublishPanel`: suggested slot times, Story state + "Retry the Story only" (uncertain warns about duplicates), cleanup status, link to the Reel. (5) `SeoPanel`: Research hashtags, labelled source/notes, pick hashtags into the caption, suggested caption, reference posts (Instagram links only). (6) Image Studio: "Campaigns in progress" (`CampaignBoard`) lists active posts from every source with per-part chips (artwork, SEO, audio, render, approval, Reel, Story, cleanup) and opens the same review drawer; studio cards' Review opens it in place. Finished campaigns drop out. (7) Blog Automation → Settings → "Social media" (`SocialSettingsPanel`, `settings.social`). Portrait art shows uncropped.
-- Files: src/components/modular/social/{AudioPlayer,AudioStoragePanel,SeoPanel,CampaignBoard}.tsx (new), src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx (new), src/utils/{mediaPlayback,socialV2}.ts (new) + socialV2.test.ts (new, 12), src/utils/socialReels.ts (+ test), src/utils/socialPosts.ts, src/utils/contentAutomation.ts, src/services/socialPostsService.ts, src/components/tabs/{SocialPostsTab,ImageStudioTab,ContentAutomationTab}.tsx, docs.md, docs/ELEMENTS.md
-- Why: user's "Social Media Automation V2" + "Audio Source Management" spec (backend AQUAKARTBACKEND feat/social-v2).
-- Watch: needs the backend branch deployed (older servers: V2 fields are null and panels hide; 404s say "isn't available"). Stream links expire after 2 h (player says reload). Suggested times use the server defaults (09:30/13:30/18:30), not the saved settings. Player/drawer behaviour has no DOM tests.
