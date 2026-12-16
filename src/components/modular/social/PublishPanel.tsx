@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import {
+  AtSign,
   CalendarClock,
   ExternalLink,
   RotateCcw,
   Send,
+  SkipForward,
   XCircle,
 } from "lucide-react";
 import {
@@ -15,6 +17,7 @@ import {
 } from "../../ui/liquid";
 import { useToast } from "../../Toast";
 import JobConfirmDialog from "../jobs/JobConfirmDialog";
+import { useThreadsCrossPost } from "../../../hooks/useThreadsCrossPost";
 import {
   socialPostsService,
   type Result,
@@ -35,8 +38,14 @@ import {
 import {
   CLEANUP_LABELS,
   STORY_LABELS,
+  THREADS_ERRORS,
+  THREADS_LABELS,
+  THREADS_SKIP_REASONS,
   nextPublishTimes,
   storyRetryable,
+  threadsFollowsSetting,
+  threadsRetryable,
+  threadsSkippable,
 } from "../../../utils/socialV2";
 
 // Publish now / Schedule for later / Reschedule / Cancel for an approved
@@ -51,6 +60,10 @@ import {
 // "Also post to the Story" (post.storyOnPublish) is set per post before
 // publishing; null follows Blog Automation → Settings (on by default).
 // Picture posts post their picture as the Story.
+// Threads: "Also post it to Threads" (post.threadsOnPublish; null follows
+// social.threads.crossPost, off by default). After publishing the same
+// picture or video goes to Threads, tracked on its own: Try again / Skip
+// Threads here never touch the Instagram post.
 
 const STORY_CLASSES: Record<string, string> = {
   pending: "bg-sky-500/20 text-sky-200",
@@ -60,6 +73,14 @@ const STORY_CLASSES: Record<string, string> = {
   uncertain: "bg-amber-500/20 text-amber-200",
   skipped: "bg-white/10 text-white/70",
 };
+
+const THREADS_CLASSES: Record<string, string> = {
+  ...STORY_CLASSES,
+  published: "bg-emerald-500/20 text-emerald-200",
+};
+
+// Threads links only (threads.net / threads.com).
+const THREADS_LINK = /^https:\/\/(www\.)?threads\.(net|com)\//;
 
 const STATE_CLASSES: Record<string, string> = {
   queued: "bg-sky-500/20 text-sky-200",
@@ -110,8 +131,9 @@ export default function PublishPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<
-    "now" | "later" | "cancel" | "story" | null
+    "now" | "later" | "cancel" | "story" | "threads" | "threadsSkip" | null
   >(null);
+  const crossPost = useThreadsCrossPost();
 
   useEffect(() => {
     setAt(state === "scheduled" ? isoToIstInput(schedule?.at || null) : "");
@@ -122,7 +144,8 @@ export default function PublishPanel({
   const cleanup = post.cleanup;
   const permalink =
     post.campaign?.reelPermalink || post.instagram?.permalink || null;
-  const hasAfterPublish = Boolean(story || cleanup);
+  const threads = post.threads;
+  const hasAfterPublish = Boolean(story || cleanup || threads);
   if (post.status === "published" && state !== "published" && !hasAfterPublish)
     return null;
   const blockers = post.publishBlockers || [];
@@ -135,9 +158,18 @@ export default function PublishPanel({
   const blocked = blockers.length > 0;
   const showControls = canPublish && post.status !== "published" && !publishing;
   const storyOn = post.storyOnPublish !== false;
-  const storyNote = storyOn
-    ? `The same ${isReel ? "video" : "picture"} then goes to the account's Story.`
-    : "No Story is posted.";
+  const threadsOn = threadsFollowsSetting(
+    post.threadsOnPublish,
+    crossPost ?? undefined,
+  );
+  // The tick shows only when the server knows Threads (setting present) or
+  // the post already has a choice.
+  const threadsKnown = crossPost !== null || post.threadsOnPublish !== null;
+  const storyNote = `${
+    storyOn
+      ? `The same ${isReel ? "video" : "picture"} then goes to the account's Story.`
+      : "No Story is posted."
+  }${threadsKnown && threadsOn ? " It is also posted to Threads with the same caption." : ""}`;
 
   const run = async (
     name: string,
@@ -290,6 +322,87 @@ export default function PublishPanel({
               )}
             </div>
           )}
+          {(threads || threadsRetryable(post.status, null)) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {threads ? (
+                <LiquidBadge className={THREADS_CLASSES[threads.state] || ""}>
+                  {THREADS_LABELS[threads.state] || threads.state}
+                </LiquidBadge>
+              ) : (
+                <LiquidBadge className={THREADS_CLASSES.skipped}>
+                  Not sent to Threads
+                </LiquidBadge>
+              )}
+              {threads?.state === "pending" && threads.nextAttemptAt && (
+                <span className="text-xs text-white/60">
+                  next try {istLabel(threads.nextAttemptAt)}
+                  {threads.attempts ? ` · attempt ${threads.attempts + 1}` : ""}
+                </span>
+              )}
+              {threads?.state === "skipped" && threads.skippedReason && (
+                <span className="text-xs text-white/60">
+                  {THREADS_SKIP_REASONS[threads.skippedReason] ||
+                    threads.skippedReason}
+                </span>
+              )}
+              {threads?.permalink && THREADS_LINK.test(threads.permalink) && (
+                <a
+                  href={threads.permalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sky-300 underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Open on Threads
+                </a>
+              )}
+              {threads?.textShortened && threads.state === "published" && (
+                <span className="w-full text-xs text-white/60">
+                  The caption was shortened to fit Threads' 500 characters.
+                </span>
+              )}
+              {threads?.lastError &&
+                !["published", "skipped"].includes(threads.state) && (
+                  <span className="w-full text-xs text-rose-200">
+                    {THREADS_ERRORS[threads.lastError.code] ||
+                      threads.lastError.message ||
+                      threads.lastError.code}
+                  </span>
+                )}
+              {canPublish && threadsRetryable(post.status, threads) && (
+                <LiquidButton
+                  type="button"
+                  variant="soft"
+                  disabled={busy !== null}
+                  requestState={busy === "threads" ? "loading" : "idle"}
+                  loadingLabel="Queuing…"
+                  onClick={() => setConfirm("threads")}
+                >
+                  {threads && threads.state !== "skipped" ? (
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <AtSign className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {threads && threads.state !== "skipped"
+                    ? "Try Threads again"
+                    : "Post to Threads"}
+                </LiquidButton>
+              )}
+              {canPublish && threadsSkippable(threads) && (
+                <LiquidButton
+                  type="button"
+                  variant="ghost"
+                  disabled={busy !== null}
+                  requestState={busy === "threadsSkip" ? "loading" : "idle"}
+                  loadingLabel="Skipping…"
+                  onClick={() => setConfirm("threadsSkip")}
+                >
+                  <SkipForward className="h-4 w-4" aria-hidden="true" />
+                  Skip Threads
+                </LiquidButton>
+              )}
+            </div>
+          )}
           {cleanup && (
             <p className="text-xs text-white/60">
               {CLEANUP_LABELS[cleanup.state] || cleanup.state}
@@ -343,6 +456,38 @@ export default function PublishPanel({
               </p>
             )}
           </div>
+          {threadsKnown && (
+            <div>
+              <LiquidCheckbox
+                checked={threadsOn}
+                disabled={busy !== null}
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  void run(
+                    "threadsOption",
+                    () =>
+                      socialPostsService.setThreadsOption(post.postId, enabled),
+                    enabled
+                      ? "It will also be posted to Threads."
+                      : "Not posting this one to Threads.",
+                  );
+                }}
+                label={
+                  <span>
+                    <strong>Also post it to Threads</strong> when it is
+                    published ({isReel ? "the Reel's video" : "the picture"},
+                    same caption)
+                  </span>
+                }
+              />
+              {post.threadsOnPublish === null && (
+                <p className="ml-7 text-xs text-white/50">
+                  Following the Threads connection's switch (
+                  {crossPost ? "on" : "off"}).
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap items-end gap-2">
             {isReel && (
               <LiquidButton
@@ -473,6 +618,50 @@ export default function PublishPanel({
             "story",
             () => socialPostsService.retryStory(post.postId),
             "Story queued again.",
+          );
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+      <JobConfirmDialog
+        open={confirm === "threads"}
+        title={
+          threads && threads.state !== "skipped"
+            ? "Try Threads again?"
+            : "Post this to Threads?"
+        }
+        message={
+          threads?.state === "uncertain"
+            ? "Threads didn't confirm the last try. Continue only if the post isn't on the Threads profile, or it will appear twice. Instagram is not posted again."
+            : `The same ${isReel ? "video" : "picture"} and caption go to the connected Threads account within a minute. Instagram is not posted again.`
+        }
+        confirmLabel={
+          threads && threads.state !== "skipped"
+            ? "Try again"
+            : "Post to Threads"
+        }
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void run(
+            "threads",
+            () => socialPostsService.retryThreads(post.postId),
+            "Queued for Threads.",
+          );
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+      <JobConfirmDialog
+        open={confirm === "threadsSkip"}
+        title="Skip Threads for this post?"
+        message="Nothing more is sent to Threads for this post, and its temporary picture or video can be cleaned up. You can still post it to Threads later while the media is stored."
+        confirmLabel="Skip Threads"
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void run(
+            "threadsSkip",
+            () => socialPostsService.skipThreads(post.postId),
+            "Threads skipped for this post.",
           );
         }}
         onCancel={() => setConfirm(null)}

@@ -37,6 +37,8 @@ const STATE_CLASSES: Record<ConnectionState, string> = {
     "bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-white/70",
   setup_needed:
     "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
+  deauthorized:
+    "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200",
 };
 
 const when = (iso: string | null) =>
@@ -104,8 +106,11 @@ export default function InstagramConnectionPanel() {
   }, [load]);
 
   // Coming back from Meta: say what happened once, then clean the URL.
+  // Returns from Connect Threads carry &platform=threads (ThreadsConnectionPanel).
   useEffect(() => {
     const meta = searchParams.get("meta");
+    const platform = searchParams.get("platform");
+    if (platform && platform !== "instagram") return;
     if (!meta || handledReturn.current) return;
     handledReturn.current = true;
     if (meta === "connected")

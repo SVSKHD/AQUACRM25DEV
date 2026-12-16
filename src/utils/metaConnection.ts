@@ -1,5 +1,6 @@
-// Instagram connection (Meta OAuth) status from GET /v1/social/meta/status.
-// The backend never sends a token; tokenFingerprint is a short hash prefix.
+// Instagram / Threads connection (Meta OAuth) status from
+// GET /v1/social/meta/status?platform=instagram|threads. The backend never
+// sends a token; tokenFingerprint is a short hash prefix.
 
 export type MetaConnection = {
   accountId: string | null;
@@ -17,6 +18,11 @@ export type MetaConnection = {
   lastError: string | null;
   lastAttemptAt: string | null;
   lastAttemptError: string | null;
+  /** Threads only: automatic renewal and Meta's deauthorize callback. */
+  lastRefreshedAt: string | null;
+  lastRefreshAttemptAt: string | null;
+  lastRefreshError: string | null;
+  deauthorizedAt: string | null;
 };
 
 export type MetaStatus = {
@@ -30,11 +36,19 @@ export type MetaStatus = {
   tokenStored: boolean;
   currentTokenFingerprint: string | null;
   restartRequired: boolean;
+  /** Threads: publishing switch (THREADS_ENABLED) and renewal window. */
+  enabled: boolean;
+  renewBeforeDays: number | null;
   connection: MetaConnection | null;
 };
 
 export type ConnectionState =
-  "connected" | "check_failed" | "unchecked" | "not_connected" | "setup_needed";
+  | "connected"
+  | "check_failed"
+  | "unchecked"
+  | "not_connected"
+  | "setup_needed"
+  | "deauthorized";
 
 type Raw = Record<string, unknown>;
 
@@ -62,6 +76,10 @@ const normalizeConnection = (raw: unknown): MetaConnection | null => {
     lastError: str(c.lastError),
     lastAttemptAt: str(c.lastAttemptAt),
     lastAttemptError: str(c.lastAttemptError),
+    lastRefreshedAt: str(c.lastRefreshedAt),
+    lastRefreshAttemptAt: str(c.lastRefreshAttemptAt),
+    lastRefreshError: str(c.lastRefreshError),
+    deauthorizedAt: str(c.deauthorizedAt),
   };
 };
 
@@ -79,14 +97,21 @@ export const normalizeMetaStatus = (raw: unknown): MetaStatus | null => {
     tokenStored: s.tokenStored === true,
     currentTokenFingerprint: str(s.currentTokenFingerprint),
     restartRequired: s.restartRequired === true,
+    enabled: s.enabled !== false,
+    renewBeforeDays:
+      typeof s.renewBeforeDays === "number" ? s.renewBeforeDays : null,
     connection: normalizeConnection(s.connection),
   };
 };
 
 export const connectionState = (status: MetaStatus): ConnectionState => {
-  if (!status.ready) return "setup_needed";
+  // Threads publishes with the stored token even while an OAuth setting is
+  // missing (needed only for Connect / Reconnect).
+  if (!status.ready && !(status.platform === "threads" && status.tokenStored))
+    return "setup_needed";
   if (!status.tokenStored) return "not_connected";
   const c = status.connection;
+  if (c?.deauthorizedAt) return "deauthorized";
   // A token stored by hand (Settings → Environment) that was never checked.
   if (!c || c.lastCheckOk === null) return "unchecked";
   // The stored token changed since the last check.
@@ -105,6 +130,7 @@ export const CONNECTION_LABELS: Record<ConnectionState, string> = {
   unchecked: "Not checked yet",
   not_connected: "Not connected",
   setup_needed: "Setup needed",
+  deauthorized: "App removed",
 };
 
 // ?reason= values from the OAuth callback.
@@ -133,8 +159,39 @@ export const CALLBACK_MESSAGES: Record<string, string> = {
   unexpected: "Something went wrong while connecting. Try again.",
 };
 
-export const callbackMessage = (reason: string | null) =>
-  (reason && CALLBACK_MESSAGES[reason]) || CALLBACK_MESSAGES.unexpected;
+// Threads wording where it differs (the same reason codes).
+export const THREADS_CALLBACK_MESSAGES: Record<string, string> = {
+  ...CALLBACK_MESSAGES,
+  invalid_state:
+    "That Connect link wasn't recognised. Start again with Connect Threads.",
+  expired_state:
+    "The Connect link expired (10 minutes). Start again with Connect Threads.",
+  replayed_state:
+    "That Connect link was already used. Start again with Connect Threads.",
+  denied: "Access was not granted on Threads, so nothing changed.",
+  missing_permissions:
+    "Publishing permissions (threads_basic, threads_content_publish) weren't granted.",
+  wrong_account:
+    "That login is a different Threads account, so the stored token was kept.",
+  token_wrong_app: "The token belongs to a different app than THREADS_APP_ID.",
+  not_configured:
+    "Threads settings are missing on the server (THREADS_APP_ID, THREADS_APP_SECRET, THREADS_REDIRECT_URI).",
+  check_failed: "Threads couldn't be asked about the new token. Try again.",
+};
+
+export const callbackMessage = (
+  reason: string | null,
+  platform: string | null = null,
+) => {
+  const messages =
+    platform === "threads" ? THREADS_CALLBACK_MESSAGES : CALLBACK_MESSAGES;
+  return (reason && messages[reason]) || messages.unexpected;
+};
+
+export const THREADS_REQUIRED_SCOPES = [
+  "threads_basic",
+  "threads_content_publish",
+] as const;
 
 export const REQUIRED_SCOPES = [
   "instagram_basic",

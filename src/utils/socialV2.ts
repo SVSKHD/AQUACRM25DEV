@@ -26,7 +26,12 @@ const errorOf = (raw: unknown) =>
 // --- Story ------------------------------------------------------------------
 
 export type StoryState =
-  "pending" | "publishing" | "verified" | "failed" | "uncertain" | "skipped";
+  | "pending"
+  | "publishing"
+  | "verified"
+  | "failed"
+  | "uncertain"
+  | "skipped";
 
 export type SocialStory = {
   state: StoryState | string;
@@ -62,6 +67,106 @@ export const normalizeStory = (raw: unknown): SocialStory | null => {
     lastError: errorOf(raw.lastError),
   };
 };
+
+// --- Threads cross-post (AQUAKARTBACKEND src/social/threadsPublisher.js) -----
+
+export type ThreadsState =
+  | "pending"
+  | "publishing"
+  | "published"
+  | "failed"
+  | "uncertain"
+  | "skipped";
+
+export type SocialThreads = {
+  state: ThreadsState | string;
+  skippedReason: string | null;
+  attempts: number;
+  nextAttemptAt: string | null;
+  mediaType: string | null;
+  /** The text sent (the caption within Threads' 500 characters). */
+  text: string | null;
+  textShortened: boolean;
+  mediaId: string | null;
+  permalink: string | null;
+  publishedAt: string | null;
+  lastError: { code: string; message: string } | null;
+};
+
+export const THREADS_LABELS: Record<string, string> = {
+  pending: "Threads waiting",
+  publishing: "Posting to Threads…",
+  published: "On Threads",
+  failed: "Threads failed",
+  uncertain: "Threads uncertain: check Threads",
+  skipped: "Not on Threads",
+};
+
+export const THREADS_SKIP_REASONS: Record<string, string> = {
+  cross_post_off: "Cross-posting to Threads was off",
+  post_tick_off: "Unticked for this post",
+  skipped_by_staff: "Skipped by staff",
+};
+
+// Threads cross-post failures in plain words.
+export const THREADS_ERRORS: Record<string, string> = {
+  THREADS_NOT_CONNECTED: "No Threads account is connected.",
+  THREADS_NOT_VERIFIED:
+    "The Threads token hasn't passed Test connection yet. Test it under Threads connection.",
+  THREADS_DEAUTHORIZED:
+    "The Threads account removed the Aquakart app. Reconnect Threads.",
+  THREADS_DISABLED: "Threads publishing is switched off on the server.",
+  THREADS_TOKEN_INVALID:
+    "The Threads token is invalid or expired. Reconnect Threads.",
+  THREADS_PERMISSION_DENIED:
+    "The Threads token lacks publishing permission. Reconnect Threads.",
+  THREADS_MEDIA_MISSING:
+    "The picture or video is no longer stored, so it can't go to Threads.",
+  THREADS_CONTAINER_FAILED: "Threads couldn't process the picture or video.",
+  THREADS_UNCERTAIN:
+    "Threads may have posted this. Check the Threads profile before trying again.",
+  THREADS_UNVERIFIED:
+    "Posted, but Threads hasn't confirmed it. Check the Threads profile before trying again.",
+  META_RATE_LIMITED: "Threads' rate limit was reached.",
+  META_UNAVAILABLE: "Threads was unavailable.",
+  META_TIMEOUT: "Threads didn't answer in time.",
+};
+
+export const normalizeThreads = (raw: unknown): SocialThreads | null => {
+  if (!isObject(raw) || !str(raw.state)) return null;
+  return {
+    state: str(raw.state)!,
+    skippedReason: str(raw.skippedReason),
+    attempts: num(raw.attempts) ?? 0,
+    nextAttemptAt: str(raw.nextAttemptAt),
+    mediaType: str(raw.mediaType),
+    text: str(raw.text),
+    textShortened: raw.textShortened === true,
+    mediaId: str(raw.mediaId),
+    permalink: str(raw.permalink),
+    publishedAt: str(raw.publishedAt),
+    lastError: errorOf(raw.lastError),
+  };
+};
+
+// "Post to Threads" / "Try again": a published post that isn't on Threads.
+export const threadsRetryable = (
+  status: string,
+  threads: SocialThreads | null,
+) =>
+  status === "published" &&
+  (!threads || ["failed", "uncertain", "skipped"].includes(threads.state));
+
+export const threadsSkippable = (threads: SocialThreads | null) =>
+  Boolean(
+    threads && ["pending", "failed", "uncertain"].includes(threads.state),
+  );
+
+// Same rule as the server: the post's tick, else the setting (off).
+export const threadsFollowsSetting = (
+  tick: boolean | null,
+  crossPost: boolean | undefined,
+) => (typeof tick === "boolean" ? tick : crossPost === true);
 
 // --- SEO --------------------------------------------------------------------
 
@@ -509,6 +614,8 @@ export type SocialSettings = {
     location: string;
     competitors: { name: string; username: string }[];
   };
+  /** Threads cross-posting (absent on older servers). */
+  threads?: { crossPost: boolean };
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

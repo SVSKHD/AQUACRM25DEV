@@ -14,10 +14,12 @@ import {
   normalizeCleanup,
   normalizeSeo,
   normalizeStory,
+  normalizeThreads,
   type SocialCampaign,
   type SocialCleanup,
   type SocialSeo,
   type SocialStory,
+  type SocialThreads,
 } from "./socialV2";
 
 // Social post drafts (/v1/crm/social-posts): types, a defensive normaliser
@@ -26,7 +28,11 @@ import {
 // reject or edit them here, then publish an approved one.
 
 export type SocialStatus =
-  "draft" | "approved" | "rejected" | "publishing" | "published";
+  | "draft"
+  | "approved"
+  | "rejected"
+  | "publishing"
+  | "published";
 
 export type SocialPublish = {
   status: string;
@@ -132,6 +138,12 @@ export type SocialPost = {
   /** The post's own "also post to the Story" tick: true/false, or null to
    *  follow settings.social.reels.publishStory (on unless switched off). */
   storyOnPublish: boolean | null;
+  /** Threads cross-post of the published post (null: never sent, or an
+   *  older server). */
+  threads: SocialThreads | null;
+  /** The post's own "also post to Threads" tick: true/false, or null to
+   *  follow settings.social.threads.crossPost (off unless switched on). */
+  threadsOnPublish: boolean | null;
   /** Picture post whose poster is 9:16 Reel artwork: needs a Reel or "Post
    *  as a picture" (the server makes a 4:5 version) before approval. */
   needsFeedPicture: boolean;
@@ -246,6 +258,9 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
     story: normalizeStory(raw.story),
     storyOnPublish:
       typeof raw.storyOnPublish === "boolean" ? raw.storyOnPublish : null,
+    threads: normalizeThreads(raw.threads),
+    threadsOnPublish:
+      typeof raw.threadsOnPublish === "boolean" ? raw.threadsOnPublish : null,
     needsFeedPicture: raw.needsFeedPicture === true,
     reelArtwork:
       raw.reelArtwork &&

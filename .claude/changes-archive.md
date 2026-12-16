@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-12-05 — Content Automation: read-only Slot board
+
+- What: new first view "Slot board" under Content Automation (default view). Shows one day (date picker, default today) of blog slots from `GET /content-automation/jobs`: status badge, 6-step bar (Planned → Written → Image → Banner → Checked → Draft), what it is doing now (next start, retry N of 3 with time and reason, failure reason, spare post used), title/topic, word count, image provider, warnings, banner thumbnail (opens full size), Open draft (when the backend gives an admin URL) and a History toggle. Spare posts listed below with ready/target. Refreshes every 30 s while the page is visible; nothing on it changes a job. Warns when automation is off.
+- Files: src/components/tabs/ContentSlotBoard.tsx (new), src/utils/contentBoard.ts (new) + contentBoard.test.ts (new, 3), src/services/contentAutomationService.ts (`getBoard`) + test (+1), src/components/tabs/ContentAutomationTab.tsx (view id type), src/pages/Dashboard.tsx, docs.md
+- Why: user asked where to see automation progress in the CRM.
+- Watch: needs the backend branch (404 → "isn't available on the server yet"). Retry/skip actions and full job detail are Phase 6.
+
 ### 2026-12-05 — Content Automation workspace: settings and provider keys (phase 1)
 
 - What: new "Content Automation" nav item (`content-automation`, gated by `settings.read`) with a Settings view: automation switch, slots (name, prepare-from, draft-by; 1–6), image mode + illustration provider order (tick + up/down), Cloudflare/Gemini model ids, logo URLs with previews on light and dark swatches, logo width/clear-space (brand rules), dedupe thresholds, buffer size, CRM draft link for alerts. Providers & keys: masked status (`••••last4`), write-only inputs (cleared after save), Remove, and Test per provider (Claude, Cloudflare, Gemini, Discord). Gemini uses the shared GEMINI_KEY (read-only here). Client checks mirror the backend and use its field paths; server `details` map to the same fields.
@@ -109,7 +116,7 @@
 
 - What: "Firebase service account" button (settings.manage) opens a drawer: choose the service-account .json → validated (type, project_id, client_email, PEM private_key; warns if the email's project differs) → review (new vs current values, key shown only as length + key-ID suffix, "Replace" tick when stored, delete stored GOOGLE_APPLICATION_CREDENTIALS) → saves FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL (plain) and FIREBASE_PRIVATE_KEY (always secret) one by one, then the delete; stops at the first failure with Retry and a mixed-credentials warning; reports when the server's own .env still sets GOOGLE_APPLICATION_CREDENTIALS (`fallback: "server-env"`). New variable refuses and Import .env skips GOOGLE_APPLICATION_CREDENTIALS. Docs now warn that the local backend's DB_URL may be the shared/production database.
 - Files: src/utils/firebaseServiceAccount.ts (new), src/utils/firebaseServiceAccount.test.ts (new, 10 tests), src/components/modular/settings/EnvFirebaseDialog.tsx (new), src/components/tabs/SettingsTab.tsx (`onImportFirebase`, `handleFirebaseSaved`), src/components/tabs/SettingsTab.test.tsx, src/utils/aquaEnv.ts (`BLOCKED_ENV_KEYS`, `blockedEnvKeyReason`), src/utils/aquaEnv.test.ts, src/utils/envImport.ts, src/utils/envImport.test.ts, docs.md, docs/ELEMENTS.md, CLAUDE.md
-- Why: staff have the Firebase service-account JSON; the backend reads the three FIREBASE_* variables, and GOOGLE_APPLICATION_CREDENTIALS (a missing file path on production) would override them.
+- Why: staff have the Firebase service-account JSON; the backend reads the three FIREBASE\_\* variables, and GOOGLE_APPLICATION_CREDENTIALS (a missing file path on production) would override them.
 - Watch: no atomic save; a failure part-way can leave mixed credentials (dialog warns, Retry continues). Firebase Admin is cached per backend process: restart after replacing credentials. The CRM can't see a GOOGLE_APPLICATION_CREDENTIALS that exists only in the server's own .env until a delete reports the fallback.
 
 ### 2026-11-17 — API origin: local backend (port 5300) in dev, production in builds
