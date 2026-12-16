@@ -8,6 +8,7 @@ import {
   mergeSelection,
   normalizeFormTaxonomy,
   productFormFromProduct,
+  productRequestBody,
   taxonomyPayload,
   validateProductForm,
 } from "./productForm";
@@ -187,5 +188,67 @@ describe("product drawer: several categories and subcategories", () => {
     expect(html).toContain('aria-label="Make Bathroom the primary category"');
     expect(html).toContain('aria-label="Remove category Water Softeners"');
     expect(html.match(/Make primary/g)).toHaveLength(1);
+  });
+});
+
+describe("product save request (merged with Claude SEO)", () => {
+  const form = () => ({
+    ...emptyProductForm(),
+    title: "Kent Softener",
+    category_ids: ["cat-b", "cat-a"],
+    subcategory_ids: ["s-b1", "s-a1"],
+    category_id: "cat-b",
+    subcategory_id: "s-b1",
+    claudeSeo: {
+      title: "Kent Softener | AquaKart",
+      description: "Soft water at home.",
+      keywords: ["softener"],
+      ogTitle: "",
+      ogDescription: "",
+    },
+  });
+
+  it("sends the category lists and primaries but never Claude's SEO", () => {
+    const body = productRequestBody(form(), "user-1");
+    expect(body).not.toHaveProperty("claudeSeo");
+    expect(body.category_ids).toEqual(["cat-b", "cat-a"]);
+    expect(body.subcategory_ids).toEqual(["s-b1", "s-a1"]);
+    expect(body.category).toBe("cat-b");
+    expect(body.subCategory).toBe("s-b1");
+    expect(body.title).toBe("Kent Softener");
+    expect(body.user_id).toBe("user-1");
+  });
+
+  it("a product with no category sends empty lists and null primaries", () => {
+    const body = productRequestBody(emptyProductForm());
+    expect(body.category_ids).toEqual([]);
+    expect(body.category).toBeNull();
+    expect(body.subcategory_id).toBeNull();
+    expect(body.user_id).toBeUndefined();
+  });
+
+  it("a restored draft keeps Claude's SEO and rebuilds the lists", () => {
+    const { category_ids: _c, subcategory_ids: _s, ...oldDraft } = form();
+    void _c;
+    void _s;
+    const restored = normalizeFormTaxonomy({
+      ...emptyProductForm(),
+      ...oldDraft,
+      category_ids: [],
+      subcategory_ids: [],
+    });
+    expect(restored.claudeSeo?.title).toBe("Kent Softener | AquaKart");
+    expect(restored.category_ids).toEqual(["cat-b"]);
+    expect(restored.subcategory_ids).toEqual(["s-b1"]);
+  });
+
+  it("new and loaded forms start with no Claude SEO", () => {
+    expect(emptyProductForm().claudeSeo).toBeNull();
+    const loaded = productFormFromProduct(
+      { id: "p1", title: "X", photos: [] } as unknown as CatalogProduct,
+      subcategories,
+    );
+    expect(loaded.claudeSeo).toBeNull();
+    expect(loaded.category_ids).toEqual([]);
   });
 });

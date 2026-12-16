@@ -1,11 +1,7 @@
 import { adminApi, ecomApi } from "./api";
 
 export type SeoEntityType =
-  | "static"
-  | "product"
-  | "category"
-  | "subcategory"
-  | "blog";
+  "static" | "product" | "category" | "subcategory" | "blog";
 
 export type SeoCatalogItem = {
   id: string;
@@ -53,7 +49,8 @@ const normalizeKeyPart = (value: unknown) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 
-const routeSegment = (value: unknown) => encodeURIComponent(String(value || "").trim());
+const routeSegment = (value: unknown) =>
+  encodeURIComponent(String(value || "").trim());
 
 const STOREFRONT_URL = "https://aquakart.co.in";
 const STOREFRONT_SEO_MANIFEST = `${STOREFRONT_URL}/seo-manifest.json`;
@@ -240,18 +237,19 @@ const mapProduct = (product: any): SeoCatalogItem | null => {
     brand: product?.brand
       ? { "@type": "Brand", name: String(product.brand) }
       : undefined,
-    offers: Number.isFinite(price) && price > 0
-      ? {
-          "@type": "Offer",
-          priceCurrency: product?.currency || "INR",
-          price,
-          availability:
-            Number(product?.stock || 0) > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-          url: `${STOREFRONT_URL}${route}`,
-        }
-      : undefined,
+    offers:
+      Number.isFinite(price) && price > 0
+        ? {
+            "@type": "Offer",
+            priceCurrency: product?.currency || "INR",
+            price,
+            availability:
+              Number(product?.stock || 0) > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            url: `${STOREFRONT_URL}${route}`,
+          }
+        : undefined,
   };
 
   return {
@@ -426,6 +424,13 @@ export const seoMappingService = {
   updateSeo: (id: string, body: Partial<SeoRecord>) =>
     adminApi.patch<ApiEnvelope<SeoRecord>>(`/seo/${id}`, body),
 
+  /** Claude's SEO suggestions for review (paid call; saves nothing). */
+  claudeFill: (body: {
+    pageKeys: string[];
+    mode: "missing" | "all";
+    note?: string;
+  }) => adminApi.post<ApiEnvelope<unknown>>("/seo/claude-fill", body),
+
   async loadCatalog(type: SeoEntityType): Promise<SeoCatalogItem[]> {
     if (type === "static") {
       try {
@@ -462,7 +467,9 @@ export const seoMappingService = {
       .sort((a, b) => a.label.localeCompare(b.label));
   },
 
-  async loadFullCatalog(): Promise<Array<SeoCatalogItem & { type: SeoEntityType }>> {
+  async loadFullCatalog(): Promise<
+    Array<SeoCatalogItem & { type: SeoEntityType }>
+  > {
     const types: SeoEntityType[] = [
       "static",
       "product",

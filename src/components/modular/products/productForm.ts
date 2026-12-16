@@ -1,4 +1,5 @@
 import { referenceId, referenceList } from "../../../utils/catalogRefs";
+import type { ProductSeoCopy } from "../../../utils/productAi";
 import type {
   CatalogPhoto,
   CatalogProduct,
@@ -38,6 +39,8 @@ export const emptyProductForm = () => ({
   subcategory_id: "",
   category_ids: [] as string[],
   subcategory_ids: [] as string[],
+  /** Claude's SEO for the product page; saved after the product (not sent with it). */
+  claudeSeo: null as ProductSeoCopy | null,
 });
 
 export type ProductForm = ReturnType<typeof emptyProductForm>;
@@ -133,6 +136,26 @@ export const taxonomyPayload = (form: Partial<TaxonomyFields>) => {
     subcategory_id: subcategoryIds[0] || null,
     category_ids: categoryIds,
     subcategory_ids: subcategoryIds,
+  };
+};
+
+/**
+ * Body for product create/update: the form fields without Claude's SEO
+ * (saved separately after the product), plus the category/subcategory lists
+ * and the primary single fields the backend reads.
+ */
+export const productRequestBody = (
+  form: ProductForm,
+  userId?: string | null,
+) => {
+  const fields: Omit<ProductForm, "claudeSeo"> & { claudeSeo?: unknown } = {
+    ...form,
+  };
+  delete fields.claudeSeo;
+  return {
+    ...fields,
+    ...taxonomyPayload(form),
+    user_id: userId ?? undefined,
   };
 };
 

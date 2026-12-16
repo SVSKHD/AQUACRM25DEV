@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  EnvJsonError,
   importBody,
+  looksLikeJson,
   looksSecret,
   parseEnvFile,
+  parseEnvJson,
   planEnvImport,
   runEnvImport,
   type ImportRow,
@@ -215,5 +218,42 @@ describe("runEnvImport", () => {
     });
     expect(save).toHaveBeenCalledTimes(1);
     expect(result.stoppedReason).toBe("Stopped by you.");
+  });
+});
+
+describe("parseEnvJson", () => {
+  it("reads a flat object, turning values into text", () => {
+    const source = JSON.stringify({
+      META_APP_ID: "1103576422713910",
+      PORT: 5300,
+      INSTAGRAM_ENABLED: true,
+      EMPTY: null,
+      NESTED: { a: 1 },
+    });
+    expect(looksLikeJson(source)).toBe(true);
+    expect(parseEnvJson(source).entries).toEqual([
+      { key: "META_APP_ID", value: "1103576422713910" },
+      { key: "PORT", value: "5300" },
+      { key: "INSTAGRAM_ENABLED", value: "true" },
+      { key: "EMPTY", value: "" },
+      { key: "NESTED", value: '{"a":1}' },
+    ]);
+  });
+
+  it("feeds the same plan as a .env (null skipped, bad names skipped)", () => {
+    const { entries } = parseEnvJson('{"GOOD":"x","EMPTY":null,"bad":"y"}');
+    const rows = planEnvImport(entries, new Set(), false);
+    expect(rows.map((row) => row.action)).toEqual(["add", "skip", "skip"]);
+  });
+
+  it("refuses invalid JSON, arrays and service-account files", () => {
+    expect(() => parseEnvJson("{nope")).toThrow(EnvJsonError);
+    expect(() => parseEnvJson("[1,2]")).toThrow(EnvJsonError);
+    expect(() =>
+      parseEnvJson(
+        JSON.stringify({ type: "service_account", private_key: "k" }),
+      ),
+    ).toThrow(/Firebase service account/);
+    expect(looksLikeJson("A=1")).toBe(false);
   });
 });

@@ -49,11 +49,19 @@ import {
   emptyProductForm,
   normalizeFormTaxonomy,
   productFormFromProduct,
-  taxonomyPayload,
+  productRequestBody,
   validateProductForm,
   type ProductForm,
 } from "../modular/products/productForm";
 import TabInnerContent from "../Layout/tabInnerlayout";
+import UploadProgressPopup from "../ui/UploadProgressPopup";
+import { describePhotoUpload, startUploadTask } from "../../utils/uploadTasks";
+import {
+  productAiErrorText,
+  productPageKey,
+  type ProductSeoCopy,
+} from "../../utils/productAi";
+import { productAiService } from "../../services/productAiService";
 import { extractArrayPayload } from "../../utils/apiPayload";
 import {
   UNCATEGORIZED,
@@ -488,11 +496,25 @@ export default function ProductsTab({ viewMode }: ProductsTabProps) {
     const validationErrors = validateProductForm(productForm);
     if (validationErrors.length) return validationErrors.join(" • ");
 
-    const productData = {
-      ...productForm,
-      ...taxonomyPayload(productForm),
-      user_id: user?.id,
-    };
+    const { claudeSeo } = productForm;
+    const productData = productRequestBody(productForm, user?.id);
+
+    const productName = productForm.title.trim() || "Product";
+    const photoInfo = describePhotoUpload(productForm.photos);
+    const task = startUploadTask(
+      editingProduct ? `Updating ${productName}` : `Adding ${productName}`,
+      `Uploading ${photoInfo.text}…`,
+      0,
+    );
+    const onProgress = (fraction: number) =>
+      task.progress(
+        fraction < 1 ? fraction : null,
+        fraction < 1
+          ? `Uploading ${photoInfo.text}…`
+          : photoInfo.newPhotos
+            ? "Upload sent. Storing photos and saving the product…"
+            : "Saving the product…",
+      );
 
     try {
       const response = (
@@ -500,19 +522,27 @@ export default function ProductsTab({ viewMode }: ProductsTabProps) {
           ? await productsService.update(
               editingProduct._id || editingProduct.id,
               productData,
+              onProgress,
             )
-          : await productsService.create(productData)
+          : await productsService.create(productData, onProgress)
       ) as ApiResult;
 
-      if (response.error)
-        return formApiError(response, "Failed to save product");
+      if (response.error) {
+        const message = formApiError(response, "Failed to save product");
+        task.fail(message);
+        return message;
+      }
 
+      task.done(
+        photoInfo.newPhotos ? `Saved with ${photoInfo.text}.` : "Saved.",
+      );
       showToast(
         editingProduct
           ? "Product updated successfully"
           : "Product created successfully",
         "success",
       );
+      if (claudeSeo) void saveClaudeSeo(claudeSeo, productForm);
       setShowProductModal(false);
       await productDraft.clearDraft();
       setProductForm(emptyProductForm());
@@ -521,8 +551,32 @@ export default function ProductsTab({ viewMode }: ProductsTabProps) {
       await Promise.all([fetchProducts(), refreshProductDrafts()]);
       return "";
     } catch (error) {
-      return error instanceof Error ? error.message : "Failed to save product";
+      const message =
+        error instanceof Error ? error.message : "Failed to save product";
+      task.fail(message);
+      return message;
     }
+  };
+
+  // Claude's reviewed SEO for the product page, saved once the product
+  // exists (the storefront page key comes from its slug, else its title).
+  const saveClaudeSeo = async (copy: ProductSeoCopy, form: ProductForm) => {
+    const pageKey = productPageKey(form.slug || form.title);
+    if (!pageKey) return;
+    const task = startUploadTask(
+      "Saving SEO from Claude",
+      "Product page title, description and keywords…",
+    );
+    const response = await productAiService.applySeo(pageKey, copy);
+    if (response.error) {
+      task.fail(
+        response.code === "UNKNOWN_PAGES"
+          ? "The product saved, but its storefront page wasn't found yet. Use Fill with Claude on the SEO screen once it appears."
+          : `The product saved, but its SEO didn't: ${productAiErrorText(response)}`,
+      );
+      return;
+    }
+    task.done("SEO saved for the product page.");
   };
 
   const handleCategorySubmit = async () => {
@@ -1431,6 +1485,8 @@ export default function ProductsTab({ viewMode }: ProductsTabProps) {
             />
           )}
         </AnimatePresence>
+
+        <UploadProgressPopup />
 
         <TaxonomyFormPanel
           kind="category"

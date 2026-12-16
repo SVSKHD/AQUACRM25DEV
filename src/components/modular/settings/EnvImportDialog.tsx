@@ -11,7 +11,10 @@ import SidebarDialog from "../../ui/SidebarDialog";
 import { aquaEnvService } from "../../../services/aquaEnvService";
 import {
   ENV_FILE_MAX_BYTES,
+  EnvJsonError,
+  looksLikeJson,
   parseEnvFile,
+  parseEnvJson,
   planEnvImport,
   runEnvImport,
   type ImportOutcome,
@@ -20,8 +23,9 @@ import {
   type ParsedEnvEntry,
 } from "../../../utils/envImport";
 
-// Settings → Environment → Import .env. Paste a .env or pick the file; it is
-// parsed in the browser (same rules as the backend's `npm run env:import`),
+// Settings → Environment → Import .env / JSON. Paste a .env or a JSON object of
+// key/value pairs, or pick the file; it is parsed in the browser (.env: same
+// rules as the backend's `npm run env:import`; JSON: see parseEnvJson),
 // reviewed, then saved one variable at a time through PUT /crm/env/:key.
 // The text stays in this component's memory only and is dropped on close.
 
@@ -99,10 +103,21 @@ export default function EnvImportDialog({
   }, [rows]);
 
   const review = (source: string, name: string | null) => {
-    const parsed = parseEnvFile(source);
+    const json = looksLikeJson(source);
+    let parsed;
+    try {
+      parsed = json ? parseEnvJson(source) : parseEnvFile(source);
+    } catch (error) {
+      setSourceError(
+        error instanceof EnvJsonError ? error.message : "Couldn't read that.",
+      );
+      return;
+    }
     if (!parsed.entries.length) {
       setSourceError(
-        "No KEY=value lines found. Paste the contents of a .env file.",
+        json
+          ? "That JSON object has no keys."
+          : "No KEY=value lines found. Paste a .env file or a JSON object.",
       );
       return;
     }
@@ -121,7 +136,9 @@ export default function EnvImportDialog({
     event.target.value = "";
     if (!file) return;
     if (file.size > ENV_FILE_MAX_BYTES) {
-      setSourceError("That file is larger than 1 MB; is it really a .env?");
+      setSourceError(
+        "That file is larger than 1 MB; is it really a .env or JSON file?",
+      );
       return;
     }
     try {
@@ -250,8 +267,8 @@ export default function EnvImportDialog({
       onClose={onClose}
       busy={running}
       size="lg"
-      title="Import .env"
-      description="Paste or upload a .env file; each variable is saved encrypted in aqua-env."
+      title="Import .env / JSON"
+      description="Paste or upload a .env file or a JSON object of key/value pairs; each variable is saved encrypted in aqua-env."
       widthStorageKey="aquacrm:env-import-width"
       footer={footer}
     >
@@ -264,7 +281,7 @@ export default function EnvImportDialog({
               onChange={(event) => void onFile(event)}
             >
               <FileUp className="h-4 w-4" aria-hidden="true" />
-              Choose .env file
+              Choose .env or .json file
             </LiquidFileButton>
             <span className="text-xs text-aqua-tx3">
               or paste its contents below
@@ -272,14 +289,16 @@ export default function EnvImportDialog({
           </div>
           <div className="flex items-start gap-2">
             <LiquidTextarea
-              label=".env contents"
+              label=".env or JSON contents"
               value={text}
               onChange={(event) => {
                 setText(event.target.value);
                 setSourceError(null);
               }}
               rows={12}
-              placeholder={"SMTP_HOST=smtp.example.com\nSMTP_PASSWORD=..."}
+              placeholder={
+                'SMTP_HOST=smtp.example.com\nSMTP_PASSWORD=...\n\nor JSON:\n{ "META_APP_ID": "123", "META_APP_SECRET": "..." }'
+              }
               wrapperClassName="min-w-0 flex-1"
               className={`font-mono text-[13px] ${showText ? "" : "env-value-masked"}`}
               autoComplete="off"
@@ -315,8 +334,11 @@ export default function EnvImportDialog({
           <p className="text-xs text-aqua-tx3">
             Read in your browser only; nothing is sent until you press Import.
             DB_URL, AQUA_ENV_ENCRYPTION_KEY and other server-only names are
-            skipped. Same rules as the backend&apos;s{" "}
-            <code className="font-mono">npm run env:import</code>.
+            skipped. A .env follows the backend&apos;s{" "}
+            <code className="font-mono">npm run env:import</code> rules. JSON
+            must be one object: text values are kept as they are, numbers and
+            true/false become text, null is skipped, nested objects/lists are
+            stored as JSON text. Key names are not changed.
           </p>
         </div>
       )}

@@ -19,6 +19,8 @@ import AIFieldAnimation, {
 } from "../../ai/AIFieldAnimation";
 import PhotoUploader from "./PhotoUploader";
 import SelectedTaxonomyList from "./SelectedTaxonomyList";
+import ProductClaudeFill from "./ProductClaudeFill";
+import ProductImageCreator from "./ProductImageCreator";
 import { discountPercent } from "../../../utils/productList";
 import { stripHtml } from "../../../utils/blogList";
 import {
@@ -122,6 +124,19 @@ export default function ProductFormPanel({
     setRequestError(message);
   };
 
+  // Every selected category/subcategory (primary first), plain titles, for
+  // Claude's copy and the GPT Image prompt.
+  const categoryLabel =
+    categoryIds
+      .map((id) => categoryOptions.find((option) => option.value === id)?.label)
+      .filter(Boolean)
+      .join(", ") || undefined;
+  const subcategoryLabel =
+    subcategoryIds
+      .map((id) => subcategories.find((sub) => sub.id === id)?.title)
+      .filter(Boolean)
+      .join(", ") || undefined;
+
   const productContext = `Product: ${form.title || "(untitled)"}${form.brand ? `\nBrand: ${form.brand}` : ""}${form.keywords ? `\nKeywords: ${form.keywords}` : ""}\nDescription: ${stripHtml(String(form.description || "")).slice(0, 1200) || "(none)"}`;
 
   return (
@@ -184,6 +199,12 @@ export default function ProductFormPanel({
               : ""}
             . Closing keeps your work.
           </div>
+          <ProductClaudeFill
+            form={form}
+            categoryLabel={categoryLabel}
+            subcategoryLabel={subcategoryLabel}
+            onChange={onChange}
+          />
           <AICatalogSuggestions
             kind="product"
             value={{
@@ -457,6 +478,17 @@ export default function ProductFormPanel({
           </FormSection>
 
           <FormSection title="Photos *">
+            <ProductImageCreator
+              form={form}
+              categoryLabel={categoryLabel}
+              onAddPhoto={(photo, asMain) =>
+                onChange({
+                  photos: asMain
+                    ? [photo, ...form.photos]
+                    : [...form.photos, photo],
+                })
+              }
+            />
             <PhotoUploader
               id="product-photos"
               label="Product photos"

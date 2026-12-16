@@ -824,6 +824,14 @@ select option:checked {
   overflow-wrap: anywhere;
 }
 
+.liquid-combobox-hint {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.85);
+}
+
 .liquid-dropdown-option-active {
   color: #ffffff;
   background: rgba(37, 99, 235, 0.45);
@@ -1526,4 +1534,22 @@ label.liquid-button[aria-disabled="true"] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+}
+
+/* LiquidRange: slider for seek bars, volume and trims. */
+.liquid-range {
+  width: 100%;
+  height: 1.25rem;
+  background: transparent;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+}
+.liquid-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.liquid-range:focus-visible {
+  outline: 2px solid var(--liquid-control-focus);
+  outline-offset: 2px;
+  border-radius: 999px;
 }

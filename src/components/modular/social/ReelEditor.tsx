@@ -1,0 +1,771 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Clapperboard,
+  ImageIcon,
+  Library,
+  Music,
+  RotateCcw,
+} from "lucide-react";
+import {
+  LiquidBadge,
+  LiquidButton,
+  LiquidCheckbox,
+  LiquidInput,
+  LiquidPanel,
+  LiquidRange,
+  LiquidSelect,
+} from "../../ui/liquid";
+import { useToast } from "../../Toast";
+import JobConfirmDialog from "../jobs/JobConfirmDialog";
+import AudioPlayer from "./AudioPlayer";
+import AudioLibraryDrawer from "./AudioLibraryDrawer";
+import ReelVideoPlayer from "./ReelVideoPlayer";
+import {
+  socialPostsService,
+  type Result,
+} from "../../../services/socialPostsService";
+import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
+import {
+  AUDIO_MODES,
+  DEFAULT_REEL_CONFIG,
+  MAX_DURATION,
+  MAX_FADE,
+  MAX_VOLUME,
+  MIN_DURATION,
+  REEL_BACKGROUNDS,
+  REEL_EFFECTS,
+  REEL_ERRORS,
+  RENDER_LABELS,
+  checkReelConfig,
+  clockTime,
+  defaultClip,
+  istLabel,
+  megabytes,
+  profileLabel,
+  reelSaveMessage,
+  sameReelConfig,
+  savedAudioMode,
+  type AudioMode,
+  type ReelAudioClip,
+  type ReelConfig,
+  type SocialAudio,
+} from "../../../utils/socialReels";
+
+// Reel settings for a Social Posts draft: audio from the library (native
+// player, waveform when it loads, the segment selection), volume, loop and
+// fades; length (10 s by default), motion (still by default) and background.
+// Audio mode (V3): Automatic (default) lets the server choose a licensed
+// track for the topic and makes a silent Reel when none fits; Choose a
+// track uses the one picked here; No audio is an intentional silent Reel.
+// Audio is never required: a Reel only waits for audio when silent Reels
+// are switched off in Blog Automation → Settings.
+// "Generate video" saves them and the server renders the MP4 (FFmpeg, one
+// at a time). Saving different settings drops the old video, the approval
+// and any schedule. The player shows the rendered MP4 itself.
+
+const RENDER_CLASSES: Record<string, string> = {
+  waiting_audio: "bg-amber-500/20 text-amber-200",
+  queued: "bg-amber-500/20 text-amber-200",
+  rendering: "bg-sky-500/20 text-sky-200",
+  ready: "bg-emerald-500/20 text-emerald-200",
+  failed: "bg-rose-500/20 text-rose-200",
+};
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const numberOf = (value: string, fallback: number) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
+const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "aquakart-reel";
+
+const errorText = (result: { error?: string; code?: string }) =>
+  (result.code && (REEL_ERRORS[result.code] || SOCIAL_ERRORS[result.code])) ||
+  result.error ||
+  "That didn't work.";
+
+export default function ReelEditor({
+  post,
+  canEdit,
+  onChanged,
+  onBusyChange,
+}: {
+  post: SocialPost;
+  /** social.manage and a post that can still change. */
+  canEdit: boolean;
+  onChanged: (post: SocialPost) => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const { showToast } = useToast();
+  const isReel = post.format === "reel" && post.reel !== null;
+  const saved = isReel ? post.reel!.config : null;
+  const [open, setOpen] = useState(isReel);
+  const [form, setForm] = useState<ReelConfig>(saved || DEFAULT_REEL_CONFIG);
+  const [audio, setAudio] = useState<SocialAudio | null>(
+    post.reel?.audio || null,
+  );
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<"generate" | "remove" | null>(null);
+  const savedMode = savedAudioMode(isReel ? post.reel : null);
+  const [mode, setMode] = useState<AudioMode>(savedMode);
+
+  // Adopt settings saved elsewhere (another reviewer, a reload) unless the
+  // form holds unsaved changes.
+  const savedRef = useRef<ReelConfig | null>(saved);
+  useEffect(() => {
+    const previous = savedRef.current;
+    savedRef.current = saved;
+    if (!saved) return;
+    if (previous && sameReelConfig(previous, saved)) return;
+    setForm((current) =>
+      !previous || sameReelConfig(current, previous) ? saved : current,
+    );
+    setAudio(post.reel?.audio || null);
+    setMode(savedAudioMode(post.reel));
+    setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.reel?.configHash]);
+
+  useEffect(() => {
+    if (!audio && post.reel?.audio) setAudio(post.reel.audio);
+  }, [audio, post.reel?.audio]);
+
+  useEffect(() => {
+    onBusyChange?.(busy !== null);
+  }, [busy, onBusyChange]);
+
+  const clip = form.audio;
+  const localErrors = useMemo(
+    () => checkReelConfig(form, clip ? audio : null),
+    [form, clip, audio],
+  );
+  const errors = { ...serverErrors, ...localErrors };
+  const dirty = !saved || !sameReelConfig(form, saved) || mode !== savedMode;
+  const needsTrack = mode === "manual" && !clip;
+  const render = post.reel?.render;
+  const video = post.reel?.video || null;
+  const approvedOrScheduled =
+    post.status === "approved" || post.publishSchedule?.state === "scheduled";
+
+  const setClip = (changes: Partial<ReelAudioClip>) =>
+    setForm((f) => (f.audio ? { ...f, audio: { ...f.audio, ...changes } } : f));
+
+  const pickAudio = (picked: SocialAudio) => {
+    setAudio(picked);
+    setForm((f) => ({ ...f, audio: defaultClip(picked, f.durationSec) }));
+    setMode("manual");
+    setServerErrors({});
+    setLibraryOpen(false);
+  };
+
+  const run = async (
+    name: string,
+    call: () => Promise<Result<SocialPost>>,
+    done: string,
+  ) => {
+    setBusy(name);
+    setMessage(null);
+    setServerErrors({});
+    const result = await call();
+    setBusy(null);
+    if (result.error || !result.data) {
+      const field =
+        typeof result.details?.field === "string" ? result.details.field : null;
+      if (field) setServerErrors({ [field]: result.error || "Check this" });
+      setMessage(errorText(result));
+      if (result.code === "REVISION_CONFLICT") {
+        const fresh = await socialPostsService.get(post.postId);
+        if (fresh.data) onChanged(fresh.data);
+      }
+      return false;
+    }
+    showToast(done, "success");
+    onChanged(result.data);
+    return true;
+  };
+
+  const changeMode = (next: AudioMode) => {
+    setMode(next);
+    setServerErrors({});
+    // No audio and Automatic start without a track (Automatic: the server
+    // picks one); Choose a track keeps the current one.
+    if (next !== "manual") setForm((f) => ({ ...f, audio: null }));
+    if (next === "manual" && !clip) setLibraryOpen(true);
+  };
+
+  const generate = async () => {
+    setBusy("generate");
+    setMessage(null);
+    setServerErrors({});
+    const result = await socialPostsService.saveReel(post, form, {
+      audioMode: mode,
+    });
+    setBusy(null);
+    if (result.error || !result.data) {
+      const field =
+        typeof result.details?.field === "string" ? result.details.field : null;
+      if (field) setServerErrors({ [field]: result.error || "Check this" });
+      setMessage(errorText(result));
+      if (result.code === "REVISION_CONFLICT") {
+        const fresh = await socialPostsService.get(post.postId);
+        if (fresh.data) onChanged(fresh.data);
+      }
+      return;
+    }
+    const reel = result.data.reel;
+    if (reel) {
+      // Show what the server chose (Automatic may have picked a track).
+      savedRef.current = reel.config;
+      setForm(reel.config);
+      setAudio(reel.audio);
+      setMode(savedAudioMode(reel));
+    }
+    const [text, tone] = reelSaveMessage(reel, {
+      reapprove: approvedOrScheduled,
+    });
+    showToast(text, tone);
+    onChanged(result.data);
+  };
+
+  // Post as a picture, no video. 9:16 Reel artwork gets a 4:5 version on
+  // the server (Instagram feed pictures can't be 9:16); the original is kept
+  // for a Reel later.
+  const removeReel = async () => {
+    const ok = await run(
+      "remove",
+      () => socialPostsService.usePicture(post),
+      "Ready as a picture post. Approve it to publish.",
+    );
+    if (ok) {
+      setForm(DEFAULT_REEL_CONFIG);
+      setAudio(null);
+      setOpen(false);
+    }
+  };
+
+  if (!open) {
+    if (!canEdit || !post.platforms.includes("instagram")) return null;
+    return (
+      <LiquidPanel className="mt-4 flex flex-wrap items-center justify-between gap-3 p-3">
+        <p className="text-sm text-white/70">
+          {post.needsFeedPicture
+            ? "This artwork is 9:16 (made for a Reel). Make a Reel with audio, or post it as a picture now: a 4:5 version is made with the whole artwork, no video."
+            : post.reelArtwork
+              ? "Posting as a 4:5 picture. A Reel uses the full 9:16 artwork again."
+              : "Turn this picture into a 9:16 Instagram Reel with music or a voice-over."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {post.needsFeedPicture && (
+            <LiquidButton
+              type="button"
+              variant="primary"
+              disabled={busy !== null}
+              requestState={busy === "remove" ? "loading" : "idle"}
+              loadingLabel="Making the picture…"
+              onClick={() => void removeReel()}
+            >
+              <ImageIcon className="h-4 w-4" aria-hidden="true" />
+              Post as a picture (no video)
+            </LiquidButton>
+          )}
+          <LiquidButton
+            type="button"
+            variant="soft"
+            onClick={() => setOpen(true)}
+          >
+            <Clapperboard className="h-4 w-4" aria-hidden="true" />
+            Make a Reel
+          </LiquidButton>
+        </div>
+        {message && <p className="w-full text-sm text-rose-300">{message}</p>}
+      </LiquidPanel>
+    );
+  }
+
+  const status = render?.status || null;
+  const working = status === "queued" || status === "rendering";
+  const audioLength = audio?.durationSec ?? 0;
+  const selection = clip ? { start: clip.startSec, end: clip.endSec } : null;
+  const clipLength = clip ? round2(clip.endSec - clip.startSec) : 0;
+  const readOnly = !canEdit || busy !== null;
+
+  return (
+    <LiquidPanel className="mt-4 space-y-4 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+          <Clapperboard className="h-4 w-4" aria-hidden="true" />
+          Instagram Reel
+        </h3>
+        {status && (
+          <LiquidBadge className={RENDER_CLASSES[status] || ""}>
+            {RENDER_LABELS[status]}
+          </LiquidBadge>
+        )}
+      </div>
+
+      {/* --- the rendered video --- */}
+      {isReel && status === "waiting_audio" && (
+        <p className="text-sm text-amber-200">
+          This Reel is waiting for audio because silent Reels are switched off
+          in Blog Automation → Settings. Add a track, switch silent Reels on, or
+          choose "No audio"; the video renders by itself once one of these is
+          done. The picture, caption and SEO are ready.
+        </p>
+      )}
+      {isReel && working && (
+        <p className="text-sm text-white/70">
+          The video is being made on the server (usually under a minute). You
+          can close this drawer; it keeps going.
+          {render?.attempts ? ` Attempt ${render.attempts}.` : ""}
+          {render?.nextAttemptAt
+            ? ` Next try ${istLabel(render.nextAttemptAt)}.`
+            : ""}
+          {render?.profile && render.profile !== "standard"
+            ? ` Profile: ${profileLabel(render.profile)}.`
+            : ""}
+        </p>
+      )}
+      {isReel && post.reel?.audioNote && !clip && (
+        <p className="text-sm text-white/70">{post.reel.audioNote}</p>
+      )}
+      {isReel && status === "failed" && (
+        <div className="space-y-2 text-sm text-rose-200">
+          <p>
+            The video couldn't be made
+            {render?.error
+              ? `: ${render.error.message || render.error.code}`
+              : "."}
+          </p>
+          {render?.validation && !render.validation.ok && (
+            <ul className="list-disc pl-5 text-xs text-rose-200/90">
+              {render.validation.problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          )}
+          {canEdit && (
+            <LiquidButton
+              type="button"
+              variant="soft"
+              disabled={busy !== null}
+              requestState={busy === "rerender" ? "loading" : "idle"}
+              loadingLabel="Queuing…"
+              onClick={() =>
+                void run(
+                  "rerender",
+                  () => socialPostsService.rerenderReel(post),
+                  "Queued again.",
+                )
+              }
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Render again
+            </LiquidButton>
+          )}
+        </div>
+      )}
+      {video && status === "ready" && (
+        <div className="space-y-2">
+          {dirty && (
+            <p className="text-sm text-amber-200">
+              This is the video for the saved settings. Generate the video to
+              see your changes.
+            </p>
+          )}
+          <ReelVideoPlayer
+            src={video.url}
+            poster={post.image?.imageUrl}
+            title={post.title}
+            downloadName={`${slug(post.title)}.mp4`}
+          />
+          <p className="text-xs text-white/50">
+            {[
+              video.width && video.height
+                ? `${video.width}×${video.height}`
+                : null,
+              video.fps ? `${video.fps} fps` : null,
+              video.videoCodec?.toUpperCase(),
+              video.audioCodec
+                ? `${video.audioCodec.toUpperCase()}${video.audioSampleRate ? ` ${video.audioSampleRate / 1000} kHz` : ""}${video.audioBitRate ? ` ${Math.round(video.audioBitRate / 1000)} kbps` : ""}`
+                : video.hasAudio
+                  ? null
+                  : "video only (no audio stream)",
+              video.videoBitRate
+                ? `${(video.videoBitRate / 1e6).toFixed(1)} Mbps`
+                : null,
+              video.profile ? profileLabel(video.profile) : null,
+              video.durationSec !== null
+                ? `${video.durationSec.toFixed(1)} s`
+                : null,
+              megabytes(video.bytes),
+              video.audioMaxDb !== null
+                ? `peak ${video.audioMaxDb.toFixed(1)} dB`
+                : null,
+              "checked with FFprobe",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+      )}
+
+      {/* --- audio --- */}
+      <section className="space-y-3">
+        <LiquidSelect
+          label="Audio"
+          value={mode}
+          disabled={readOnly}
+          onChange={(e) => changeMode(e.target.value as AudioMode)}
+        >
+          {AUDIO_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </LiquidSelect>
+        <p className="text-xs text-white/50">
+          {AUDIO_MODES.find((m) => m.id === mode)?.hint}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-white/80">
+            <Music className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {clip && audio ? (
+              <span className="min-w-0 break-words">
+                {audio.title}
+                {audio.missing ? " (removed from the library)" : ""}
+                {audioLength ? ` · ${clockTime(audioLength)}` : ""}
+              </span>
+            ) : (
+              <span>
+                {mode === "none"
+                  ? "No audio (silent Reel)"
+                  : mode === "automatic"
+                    ? "Picked when the video is generated"
+                    : "No track chosen yet"}
+              </span>
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <LiquidButton
+              type="button"
+              variant="soft"
+              disabled={busy !== null}
+              onClick={() => setLibraryOpen(true)}
+            >
+              <Library className="h-4 w-4" aria-hidden="true" />
+              {clip ? "Change audio" : "Add audio"}
+            </LiquidButton>
+            {clip && canEdit && (
+              <LiquidButton
+                type="button"
+                variant="ghost"
+                disabled={readOnly}
+                onClick={() => changeMode("none")}
+              >
+                No audio
+              </LiquidButton>
+            )}
+          </div>
+        </div>
+        {mode === "automatic" && post.reel?.audioPick && clip && (
+          <p className="text-xs text-white/50">
+            Picked automatically
+            {post.reel.audioPick.reasons.length
+              ? `: ${post.reel.audioPick.reasons.join(" · ")}`
+              : "."}
+          </p>
+        )}
+        {needsTrack && (
+          <p className="text-xs text-amber-200">
+            Choose a track in the Audio Library, or switch to Automatic or No
+            audio.
+          </p>
+        )}
+        {errors["audio.audioId"] && (
+          <p className="text-xs text-rose-300">{errors["audio.audioId"]}</p>
+        )}
+
+        {clip && audio && !audio.missing && audio.playbackUrl && (
+          <>
+            <AudioPlayer
+              url={audio.playbackUrl}
+              title={audio.title}
+              selection={selection}
+              segmentLength={Math.min(
+                form.durationSec,
+                audioLength || form.durationSec,
+              )}
+              loop={clip.loop}
+              onSelectionChange={
+                canEdit
+                  ? (start, end) =>
+                      setClip({ startSec: round2(start), endSec: round2(end) })
+                  : undefined
+              }
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <LiquidInput
+                label={errors["audio.startSec"] || "Start (seconds)"}
+                type="number"
+                min={0}
+                step={0.1}
+                value={clip.startSec}
+                disabled={readOnly}
+                aria-invalid={Boolean(errors["audio.startSec"])}
+                onChange={(e) =>
+                  setClip({ startSec: round2(numberOf(e.target.value, 0)) })
+                }
+              />
+              <LiquidInput
+                label={errors["audio.endSec"] || "End (seconds)"}
+                type="number"
+                min={0}
+                max={audioLength || undefined}
+                step={0.1}
+                value={clip.endSec}
+                disabled={readOnly}
+                aria-invalid={Boolean(errors["audio.endSec"])}
+                onChange={(e) =>
+                  setClip({ endSec: round2(numberOf(e.target.value, 0)) })
+                }
+              />
+              <LiquidRange
+                label="Volume"
+                valueLabel={`${Math.round(clip.volume * 100)}%`}
+                min={0}
+                max={MAX_VOLUME * 100}
+                step={5}
+                value={Math.round(clip.volume * 100)}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setClip({ volume: round2(Number(e.target.value) / 100) })
+                }
+              />
+              <LiquidCheckbox
+                checked={clip.loop}
+                disabled={readOnly}
+                wrapperClassName="self-end"
+                onChange={(e) => setClip({ loop: e.target.checked })}
+                label="Repeat the selection to fill the video"
+              />
+              <LiquidRange
+                label="Fade in"
+                valueLabel={`${clip.fadeInSec.toFixed(1)} s`}
+                min={0}
+                max={MAX_FADE}
+                step={0.5}
+                value={clip.fadeInSec}
+                disabled={readOnly}
+                onChange={(e) => setClip({ fadeInSec: Number(e.target.value) })}
+              />
+              <LiquidRange
+                label="Fade out"
+                valueLabel={`${clip.fadeOutSec.toFixed(1)} s`}
+                min={0}
+                max={MAX_FADE}
+                step={0.5}
+                value={clip.fadeOutSec}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setClip({ fadeOutSec: Number(e.target.value) })
+                }
+              />
+            </div>
+            {!clip.loop && clipLength > 0 && clipLength < form.durationSec && (
+              <p className="text-xs text-white/60">
+                The selection ({clipLength} s) is shorter than the video (
+                {form.durationSec} s); the rest is silent unless you tick
+                Repeat.
+              </p>
+            )}
+            {clipLength > form.durationSec && (
+              <p className="text-xs text-white/60">
+                The selection is longer than the video; it stops at{" "}
+                {form.durationSec} s.
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* --- video settings --- */}
+      <section className="grid gap-3 sm:grid-cols-2">
+        <LiquidRange
+          label={errors.durationSec || "Length"}
+          valueLabel={`${form.durationSec} s`}
+          min={MIN_DURATION}
+          max={MAX_DURATION}
+          step={1}
+          value={form.durationSec}
+          disabled={readOnly}
+          wrapperClassName="sm:col-span-2"
+          onChange={(e) =>
+            setForm((f) => ({ ...f, durationSec: Number(e.target.value) }))
+          }
+        />
+        <LiquidSelect
+          label="Motion"
+          value={form.effect}
+          disabled={readOnly}
+          onChange={(e) =>
+            setForm((f) => ({
+              ...f,
+              effect: e.target.value as ReelConfig["effect"],
+            }))
+          }
+        >
+          {REEL_EFFECTS.map((effect) => (
+            <option key={effect.id} value={effect.id}>
+              {effect.label}
+            </option>
+          ))}
+        </LiquidSelect>
+        <LiquidSelect
+          label="Background around the picture"
+          value={form.background}
+          disabled={readOnly}
+          onChange={(e) =>
+            setForm((f) => ({
+              ...f,
+              background: e.target.value as ReelConfig["background"],
+            }))
+          }
+        >
+          {REEL_BACKGROUNDS.map((bg) => (
+            <option key={bg.id} value={bg.id}>
+              {bg.label}
+            </option>
+          ))}
+        </LiquidSelect>
+        <LiquidCheckbox
+          checked={form.fadeVideo}
+          disabled={readOnly}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, fadeVideo: e.target.checked }))
+          }
+          label="Fade in from black and out at the end"
+        />
+      </section>
+      <p className="text-xs text-white/50">
+        1080×1920 at 30 fps, H.264 (Instagram's Reel spec); sound is AAC 48 kHz
+        when there is audio. A silent Reel carries a silent track or no audio
+        stream (Blog Automation → Settings). The whole picture is kept; the
+        background fills the rest of the 9:16 frame.
+      </p>
+
+      {message && <p className="text-sm text-rose-300">{message}</p>}
+
+      {canEdit && (
+        <div className="flex flex-wrap gap-2">
+          <LiquidButton
+            type="button"
+            variant="primary"
+            disabled={
+              busy !== null ||
+              Object.keys(localErrors).length > 0 ||
+              needsTrack ||
+              (!dirty && status !== null && status !== "failed")
+            }
+            requestState={busy === "generate" ? "loading" : "idle"}
+            loadingLabel="Saving…"
+            onClick={() =>
+              approvedOrScheduled && dirty
+                ? setConfirm("generate")
+                : void generate()
+            }
+          >
+            <Clapperboard className="h-4 w-4" aria-hidden="true" />
+            {isReel ? "Generate video" : "Save and generate video"}
+          </LiquidButton>
+          {isReel && dirty && saved && (
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={() => {
+                setForm(saved);
+                setAudio(post.reel?.audio || null);
+                setMode(savedMode);
+                setServerErrors({});
+              }}
+            >
+              Undo changes
+            </LiquidButton>
+          )}
+          {isReel ? (
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={busy !== null}
+              requestState={busy === "remove" ? "loading" : "idle"}
+              loadingLabel="Switching…"
+              onClick={() => setConfirm("remove")}
+            >
+              <ImageIcon className="h-4 w-4" aria-hidden="true" />
+              Post as a picture (no video)
+            </LiquidButton>
+          ) : (
+            <LiquidButton
+              type="button"
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={() => {
+                setForm(DEFAULT_REEL_CONFIG);
+                setAudio(null);
+                setMode("automatic");
+                setOpen(false);
+              }}
+            >
+              Cancel
+            </LiquidButton>
+          )}
+        </div>
+      )}
+
+      <AudioLibraryDrawer
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        canManage={canEdit}
+        selectedId={clip?.audioId || null}
+        onPick={canEdit ? pickAudio : undefined}
+        topic={post.campaign?.topic || post.title}
+      />
+
+      <JobConfirmDialog
+        open={confirm === "generate"}
+        title="Make a new video?"
+        message={
+          post.publishSchedule?.state === "scheduled"
+            ? "Changing the Reel removes its approval and cancels the scheduled publish. Approve and schedule it again once the new video is ready."
+            : "Changing the Reel removes its approval. Approve it again once the new video is ready."
+        }
+        confirmLabel="Generate video"
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void generate();
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+      <JobConfirmDialog
+        open={confirm === "remove"}
+        title="Post as a picture instead?"
+        message="The Reel settings and any video are removed and the post goes out as a picture (9:16 artwork gets a 4:5 version with the whole artwork; the original is kept for a Reel later). An approval or schedule is removed too, so approve it again."
+        confirmLabel="Post as a picture"
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void removeReel();
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+    </LiquidPanel>
+  );
+}

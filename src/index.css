@@ -1028,6 +1028,41 @@
     scale: 1.2;
   }
 }
+/* ProductClaudeFill: Claude's description preview. */
+.product-claude-preview p {
+  margin: 0.35rem 0;
+}
+.product-claude-preview h3,
+.product-claude-preview h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
+}
+.product-claude-preview ul,
+.product-claude-preview ol {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.product-claude-preview ol {
+  list-style: decimal;
+}
+/* UploadProgressPopup: moving bar when the percentage isn't known. */
+@keyframes upload-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[upload-indeterminate"] {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ai-field-working .ai-field-bot > svg:first-child,
   .ai-field-working .ai-field-bot-button > svg,

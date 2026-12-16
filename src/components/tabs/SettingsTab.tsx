@@ -515,7 +515,7 @@ export function EnvironmentView({
                     disabled={status?.keyConfigured === false || loading}
                   >
                     <FileUp className="h-4 w-4" aria-hidden="true" />
-                    Import .env
+                    Import .env / JSON
                   </LiquidButton>
                 )}
                 {canManage && (
