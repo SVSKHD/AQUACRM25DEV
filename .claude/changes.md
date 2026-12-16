@@ -1,5 +1,21 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Catalog → Stock rebuilt in the prototype design (Catalog workspace done)
+
+- What: `/app/catalog/stock` now renders `StockScreen`:
+  - Header "CRM stock" with Send stock status and Add stock (N); same dialogs as classic.
+  - 4 summary cards: Items ("N products to choose from"), Units, Stock value ("Quantity × distributor price"), Out of stock (amber). Same sums as classic.
+  - Search pill ("/" focuses it; new: narrows the loaded list by product, stock ID, price, quantity or value) and Level pill (All / In stock / Out of stock, new), Refresh.
+  - Table with Product (and stock ID), Quantity (amber chip at 0 or below), Distributor price, Value, Updated and Recent history (last 2 changes). Edit / Delete under each row; a row click edits.
+- How: `components/tabs/useStockScreen.ts` holds the types, helpers, loaders, save, send and delete, moved unchanged from `StockTab`. `StockDialogs` (exported from StockTab.tsx) holds the form, send-status and delete dialogs. The classic tab keeps its layout.
+- Files:
+  - New: src/newui/catalog/StockScreen.tsx, src/components/tabs/useStockScreen.ts.
+  - Changed: src/components/tabs/StockTab.tsx, src/newui/catalog/catalogScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Catalog screens next.
+- Watch:
+  - The dialogs keep their classic look. Five existing type errors moved with the code into useStockScreen.ts; the typecheck baseline stays 30.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was saved, sent or deleted. No DOM tests.
+
 ### 2026-12-16 — New UI: Catalog → Products, Categories, Subcategories rebuilt in the prototype design
 
 - What:
@@ -313,9 +329,3 @@
 - Files: src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel,ReelVideoPlayer}.tsx (new), src/utils/socialReels.ts (new) + socialReels.test.ts (new, 9), src/utils/socialPosts.ts (+ test transport), src/services/socialPostsService.ts (Reel, schedule, audio calls, `uploadToStorage`), src/components/tabs/SocialPostsTab.tsx, src/components/ui/liquid.tsx (`LiquidRange`), src/styles/liquidControls.css, package.json (wavesurfer.js, @wavesurfer/react), docs.md, docs/ELEMENTS.md
 - Why: user wants Reels made from a post's picture plus licensed audio, previewed as the real MP4 in the drawer, approved, then published now or at a chosen time (backend AQUAKARTBACKEND feat/social-reels).
 - Watch: needs the backend branch deployed with FFmpeg in the image (404 → "isn't available on the server yet"). A scheduled post is published by the server only because a person scheduled it here; any edit cancels it. Audio upload goes browser → Cloudinary directly (CSP must allow api.cloudinary.com if one is added). Player/waveform behaviour has no DOM tests.
-
-### 2026-12-09 — Image studio: "From a blog" now lists the blog titles
-
-- What: the blog picker was always empty because GET /all-blogs answers `{ success, data: [...] }` and the tab only read a bare list or `blogs`. New `normalizeStudioBlogs` reads all three shapes (same as Products → Blogs via `extractArrayPayload`); type to search, pick a blog, Generate.
-- Files: src/utils/imageStudio.ts (`normalizeStudioBlogs`, `StudioBlogOption`) + test (+1), src/components/tabs/ImageStudioTab.tsx
-- Why: user reported that choosing "From a blog" showed no blog titles.

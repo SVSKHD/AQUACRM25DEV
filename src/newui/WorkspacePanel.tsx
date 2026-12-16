@@ -8,6 +8,7 @@ import DealsScreen from "./sales/DealsScreen";
 import ActivitiesScreen from "./sales/ActivitiesScreen";
 import ProductsScreen from "./catalog/ProductsScreen";
 import TaxonomyScreen from "./catalog/TaxonomyScreen";
+import StockScreen from "./catalog/StockScreen";
 import OrdersScreen from "./sales/OrdersScreen";
 import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
 import CustomersScreen from "./customers/CustomersScreen";
@@ -22,7 +23,6 @@ import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
 import CommerceAdminTab from "../components/tabs/CommerceAdminTab";
 import ProductsTab from "../components/tabs/ProductsTab";
-import StockTab from "../components/tabs/StockTab";
 import JobsTab from "../components/tabs/JobsTab";
 import SettingsTab from "../components/tabs/SettingsTab";
 import AdminIndex from "./AdminIndex";
@@ -207,7 +207,7 @@ export default function WorkspacePanel({
       panel = <TaxonomyScreen kind="subcategories" />;
       break;
     case "catalog/stock":
-      panel = <StockTab />;
+      panel = <StockScreen />;
       break;
     case "admin/overview":
       panel = <AdminIndex />;

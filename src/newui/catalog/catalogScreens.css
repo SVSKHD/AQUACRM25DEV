@@ -259,3 +259,21 @@
   width: 16px;
   height: 16px;
 }
+
+/* Catalog → Stock */
+.nst-history {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+.nst-history .is-up {
+  color: var(--good);
+}
+.nst-history .is-down {
+  color: var(--bad);
+}
+.nst-id,
+.nst-history > * {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
