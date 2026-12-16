@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -383,7 +390,46 @@ const merchantMissingFields = (product: any) => {
   return missing;
 };
 
-export default function SeoTab() {
+/** Classic: TabInnerContent. New UI (/app): the left-aligned new-UI header. */
+function SeoFrame({
+  layout,
+  children,
+}: {
+  layout: "classic" | "newui";
+  children: ReactNode;
+}) {
+  const description =
+    "Review prefilled SEO recommendations for every storefront page, product, category, subcategory and blog.";
+  if (layout !== "newui")
+    return (
+      <TabInnerContent
+        title="SEO & Indexing Control Center"
+        description={description}
+      >
+        {children}
+      </TabInnerContent>
+    );
+  return (
+    <section className="ni" aria-labelledby="nseo-title">
+      <header className="ni-head">
+        <div className="ni-head-text">
+          <h1 id="nseo-title" className="ni-title">
+            SEO control
+          </h1>
+          <p className="ni-lede">{description}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export default function SeoTab({
+  layout = "classic",
+}: {
+  /** "newui": the /app header; everything below is the same. */
+  layout?: "classic" | "newui";
+} = {}) {
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [records, setRecords] = useState<SeoRecord[]>([]);
@@ -1307,10 +1353,7 @@ export default function SeoTab() {
   };
 
   return (
-    <TabInnerContent
-      title="SEO & Indexing Control Center"
-      description="Review prefilled SEO recommendations for every storefront page, product, category, subcategory and blog."
-    >
+    <SeoFrame layout={layout}>
       <div className="commerce-admin">
         <section className="commerce-panel">
           <div className="commerce-panel-head">
@@ -1324,8 +1367,8 @@ export default function SeoTab() {
                 <div
                   className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${
                     recommendationSource.connected
-                      ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-200"
-                      : "border-amber-400/20 bg-amber-400/10 text-amber-200"
+                      ? "border-emerald-500/30 bg-emerald-400/10 text-emerald-800 dark:text-emerald-200"
+                      : "border-amber-500/30 bg-amber-400/10 text-amber-800 dark:text-amber-200"
                   }`}
                   title={recommendationSource.error || undefined}
                 >
@@ -2152,6 +2195,6 @@ export default function SeoTab() {
           onSave={saveClaudeRecords}
         />
       </div>
-    </TabInnerContent>
+    </SeoFrame>
   );
 }

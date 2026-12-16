@@ -17,7 +17,6 @@ import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
-import SeoTab from "../components/tabs/SeoTab";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
 import CommerceAdminScreen, {
@@ -27,6 +26,7 @@ import BlogsScreen from "./content/BlogsScreen";
 import SlotBoardScreen from "./content/SlotBoardScreen";
 import AutomationSettingsScreen from "./content/AutomationSettingsScreen";
 import SiteToolsScreen from "./seo/SiteToolsScreen";
+import SeoControlScreen from "./seo/SeoControlScreen";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -182,7 +182,7 @@ export default function WorkspacePanel({
       panel = <SiteToolsScreen view="chat" />;
       break;
     case "seo/seo":
-      panel = <SeoTab />;
+      panel = <SeoControlScreen />;
       break;
     case "seo/page-seo":
       panel = <CommerceAdminScreen key="seo" view="seo" />;

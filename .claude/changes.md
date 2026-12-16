@@ -1,5 +1,18 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → SEO control under the new-UI header (Content and SEO workspaces done)
+
+- What: `/app/seo/seo` renders `SeoControlScreen`: the new-UI header "SEO control" with the classic description as the lede; below it the classic SEO & Indexing Control Center (coverage, filters, editor drawer, Fill with Claude, Google product readiness, indexing endpoints), unchanged.
+- Fix (both UIs): the "Storefront recommendations connected / unavailable" chip had pale text made for dark panels, so it was unreadable in light mode; it now has dark green / amber text in light mode.
+- How: `SeoTab` takes `layout` ("classic" | "newui"); `SeoFrame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SeoControlScreen.tsx` renders it with `layout="newui"`.
+- Files:
+  - New: src/newui/seo/SeoControlScreen.tsx.
+  - Changed: src/components/tabs/SeoTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - Only the header is new; the panels keep their classic look. SeoTab's 12 existing lint problems are unchanged.
+  - Checked in a browser with empty fixture data only (desktop, phone, dark, classic); nothing was saved. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Assistant and SEO → Keywords, Autopilot, Interlinking, Site data under the new-UI header
 
 - What: `/app/content/assistant` and `/app/seo/{keywords,autopilot,interlinking,site-data}` render `SiteToolsScreen`: the new-UI header (left-aligned sentence-case title: AI assistant, SEO & keywords, SEO autopilot, Interlinking, Site data; the classic description as the lede) with "Data from … · loaded …" and a Refresh data pill beside it (not on the Assistant). The chat and the four views below are the classic ones (same site data, services, Claude fill and drawers); with the dark-mode fix of the previous entry they are readable in app dark mode.
@@ -400,10 +413,3 @@
 - Files: src/newui/{workspaces,legacyRoutes,uiPreference,useWorkspaceGates}.ts, src/newui/{NewApp,WorkspacePanel,CommandPalette,AdminIndex}.tsx, src/newui/newui.css, src/newui/legacyRoutes.test.ts (new, 5), src/App.tsx (routes, `ClassicOrNewDashboard`, Quick nav hidden on /app), src/config/quickActions.ts, src/components/tabs/ReportsTab.tsx
 - Why: user wants to move to the new UI/UX from the prototype zip gradually, keeping all utils and API behaviour from the current app.
 - Watch: screens inside are still the classic tabs, so some show their own title, inner tab switch or Easy invoice button next to the new chrome; replace them screen by screen in `WorkspacePanel`. Social → Settings shows the Blog Automation settings (where the Social media settings live). Classic dark mode keeps Tailwind `dark:` variants on the OS setting (tailwind.config has no `darkMode: "class"`), so some classic panels stay light in app dark mode in both shells; the new UI only fixes the tab titles. Prototype extras not built yet: theme picker, table density, dock magnify, notifications badge, demo-only tools.
-
-### 2026-12-15 — Add/Edit Product: Fill with Claude, Create with GPT Image, upload progress pop-up
-
-- What: (1) `ProductClaudeFill` at the top of the product form (enabled once the name has 3+ characters): asks first (lists what it writes, optional note), then a review with ticks for Description (sanitised HTML preview), Keywords and "SEO for the product page"; "Use selected" fills the form. The SEO goes into `form.claudeSeo` (kept in the draft, not sent with the product) and shows as an editable card ("Don't save SEO" removes it); after a successful save `ProductsTab.saveClaudeSeo` calls `POST /admin/seo/claude-apply` with `productPageKey(slug || title)`. (2) `ProductImageCreator` in Photos: "Clean up first photo" (needs a photo) and "Generate from text" (amber warning: may not match the real product, no brand marks). The dialog loads GPT Image status (ready/problems, price of this picture, budget left, pictures today; blocks when over budget/limit), then makes one paid picture (requestId kept after a network failure so Try again can't pay twice), shows it, and offers Add as main photo / Add as extra photo / Discard. (3) Upload progress: product create/update now use `ApiService.sendWithProgress` (XHR, real upload %); `UploadProgressPopup` (bottom-centre, above drawers) shows "Adding <name> · Uploading 3 photos (2 new, 2.4 MB)… 45%", then "Storing photos and saving…", then Done (fades) or the error (stays until closed). GPT Image pictures and the SEO save show there too. Tasks live in `utils/uploadTasks.ts`. `api.ts` error parsing moved into `errorResponse` (shared by fetch and XHR).
-- Files: src/components/modular/products/{ProductClaudeFill,ProductImageCreator}.tsx (new), src/components/ui/UploadProgressPopup.tsx (new), src/utils/{productAi,uploadTasks}.ts (new) + productAi.test.ts (new, 7), src/services/productAiService.ts (new), src/services/api.ts (`sendWithProgress`, `errorResponse`), src/services/apiService.ts (product create/update `onProgress`), src/components/modular/products/{ProductFormPanel.tsx,productForm.ts}, src/components/tabs/ProductsTab.tsx, src/index.css (preview + indeterminate bar)
-- Why: user wants Fill with Claude and Create with GPT Image when adding a product, and a clean upload progress pop-up (backend AQUAKARTBACKEND feat/seo-claude-fill, `/crm/ai/product-fill`, `/crm/ai/product-image`).
-- Watch: needs the backend deployed (404 → "isn't available on the server yet"). GPT Image follows Blog Automation → Settings → Image generation (off by default; budget cap and daily limit apply). Upload % covers the browser → server request; Cloudinary storage afterwards shows as a moving bar. No DOM tests for the dialogs/pop-up.
