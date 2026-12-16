@@ -1,5 +1,34 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: dialogs, dropdown menus and the field AI popover in the prototype design
+
+- What: inside `/app`, the pop-ups not built on the drawer now match the new-UI drawers and follow the app theme:
+  - Centred dialogs: invoice view (Billing → Invoices), Send CRM stock status (Catalog → Stock), Send WhatsApp message and Compose message (Customers → Broadcasts). Each gets an opaque new-UI surface with the sheet radius, hairline border and shadow over a plain scrim (no blur). The header and footer use new-UI spacing and the title is 20px/650. On phones each is a bottom sheet.
+  - Liquid dropdown menus (LiquidDropdown / LiquidMultiSelect / LiquidCombobox): a light or dark new-UI menu instead of the always-dark glass one, with accent-soft hover and the selected option in the accent colour.
+  - The field AI popover (AIAssist): new-UI surface.
+- Fixes (new UI):
+  - These dialogs and menus render in a portal outside `.nui`, so their `dark:` styles followed the OS setting, not the app theme. They now follow the app theme.
+  - The two Broadcasts dialogs (z-50) sat under the dock; they are now above it.
+  - On phones the stock-status dialog's header was pushed off the top; it now stays on screen and the body scrolls.
+  - Primary and danger buttons in light dialogs get the same readable accent and red as in light drawers.
+- Classic dialogs and menus are unchanged.
+- How:
+  - `useModalLook()` in `components/ui/drawerTheme.ts` returns class names (scrim, panel, head, title, body, foot, popover). They are empty outside /app.
+  - The dialogs append them to their existing classes. Liquid menus add `nui-layer nui-modal nui-menu` when `useDrawerLook()` is "newui".
+  - Styles: `newui/dialogs.css`.
+  - Tailwind `darkMode` gains `&:is(html.dark .nui-modal *)`.
+  - The dialogs also get `role="dialog"`, `aria-modal` and a labelled title (both UIs).
+- Files:
+  - New: src/newui/dialogs.css.
+  - Changed: src/components/ui/{drawerTheme.ts,liquid.tsx}, src/components/modular/invoices/invoiceView.tsx, src/components/modular/stock/StockStatusSendDialog.tsx, src/components/tabs/NotificationsTab.tsx, src/components/ai/AIAssist.tsx, src/newui/{NewApp.tsx,drawers.css}, tailwind.config.js.
+- Why: user asked to rebuild the other dialogs after the drawers.
+- Watch:
+  - The dialogs' contents (cards, uppercase labels, Liquid buttons) keep their classic markup. Only the frame and colours change.
+  - Opening still uses the classic framer-motion scale, which ignores reduced motion (as before). Closing animates as before.
+  - Not changed: the classic-only invoice delete confirm (the new UI has its own), the upload progress pop-up, the lock and re-login screens, and browser confirm / prompt boxes.
+  - Tailwind config changes need a dev-server restart.
+  - Checked in a browser with fixture data only (desktop light and dark, phone, classic stock dialog). Nothing was sent or saved. The invoice view and the single-message dialog weren't opened on a phone. No DOM tests.
+
 ### 2026-12-16 — New UI: drawers in the prototype design
 
 - What: inside `/app`, every drawer (`ResizableFloatingSidebar`, so `SidebarDialog` and the forms, confirms and detail drawers built on it) now looks like the prototype:
@@ -407,22 +436,4 @@
 - Watch:
   - The two existing type errors in the deals save (`response.error` on a union) moved with the code into useDealsScreen.ts; the typecheck baseline stays 32.
   - The prototype's Columns picker isn't built; the drawer keeps its classic look; Delete uses the browser confirm.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
-
-### 2026-12-15 — New UI: Sales → Leads rebuilt in the prototype design
-
-- What: `/app/sales/leads` now renders `LeadsScreen`:
-  - Header "Sales pipeline" with Add lead (N).
-  - 5 summary cards: Active, Hot leads, Overdue follow-ups (amber when above zero), Won (green), Lost.
-  - Search pill ("/" focuses it; filters the loaded list as classic) and pills for Payment (Pending / Cash on delivery / Paid / All; still the `filter` URL param, which replaces the old view switch), Stage, Score, Follow-up and Sort, plus Refresh.
-  - Table with Lead (name, phone, company · source), Score, Stage, Next follow-up ("Overdue · …" in red with the same rule as classic, "in 3 days", exact time on hover), Locality, Water (source and hardness) and Payment.
-  - Under each row: View, Edit, Delete. A row click opens the lead.
-- How: `components/tabs/useLeadsScreen.ts` holds the types, options, helpers, loaders, filters and every save, moved unchanged from `LeadsTab`. `LeadDialogs` (exported from LeadsTab.tsx) holds the detail and form drawers. The classic tab keeps its card layout on top of them. `WorkspacePanel`'s unused `ViewSwitch` was removed.
-- Files:
-  - New: src/newui/sales/{LeadsScreen.tsx,leadsScreen.css}, src/components/tabs/useLeadsScreen.ts.
-  - Changed: src/components/tabs/LeadsTab.tsx, src/newui/billing/invoicesScreen.css (`.ni-stats.is-5`, `.ni-stat-value.is-bad`, `.ni-chip.is-info`), src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with the unfinished screens.
-- Watch:
-  - The prototype's "Create deal" / "Add activity" in the lead drawer and its Columns picker aren't built; the drawers keep their classic look.
-  - Delete still uses the browser confirm (shared logic).
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.

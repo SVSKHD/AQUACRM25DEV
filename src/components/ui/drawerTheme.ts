@@ -30,3 +30,23 @@ export function useHtmlDark(enabled = true) {
   }, [enabled]);
   return dark;
 }
+
+/**
+ * Class names for a centred dialog (not a drawer). In the new UI it joins the
+ * new-UI layer (tokens, app-theme `dark:` styles) and takes its frame from
+ * newui/dialogs.css; classic gets empty strings, so it is unchanged.
+ */
+export function useModalLook() {
+  const isNewUi = useDrawerLook() === "newui";
+  const pick = (name: string) => (isNewUi ? ` ${name}` : "");
+  return {
+    isNewUi,
+    scrim: pick("nui-layer nui-modal nui-modal-scrim"),
+    panel: pick("nui-modal-panel"),
+    head: pick("nui-modal-head"),
+    title: pick("nui-modal-title"),
+    body: pick("nui-modal-body"),
+    foot: pick("nui-modal-foot"),
+    popover: pick("nui-layer nui-modal nui-modal-popover"),
+  };
+}

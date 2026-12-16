@@ -11,6 +11,8 @@ export default {
       // (html.dark), so classic panels inside it match the shell.
       "@media (prefers-color-scheme: dark) { &:is(:not(:is(.nui, .nui-layer) *)) }",
       "&:is(html.dark .nui *)",
+      // Centred dialogs the new UI renders outside .nui (portals).
+      "&:is(html.dark .nui-modal *)",
       "&:is(.aquacrm-dialog-shell.dark *)",
     ],
   ],

@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDrawerLook } from "./drawerTheme";
 import type {
   ButtonHTMLAttributes,
   ClipboardEvent,
@@ -433,6 +434,7 @@ function LiquidListboxMenu({
   onClose,
   renderActions,
 }: ListboxMenuProps) {
+  const newUiMenu = useDrawerLook() === "newui";
   const menuRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -676,6 +678,7 @@ function LiquidListboxMenu({
       className={joinClasses(
         "liquid-dropdown-menu liquid-dropdown-menu-portal",
         position?.openUp && "liquid-dropdown-menu-up",
+        newUiMenu && "nui-layer nui-modal nui-menu",
       )}
       style={
         {
@@ -993,6 +996,7 @@ export function LiquidCombobox({
   /** Leaving the field without picking (typed text is final). */
   onBlur?: () => void;
 }) {
+  const newUiMenu = useDrawerLook() === "newui";
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [position, setPosition] = useState<DropdownPosition | null>(null);
@@ -1154,6 +1158,7 @@ export function LiquidCombobox({
             className={joinClasses(
               "liquid-dropdown-menu liquid-dropdown-menu-portal",
               position?.openUp && "liquid-dropdown-menu-up",
+              newUiMenu && "nui-layer nui-modal nui-menu",
             )}
             style={
               {

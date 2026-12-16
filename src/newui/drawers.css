@@ -429,8 +429,10 @@ html.dark .nui-drawer-scrim {
 
 /* Liquid controls on the light panel: visible fields and an accent primary
    button with white text that meets contrast (the classic light gradient
-   doesn't on white). */
-.nui-drawer:not(.dark) {
+   doesn't on white). Centred dialogs in light mode (newui/dialogs.css)
+   share them. */
+.nui-drawer:not(.dark),
+html:not(.dark) .nui-modal {
   --liquid-control-bg: var(--surface);
   --liquid-control-bg-hover: var(--surface-2);
   --liquid-control-border: var(--line-2);

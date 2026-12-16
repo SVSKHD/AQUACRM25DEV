@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Sales → Leads rebuilt in the prototype design
+
+- What: `/app/sales/leads` now renders `LeadsScreen`:
+  - Header "Sales pipeline" with Add lead (N).
+  - 5 summary cards: Active, Hot leads, Overdue follow-ups (amber when above zero), Won (green), Lost.
+  - Search pill ("/" focuses it; filters the loaded list as classic) and pills for Payment (Pending / Cash on delivery / Paid / All; still the `filter` URL param, which replaces the old view switch), Stage, Score, Follow-up and Sort, plus Refresh.
+  - Table with Lead (name, phone, company · source), Score, Stage, Next follow-up ("Overdue · …" in red with the same rule as classic, "in 3 days", exact time on hover), Locality, Water (source and hardness) and Payment.
+  - Under each row: View, Edit, Delete. A row click opens the lead.
+- How: `components/tabs/useLeadsScreen.ts` holds the types, options, helpers, loaders, filters and every save, moved unchanged from `LeadsTab`. `LeadDialogs` (exported from LeadsTab.tsx) holds the detail and form drawers. The classic tab keeps its card layout on top of them. `WorkspacePanel`'s unused `ViewSwitch` was removed.
+- Files:
+  - New: src/newui/sales/{LeadsScreen.tsx,leadsScreen.css}, src/components/tabs/useLeadsScreen.ts.
+  - Changed: src/components/tabs/LeadsTab.tsx, src/newui/billing/invoicesScreen.css (`.ni-stats.is-5`, `.ni-stat-value.is-bad`, `.ni-chip.is-info`), src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The prototype's "Create deal" / "Add activity" in the lead drawer and its Columns picker aren't built; the drawers keep their classic look.
+  - Delete still uses the browser confirm (shared logic).
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
+
 ### 2026-12-15 — New UI: Customers → Customers rebuilt in the prototype design
 
 - What: `/app/customers/customers` now renders `CustomersScreen`:

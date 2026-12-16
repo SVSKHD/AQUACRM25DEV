@@ -5,6 +5,7 @@ import priceUtils from "../../../utils/priceUtils";
 import dateUtils from "../../../utils/dateUtils";
 import { ShieldCheck, UserRound } from "lucide-react";
 import { LiquidButton } from "../../ui/liquid";
+import { useModalLook } from "../../ui/drawerTheme";
 import {
   DELIVERY_LABELS,
   PAID_LABELS,
@@ -43,6 +44,7 @@ const AquaInvoiceViewDialog = ({
   onOpenAdmin,
   onOpenCustomer,
 }: AquaInvoiceViewDialogProps) => {
+  const look = useModalLook();
   if (!viewingInvoice) return null;
 
   const paid = paidStatusOf(viewingInvoice);
@@ -63,7 +65,7 @@ const AquaInvoiceViewDialog = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 overlay-blur flex items-center justify-center z-[9999] p-4 sm:p-6"
+          className={`fixed inset-0 overlay-blur flex items-center justify-center z-[9999] p-4 sm:p-6${look.scrim}`}
           onClick={() => setModal(false)}
         >
           <motion.div
@@ -71,14 +73,22 @@ const AquaInvoiceViewDialog = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-card max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border-white/20 dark:border-white/5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="aqua-invoice-view-title"
+            className={`glass-card max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border-white/20 dark:border-white/5${look.panel}`}
           >
             {/* Sticky Header */}
-            <div className="px-4 py-4 sm:px-8 sm:py-6 border-b border-gray-400 dark:border-white/10 flex-shrink-0 text-center">
+            <div
+              className={`px-4 py-4 sm:px-8 sm:py-6 border-b border-gray-400 dark:border-white/10 flex-shrink-0 text-center${look.head}`}
+            >
               <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 mb-2">
                 Invoice Details
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight">
+              <h2
+                id="aqua-invoice-view-title"
+                className={`text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight${look.title}`}
+              >
                 {viewingInvoice.invoice_no}
               </h2>
               <p className="text-sm text-black dark:text-white/60">
@@ -87,7 +97,9 @@ const AquaInvoiceViewDialog = ({
             </div>
 
             {/* Scrollable Content Body */}
-            <div className="flex-grow overflow-y-auto p-4 sm:p-8 custom-scrollbar">
+            <div
+              className={`flex-grow overflow-y-auto p-4 sm:p-8 custom-scrollbar${look.body}`}
+            >
               <div className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-2xl p-6">
                   <div className="space-y-1">
@@ -360,7 +372,9 @@ const AquaInvoiceViewDialog = ({
             </div>
 
             {/* Sticky Footer */}
-            <div className="px-4 py-4 sm:px-8 sm:py-6 border-t border-gray-400 dark:border-white/10 flex-shrink-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md">
+            <div
+              className={`px-4 py-4 sm:px-8 sm:py-6 border-t border-gray-400 dark:border-white/10 flex-shrink-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md${look.foot}`}
+            >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <LiquidButton
                   type="button"

@@ -1,0 +1,223 @@
+/*
+ * Centred dialogs, Liquid dropdown menus and the field AI popover inside the
+ * new UI (/app), in the prototype's design: an opaque new-UI surface with the
+ * sheet radius, hairline border and shadow over a plain scrim (no blur), new-UI
+ * header and footer, and a bottom sheet on phones. They follow the app theme.
+ *
+ * useModalLook() / useDrawerLook() add these classes only inside /app, so the
+ * classic dialogs and menus are unchanged. The scrim, menu and popover carry
+ * .nui-layer (new-UI tokens) and .nui-modal (app-theme `dark:` styles).
+ * Selectors use two or three classes so they win over the classic utility
+ * and glass-card rules (e.g. `.dark .glass-card`).
+ */
+
+/* ---------- Dialogs ---------- */
+
+.nui-modal.nui-modal-scrim {
+  /* Above the dock: some classic dialogs sit at z-50. */
+  z-index: 9999;
+  background: rgba(11, 31, 51, 0.34);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  -webkit-font-smoothing: antialiased;
+}
+html.dark .nui-modal.nui-modal-scrim {
+  background: rgba(0, 0, 0, 0.55);
+}
+.nui-modal :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nui-modal.nui-modal-scrim .nui-modal-panel {
+  border-radius: var(--r-sheet);
+  border: 1px solid var(--line);
+  /* Opaque: no blur on a surface that animates in. */
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 30%),
+    var(--surface);
+  box-shadow: var(--e3);
+  color: var(--text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+/* The classic glass card lifts and shows an edge on hover: not in a dialog. */
+.nui-modal.nui-modal-scrim .nui-modal-panel:hover {
+  transform: none;
+  box-shadow: var(--e3);
+}
+.nui-modal.nui-modal-scrim .nui-modal-panel::before {
+  content: none;
+}
+
+.nui-modal.nui-modal-scrim .nui-modal-head {
+  border-color: var(--line);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 20px 20px 14px;
+  text-align: left;
+}
+.nui-modal.nui-modal-scrim .nui-modal-title {
+  color: var(--text);
+  font-size: var(--type-heading);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.nui-modal.nui-modal-scrim .nui-modal-body {
+  padding: 18px 20px 20px;
+}
+.nui-modal.nui-modal-scrim .nui-modal-foot {
+  border-color: var(--line);
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 14px 20px;
+}
+
+/* Phones: a bottom sheet, as the prototype's dialogs. */
+@media (max-width: 767px) {
+  .nui-modal.nui-modal-scrim {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .nui-modal.nui-modal-scrim .nui-modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 12px);
+    border-bottom: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  }
+  /* A wrapper that only sizes the panel (stock status) spans the width too,
+     and the classic mobile rule's 100% height becomes "up to the screen", so
+     the header stays on screen and the body scrolls. */
+  .nui-modal.nui-modal-scrim > [role="dialog"] {
+    max-width: none;
+  }
+  .nui-modal.nui-modal-scrim .nui-modal-panel.aquacrm-dialog-surface {
+    height: auto !important;
+    max-height: calc(100dvh - 12px) !important;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0 !important;
+  }
+  .nui-modal.nui-modal-scrim .nui-modal-head {
+    padding: 16px 16px 12px;
+  }
+  .nui-modal.nui-modal-scrim .nui-modal-body {
+    padding: 16px;
+  }
+  .nui-modal.nui-modal-scrim .nui-modal-foot {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Field AI popover ---------- */
+
+.nui-modal.nui-modal-popover {
+  border-radius: var(--r-panel);
+  border-color: var(--line);
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 40%),
+    var(--surface);
+  box-shadow: var(--e3);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* ---------- Liquid dropdown menus ---------- */
+
+.nui-modal.nui-menu {
+  border-radius: var(--r-panel);
+  border: 1px solid var(--line);
+  padding: 6px;
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 50%),
+    var(--surface);
+  box-shadow: var(--e3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-family: var(--font-sans);
+}
+.nui-menu .liquid-dropdown-option {
+  min-height: var(--target, 40px);
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 500;
+}
+.nui-menu .liquid-dropdown-option.liquid-dropdown-option-active {
+  transform: none;
+  color: var(--text);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.nui-menu .liquid-dropdown-option.liquid-dropdown-option-selected {
+  color: var(--accent-text);
+  font-weight: 600;
+  background: transparent;
+}
+.nui-menu
+  .liquid-dropdown-option.liquid-dropdown-option-selected.liquid-dropdown-option-active {
+  background: var(--accent-soft);
+}
+.nui-menu .liquid-dropdown-check {
+  border-color: var(--line-2);
+  color: #fff;
+}
+.nui-menu .liquid-dropdown-option-selected .liquid-dropdown-check {
+  background: var(--accent);
+}
+.nui-menu .liquid-combobox-hint,
+.nui-menu .liquid-dropdown-empty,
+.nui-menu .liquid-dropdown-action-count,
+.nui-menu .liquid-dropdown-search-icon {
+  color: var(--text-2);
+}
+.nui-menu .liquid-dropdown-search-input {
+  border-color: var(--line-2);
+  background: var(--control-fill);
+  color: var(--text);
+}
+.nui-menu .liquid-dropdown-search-input::placeholder {
+  color: var(--text-2);
+}
+.nui-menu .liquid-dropdown-search-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.nui-menu .liquid-dropdown-search-clear {
+  color: var(--text-2);
+}
+.nui-menu .liquid-dropdown-search-clear:hover,
+.nui-menu .liquid-dropdown-search-clear:focus-visible,
+.nui-menu .liquid-dropdown-action:hover:not(:disabled),
+.nui-menu .liquid-dropdown-action:focus-visible {
+  background: var(--accent-soft);
+  border-color: var(--line-2);
+}
+.nui-menu .liquid-dropdown-actions {
+  border-color: var(--line);
+}
+.nui-menu .liquid-dropdown-action {
+  border-color: var(--line);
+  background: var(--control-fill);
+  color: var(--text);
+}
+.nui-menu .liquid-dropdown-scroll {
+  color: var(--text-2);
+}
+.nui-menu .liquid-dropdown-scroll-up {
+  background: linear-gradient(180deg, var(--surface), transparent);
+}
+.nui-menu .liquid-dropdown-scroll-down {
+  background: linear-gradient(0deg, var(--surface), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nui-modal.nui-menu {
+    animation: none;
+  }
+}
