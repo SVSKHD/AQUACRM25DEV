@@ -1,5 +1,23 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: Customers → Broadcasts rebuilt in the prototype design (Customers workspace done)
+
+- What: `/app/customers/broadcasts` now renders `BroadcastsScreen`:
+  - Header "Broadcasts" with New broadcast (N; opens the same bulk compose dialog).
+  - 3 summary cards: Total customers, High-value customers ("₹50,000 or more invoiced"), Messages sent. Same counts as classic.
+  - Search pill ("/" focuses it; same client filter as classic) and Refresh (reloads customers and history with the same calls).
+  - Table of customers built from invoices (highest spend first, as classic): Customer, Phone ("No phone"), Email, Total spent. Send WhatsApp under each row (disabled without a phone); a row click opens the same single-message dialog when there is a phone. Paging 10/25/50.
+  - Message history: title, recipients ("High value (₹50,000+)", All, Selected), count, time, message, Sent/Draft chip and delete (same browser confirm).
+- How: `components/tabs/useBroadcastsScreen.ts` holds the types, helpers, loaders, bulk send (confirm, 3 at a time, failure list, history record) and single send, moved unchanged from `NotificationsTab`. `BroadcastDialogs` (exported from NotificationsTab.tsx) holds the single-message and compose dialogs. The classic tab keeps its layout on top of them.
+- Files:
+  - New: src/newui/customers/BroadcastsScreen.tsx, src/components/tabs/useBroadcastsScreen.ts.
+  - Changed: src/components/tabs/NotificationsTab.tsx, src/newui/customers/customersScreen.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with Broadcasts.
+- Watch:
+  - The dialogs keep their classic look. The prototype's row checkboxes ("Bulk message (N)") and Columns picker aren't built; recipients are still picked in the compose dialog.
+  - Pre-existing (both UIs): customers with neither email nor phone share the empty key in the compose recipient list, so React warns and ticking one ticks both.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was sent and the delete confirm was dismissed. No DOM tests.
+
 ### 2026-12-15 — New UI: Customers → WhatsApp inbox rebuilt in the prototype design
 
 - What: `/app/customers/whatsapp` now renders `WhatsAppScreen`:
@@ -286,10 +304,3 @@
 - Files: src/components/tabs/ImageStudioTab.tsx (new), src/utils/imageStudio.ts (new) + imageStudio.test.ts (new, 3), src/services/contentAutomationService.ts (`getStudio`, `generateStudio`, `requeueStudio`), src/components/modular/content/ContentViewSwitch.tsx, src/components/tabs/ContentAutomationTab.tsx (view id), src/pages/Dashboard.tsx
 - Why: user wants to press Generate, have Claude make the concept and GPT Image make the picture from the same concept with the Aquakart logo, plus a queue and requeue (backend AQUAKARTBACKEND feat/image-studio).
 - Watch: needs the backend deployed (404 → "isn't available on the server yet"). Generate is disabled while GPT Image isn't ready or today's limit is used. Each Generate/Requeue is one paid picture; Retry reuses a picture already paid for. Posts are never published from here.
-
-### 2026-12-09 — Blog Automation: OpenAI image generation (GPT Image 2.6) settings, budget and requests
-
-- What: new "Image generation" section in Blog Automation → Settings (`ImageGenerationPanel`): status (Ready / Pending configuration + the server's list of problems), provider (OpenAI GPT Image 2.6 / Gemini legacy), OpenAI images on/off, model (Flare; Sunburst premium only when allowed and asked for), quality with a per-picture cost estimate, complexity, output format, max KB, use for (blog banners / Instagram / festivals), Gemini images on/off; budget bar and fields (credit set aside, cap, warn below, requests per day) labelled as Aquakart's estimate, not the OpenAI balance; Reconcile (enter what OpenAI's usage page shows); latest picture requests with thumbnail, status, cost (from usage or estimate) and "Mark resolved" for unknown (maybe billed) requests. Providers & keys gets an "OpenAI (images)" row (write-only key + Test that makes no image). Instagram "Picture" option becomes "Photo (made by the image provider)"; the Gemini model field shows only when Gemini is the provider. Social Posts shows "Image by OpenAI GPT Image 2.6".
-- Files: src/utils/imageGeneration.ts (new) + test (new, 3), src/components/modular/content/ImageGenerationPanel.tsx (new), src/utils/contentAutomation.ts (`imageGeneration`, `openai` provider, `photo` source, checks), src/services/contentAutomationService.ts (`getImages`, `estimateImage`, `resolveImage`, `reconcileImages`), src/components/tabs/ContentAutomationTab.tsx, src/utils/socialPosts.ts
-- Why: user moves paid image generation from Gemini to OpenAI GPT Image 2.6 Flare with a $50 prepaid credit ($48 cap), approval before any post (backend AQUAKARTBACKEND feat/openai-images).
-- Watch: the section only shows when the server sends `imageGeneration` (older servers: hidden). OpenAI images stay off until switched on here; turn them on only after the key's Test and `npm run images:smoke -- --confirm` on the server.

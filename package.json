@@ -1,7 +1,7 @@
 {
   "name": "AquakartCrm",
   "private": true,
-  "version": "1.0.122",
+  "version": "1.0.123",
   "type": "module",
   "engines": {
     "node": ">=22"
