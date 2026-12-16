@@ -1,5 +1,26 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Billing → Quotations rebuilt in the prototype design
+
+- What: `/app/billing/quotations` now renders `QuotationsScreen`:
+  - Header with New quotation (N); the shell's Easy invoice pill hides here, as in the prototype.
+  - 4 summary cards: Total quotations, Quotation value, Drafts, Accepted (green).
+  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
+  - Table with Quotation, Date, Customer, Items (names with quantities), Total and Status columns. Status is a coloured chip you can change, as the classic dropdown did.
+  - Under each row: Send, Follow-up now, View, Open link, Move to pre-invoice, Open pre-invoice, Move to invoice, Move to PO invoice, Edit, Delete. Visibility rules are the same as classic.
+  - A row click opens the view drawer.
+  - Phones get the table's cards with the same actions.
+- How: the classic tab is split in three. `components/tabs/useQuotationsScreen.ts` holds the types, helpers, state, loaders and handlers, moved unchanged. `components/tabs/QuotationDialogs.tsx` holds the create/edit drawer, view drawer and move-to-invoice dialog, moved unchanged. `QuotationsTab` keeps only its classic layout. The new screen uses the same hook and dialogs. `AquaGenericTable`: with `rowFooter`, `actions` now feed only the phone cards (no desktop Actions column). `invoicesScreen.css` is shared by both Billing screens.
+- Files:
+  - New: src/newui/billing/QuotationsScreen.tsx, src/components/tabs/{useQuotationsScreen.ts,QuotationDialogs.tsx}.
+  - Changed: src/components/tabs/QuotationsTab.tsx, src/components/modular/invoices/invoiceTable.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
+- Why: user asked for Quotations next.
+- Watch:
+  - The prototype's Calendar view and Columns picker aren't built; classic Quotations has no calendar.
+  - Delete still uses the browser confirm (shared logic).
+  - The drawers keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Invoices rebuilt in the prototype design
 
 - What: `/app/billing/invoices` now renders `InvoicesScreen` instead of the classic tab:

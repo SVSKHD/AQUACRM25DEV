@@ -5,11 +5,13 @@ import AIAssistantTab, {
 } from "../../components/tabs/AIAssistantTab";
 import AutopilotScreen from "./AutopilotScreen";
 import InterlinkingScreen from "./InterlinkingScreen";
+import KeywordsScreen from "./KeywordsScreen";
 import SiteDataScreen from "./SiteDataScreen";
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
 
 const VIEWS: AIAssistantViewOverrides = {
+  seo: KeywordsScreen,
   autopilot: AutopilotScreen,
   links: InterlinkingScreen,
   data: SiteDataScreen,

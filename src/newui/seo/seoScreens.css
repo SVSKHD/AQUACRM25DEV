@@ -312,3 +312,243 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* SEO → Keywords */
+.nkw-info,
+.nkw-alert {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--info-bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nkw-info svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--info);
+}
+.nkw-alert {
+  background: var(--warn-bg);
+}
+.nkw-warn {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--warn-bg);
+  color: var(--text);
+  font-size: 13px;
+}
+.nkw-warn summary {
+  cursor: pointer;
+}
+.nkw-warn summary svg {
+  display: inline;
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--warn);
+}
+.nkw-warn ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nkw-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nkw-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+}
+.nkw-panel-title svg {
+  width: 16px;
+  height: 16px;
+}
+.nkw-panel-lede {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.nkw-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--bad-bg);
+}
+.nkw-bar span {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--good);
+}
+.nkw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.nkw-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.nkw-legend svg {
+  width: 14px;
+  height: 14px;
+}
+.nkw-good-icon {
+  color: var(--good);
+}
+.nkw-bad-icon {
+  color: var(--bad);
+}
+.nkw-mini {
+  margin: 0;
+}
+.nkw-mini .ni-stat {
+  min-height: 0;
+  box-shadow: none;
+}
+.nkw-incomplete {
+  margin: 10px 0 0;
+}
+.nkw-up {
+  font-weight: 600;
+  color: var(--good);
+}
+.nkw-down {
+  font-weight: 600;
+  color: var(--bad);
+}
+.nkw-segments {
+  margin: 0 0 14px;
+}
+.nkw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.nkw-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nkw-checks {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--text);
+}
+.nkw-checks thead th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--neutral-bg);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.nkw-checks th[scope="row"],
+.nkw-checks th[scope="rowgroup"] {
+  font-weight: 450;
+  text-align: left;
+}
+.nkw-checks td,
+.nkw-checks tbody th {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.nkw-checks tbody:last-of-type tr:last-child > * {
+  border-bottom: 0;
+}
+.nkw-checks tr.nkw-group > * {
+  background: var(--neutral-bg);
+  font-weight: 650;
+}
+.nkw-checks .nkw-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.nkw-checks .ni-row-action {
+  margin-left: auto;
+}
+.nkw-good {
+  color: var(--good);
+}
+.nkw-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+.nkw-improved {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nkw-improved > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.nkw-improved > li:first-child {
+  border-top: 0;
+}
+.nkw-improved-tags {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.nkw-why {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nkw-score-tag.is-good {
+  background: var(--good-bg);
+  color: var(--text);
+}
+.nkw-score-tag.is-warn {
+  background: var(--warn-bg);
+  color: var(--text);
+}
+.nkw-score-tag.is-bad {
+  background: var(--bad-bg);
+  color: var(--text);
+}
+.nkw-issue {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.ni-filters > .nui-pill-btn {
+  flex: none;
+  white-space: nowrap;
+}
+.ni-filters > .ni-filter {
+  align-self: center;
+}

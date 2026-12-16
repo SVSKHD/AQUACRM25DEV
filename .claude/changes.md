@@ -1,5 +1,26 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → Keywords rebuilt in the prototype design
+
+- What: `/app/seo/keywords` now renders `KeywordsScreen`:
+  - 6 summary cards (Site readiness, Critical pages, Keywords tracked, Strong, Weak, Failing), the on-page-score note, the re-score banner.
+  - "SEO checks: filled vs missing" panel: progress bar, filled / missing / checks, five before/after cards against the baseline, New baseline (same stored baseline as classic).
+  - The unmatched-page-key warning and the SEO load error, as classic.
+  - Filled & missing / Keyword rankings / Page rankings switch:
+    - Filled & missing: "What improved since …" list and the checks table by group (filled, missing, coverage, since baseline). "Where" on a check opens the pages missing it in a drawer (classic expands the row).
+    - Keyword rankings: search ("/"), Status, Page type, Keyword source and Sort pills, Clear filters; table Rank, Keyword, Page, Score, Why it's failing. A row click or Details opens the keyword's checks, readiness issues, keyphrases and suggestions in a drawer.
+    - Page rankings: search, Page type, Priority, Clear filters, Fill critical with Claude (N); table Rank, Page, Score (with the change after a re-score), Priority, Breakdown, Missing keyphrases, Top issue. Fix (or Details) and Fill with Claude under each row; the drawer holds the same keyphrase, fix and keyword panels as classic, with Fill with Claude in its footer.
+  - Pages of 25/50/100 replace "Show 50 more".
+- How: `modular/ai/useSeoKeywords.ts` holds the options and the coverage, keyword-table and page-ranking logic (`useSeoCoverage`, `useKeywordTable`, `usePageRankings`), moved unchanged from `SeoView`. `modular/ai/useCoverage.ts` holds the labels and sums moved from CoverageReport. SeoView exports `KeywordDetail`, `ScoreDelta` and the new `PageRankDetail` (the classic expanded page row). Classic keeps its layout.
+- Also: in the new-UI SEO filter rows, the primary pill no longer wraps (it made the pills tall on phones).
+- Files:
+  - New: src/newui/seo/KeywordsScreen.tsx, src/components/modular/ai/{useSeoKeywords.ts,useCoverage.ts}.
+  - Changed: src/components/modular/ai/{SeoView.tsx,CoverageReport.tsx}, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Competing column and Columns picker aren't built (classic has no competing count).
+  - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved, the Claude dialog wasn't opened. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → Autopilot rebuilt in the prototype design
 
 - What: `/app/seo/autopilot` now renders `AutopilotScreen`:
@@ -399,24 +420,3 @@
 - Watch:
   - The prototype's Calendar view and Columns picker aren't built.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); payment links were mocked as "none", and the detail drawer wasn't checked with data. No DOM tests.
-
-### 2026-12-15 — New UI: Billing → Quotations rebuilt in the prototype design
-
-- What: `/app/billing/quotations` now renders `QuotationsScreen`:
-  - Header with New quotation (N); the shell's Easy invoice pill hides here, as in the prototype.
-  - 4 summary cards: Total quotations, Quotation value, Drafts, Accepted (green).
-  - Search pill ("/" focuses it, Enter searches on the server as before), Status pill, Refresh.
-  - Table with Quotation, Date, Customer, Items (names with quantities), Total and Status columns. Status is a coloured chip you can change, as the classic dropdown did.
-  - Under each row: Send, Follow-up now, View, Open link, Move to pre-invoice, Open pre-invoice, Move to invoice, Move to PO invoice, Edit, Delete. Visibility rules are the same as classic.
-  - A row click opens the view drawer.
-  - Phones get the table's cards with the same actions.
-- How: the classic tab is split in three. `components/tabs/useQuotationsScreen.ts` holds the types, helpers, state, loaders and handlers, moved unchanged. `components/tabs/QuotationDialogs.tsx` holds the create/edit drawer, view drawer and move-to-invoice dialog, moved unchanged. `QuotationsTab` keeps only its classic layout. The new screen uses the same hook and dialogs. `AquaGenericTable`: with `rowFooter`, `actions` now feed only the phone cards (no desktop Actions column). `invoicesScreen.css` is shared by both Billing screens.
-- Files:
-  - New: src/newui/billing/QuotationsScreen.tsx, src/components/tabs/{useQuotationsScreen.ts,QuotationDialogs.tsx}.
-  - Changed: src/components/tabs/QuotationsTab.tsx, src/components/modular/invoices/invoiceTable.tsx, src/newui/billing/invoicesScreen.css, src/newui/{WorkspacePanel.tsx,NewApp.tsx}.
-- Why: user asked for Quotations next.
-- Watch:
-  - The prototype's Calendar view and Columns picker aren't built; classic Quotations has no calendar.
-  - Delete still uses the browser confirm (shared logic).
-  - The drawers keep their classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.

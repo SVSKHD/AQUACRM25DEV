@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -13,53 +13,21 @@ import type { SiteAnalysis } from "../../../utils/siteAnalysis";
 import {
   COVERAGE_GROUPS,
   checkLabel,
-  parseSlot,
-  snapshotPercent,
   type Coverage,
   type CoverageSnapshot,
   type SlotChange,
 } from "../../../utils/seoCoverage";
 import { LiquidButton, LiquidIconButton } from "../../ui/liquid";
 import { RouteLink } from "./SiteParts";
+import {
+  LIST_LIMIT,
+  coverageGroup,
+  coverageTotals,
+  useChangesByPage,
+  useLabels,
+  type Labels,
+} from "./useCoverage";
 import { scoreTone } from "./siteStyles";
-
-const LIST_LIMIT = 30;
-
-interface Labels {
-  page: (pageKey: string) => { title: string; route: string };
-  slot: (slot: string) => {
-    title: string;
-    route: string;
-    keyword: string | null;
-  };
-}
-
-const useLabels = (
-  analysis: SiteAnalysis,
-  readiness: SeoReadinessReport | null,
-): Labels =>
-  useMemo(() => {
-    const items = new Map(
-      readiness?.items.map((item) => [item.pageKey, item]) || [],
-    );
-    const rows = new Map(analysis.keywords.map((row) => [row.id, row]));
-    const page = (pageKey: string) => {
-      const known = analysis.pageByKey.get(pageKey) || items.get(pageKey);
-      return { title: known?.title || pageKey, route: known?.route || "" };
-    };
-    return {
-      page,
-      slot: (slot: string) => {
-        const { pageKey, rowId } = parseSlot(slot);
-        return {
-          ...page(pageKey),
-          keyword: rowId
-            ? rows.get(rowId)?.keyword || rowId.split("::")[1]
-            : null,
-        };
-      },
-    };
-  }, [analysis, readiness]);
 
 function Delta({ value, suffix = "" }: { value: number; suffix?: string }) {
   if (!value) return <span className="text-slate-400">±0{suffix}</span>;
@@ -120,13 +88,11 @@ export function CoverageSummary({
   changes: SlotChange[];
   onResetBaseline: () => void;
 }) {
-  const before = baseline ? snapshotPercent(baseline) : null;
-  const fixed = changes.reduce((sum, change) => sum + change.fixed.length, 0);
-  const regressed = changes.reduce(
-    (sum, change) => sum + change.regressed.length,
-    0,
+  const { before, fixed, regressed, total } = coverageTotals(
+    coverage,
+    baseline,
+    changes,
   );
-  const total = coverage.filled + coverage.missing;
   return (
     <section className="glass-card space-y-3 border border-slate-200 p-4 dark:border-white/10">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -294,21 +260,9 @@ function CheckTable({
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-white/10">
             {COVERAGE_GROUPS.map((group) => {
-              const checks = coverage.checks.filter(
-                (check) => check.group === group.id,
-              );
-              if (!checks.length) return null;
-              const filled = checks.reduce(
-                (sum, check) => sum + check.filled,
-                0,
-              );
-              const total = checks.reduce((sum, check) => sum + check.total, 0);
-              const beforeFilled = baseline
-                ? checks.reduce(
-                    (sum, check) => sum + (baseline.counts[check.id]?.[0] ?? 0),
-                    0,
-                  )
-                : null;
+              const sums = coverageGroup(coverage, baseline, group.id);
+              if (!sums) return null;
+              const { checks, filled, total, beforeFilled } = sums;
               return (
                 <Fragment key={group.id}>
                   <tr className="bg-slate-50 dark:bg-white/[0.03]">
@@ -470,17 +424,7 @@ function ImprovementList({
 }) {
   const [visible, setVisible] = useState(LIST_LIMIT);
   // Page fields and keyword checks on the same page are shown together.
-  const byPage = useMemo(() => {
-    const map = new Map<string, SlotChange[]>();
-    changes.forEach((change) =>
-      map.set(change.pageKey, [...(map.get(change.pageKey) || []), change]),
-    );
-    return [...map.entries()].sort(
-      ([, a], [, b]) =>
-        b.reduce((sum, change) => sum + change.fixed.length, 0) -
-        a.reduce((sum, change) => sum + change.fixed.length, 0),
-    );
-  }, [changes]);
+  const byPage = useChangesByPage(changes);
 
   if (!baseline) return null;
   return (
