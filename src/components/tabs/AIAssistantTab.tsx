@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ComponentType, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
 import { useSiteData } from "../../hooks/useSiteData";
@@ -96,10 +96,13 @@ function Frame({
 export default function AIAssistantTab({
   view,
   layout = "classic",
+  RefreshButton,
 }: {
   view: AIAssistantView;
   /** "newui": the /app header; the views inside are the same. */
   layout?: "classic" | "newui";
+  /** Replaces the classic Refresh data button (the new UI's pill). */
+  RefreshButton?: ComponentType<{ onClick: () => void; loading: boolean }>;
 }) {
   const {
     data,
@@ -120,29 +123,20 @@ export default function AIAssistantTab({
     [analysis, data?.readiness],
   );
 
-  const refreshButton =
-    layout === "newui" ? (
-      <button
-        type="button"
-        className="nui-pill-btn"
-        onClick={reload}
-        disabled={loading}
-      >
-        <RefreshCw aria-hidden="true" className={loading ? "ni-spin" : ""} />
-        Refresh data
-      </button>
-    ) : (
-      <LiquidButton
-        type="button"
-        variant="soft"
-        onClick={reload}
-        disabled={loading}
-        className="text-sm"
-      >
-        <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{" "}
-        Refresh data
-      </LiquidButton>
-    );
+  const refreshButton = RefreshButton ? (
+    <RefreshButton onClick={reload} loading={loading} />
+  ) : (
+    <LiquidButton
+      type="button"
+      variant="soft"
+      onClick={reload}
+      disabled={loading}
+      className="text-sm"
+    >
+      <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{" "}
+      Refresh data
+    </LiquidButton>
+  );
 
   // The chat works without site data, so don't block it on loading.
   if (view === "chat") {
