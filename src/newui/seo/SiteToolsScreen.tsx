@@ -3,12 +3,14 @@ import AIAssistantTab, {
   type AIAssistantView,
   type AIAssistantViewOverrides,
 } from "../../components/tabs/AIAssistantTab";
+import AutopilotScreen from "./AutopilotScreen";
 import InterlinkingScreen from "./InterlinkingScreen";
 import SiteDataScreen from "./SiteDataScreen";
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
 
 const VIEWS: AIAssistantViewOverrides = {
+  autopilot: AutopilotScreen,
   links: InterlinkingScreen,
   data: SiteDataScreen,
 };

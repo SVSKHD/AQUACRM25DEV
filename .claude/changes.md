@@ -1,5 +1,21 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → Autopilot rebuilt in the prototype design
+
+- What: `/app/seo/autopilot` now renders `AutopilotScreen`:
+  - The re-score banner after Apply (same text as classic).
+  - 7 summary cards: Site score now, Projected (green when higher), Pages to improve, Total score gain, Weak copy (amber), AI drafts, Catalog edits (red; manual changes).
+  - Options as three tick cards (Fix SEO records, Rewrite weak copy with AI, Add top keyphrases); AI is disabled when the server has no AI, as classic.
+  - Scope switch (All pages (N) / Top 10 / Critical only), Select all / Select none, Stop drafting, "1. Draft AI copy (N) ~X min" and "Apply N pages" (asks first, as classic); drafting progress and failures.
+  - Pages table: Include tick box, #, Page (type, title, priority, storefront link; dimmed when out of scope), Score (now → projected), Gain, Changes (tags), Copy. "Changes (N)" under each row and a row click open the page's planned changes in a drawer (classic expands the row).
+- How: `modular/ai/useAutopilot.ts` holds the plans, scope, selection, AI drafting and apply, moved unchanged from `AutopilotView`. `PlanDetail` (exported from AutopilotView.tsx) is the expanded panel, used in both. Classic keeps its layout.
+- Files:
+  - New: src/newui/seo/AutopilotScreen.tsx, src/components/modular/ai/useAutopilot.ts.
+  - Changed: src/components/modular/ai/AutopilotView.tsx, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Apply of 3 pages went to a mock that echoes the record. AI drafting wasn't run (no AI in the fixture). No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → Site data rebuilt in the prototype design
 
 - What: `/app/seo/site-data` now renders `SiteDataScreen`:
@@ -403,29 +419,4 @@
   - The prototype's Calendar view and Columns picker aren't built; classic Quotations has no calendar.
   - Delete still uses the browser confirm (shared logic).
   - The drawers keep their classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
-
-### 2026-12-15 — New UI: Billing → Invoices rebuilt in the prototype design
-
-- What: `/app/billing/invoices` now renders `InvoicesScreen` instead of the classic tab:
-  - Header: title with Easy invoice (Alt Q) and Create invoice (N); the shell pill hides on this screen.
-  - 7 summary cards: Total value, Invoices, Average sale, Profit, Outstanding (amber), Customer opened, Enriched.
-  - One row of filter pills: search ("/" focuses it), Type, Paid, Delivery, Source, Customer opened, Enriched, Period. Paid, Delivery and Enriched options show count and amount, as the classic chips did. Clear filters returns to the current month.
-  - List/Calendar switch, Select, Export, Refresh.
-  - Table with Invoice, Date, Customer, Items, Amount, Status and Opened columns, with View, Admin view, Customer view, PDF, WhatsApp, Email, Edit, Clone and Delete under each row.
-  - Classic cards below 1024px, the bulk bar, the same create/edit and view dialogs, and the delete confirm.
-- How: the classic `InvoicesTab` logic (state, loaders, filters, stats, handlers, exports, import) moved unchanged into `components/tabs/useInvoicesScreen.ts`, and its row pieces (badges, phone card, export menu, status rows) into `modular/invoices/InvoiceListParts.tsx`. Both the classic tab and the new screen use them, so both behave the same. `AquaGenericTable` gets an optional `rowFooter` line under each desktop row.
-- Fixes:
-  - Ticking a row's checkbox in selection mode did nothing in both UIs: the click also reached the row and toggled it back. The checkbox cell now stops the click.
-  - New UI only: unticked checkboxes get a visible edge.
-- Files:
-  - New: src/newui/billing/{InvoicesScreen.tsx,invoicesScreen.css}, src/components/tabs/useInvoicesScreen.ts, src/components/modular/invoices/InvoiceListParts.tsx.
-  - Changed: src/components/tabs/InvoicesTab.tsx, src/components/modular/invoices/invoiceTable.tsx, src/newui/{WorkspacePanel.tsx,NewApp.tsx,newui.css}.
-- Why: user asked for Billing → Invoices next.
-- Watch:
-  - Filters are native selects styled as pills, not LiquidDropdown, to match the prototype; the period list is not searchable.
-  - The prototype's Columns picker isn't built.
-  - The Profit card treats lines without a dealer price as full profit (same maths as classic).
-  - The view dialog (classic) doesn't close on Esc.
-  - "Historical invoice delivery" keeps its classic look in dark mode.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
