@@ -1,0 +1,102 @@
+/* Content workspace screens (Blogs, …). Builds on invoicesScreen.css (ni-*)
+   and catalogScreens.css (ncat-* grid and cards). */
+
+.ncon-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ncon-chips .ni-chip svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+}
+.ncon-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+}
+
+/* Grid cards */
+.ncon-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 0;
+}
+.ncon-card.is-selected {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--shadow-1);
+}
+.ncon-check,
+.ncon-selectall input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ncon-card .ncat-card-actions {
+  justify-content: flex-start;
+  gap: 2px;
+}
+.ncon-card .ncat-delete {
+  margin-left: auto;
+}
+.ncon-publish {
+  color: var(--good);
+}
+.ncon-unpublish {
+  color: var(--warn);
+}
+
+/* Select all + result line */
+.ncon-selectall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Bulk bar */
+.ncon-bulk {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.ncon-bulk > p {
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+.ncon-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ncon-danger {
+  color: var(--bad);
+}
+.ncon-progress {
+  width: 160px;
+  height: 8px;
+  accent-color: var(--accent);
+}

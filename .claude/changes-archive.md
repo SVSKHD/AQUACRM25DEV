@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-12-11 — Social Posts: reject asks for a reason; delete rejected posts
+
+- What: Reject in the review drawer now opens a "Why are you rejecting this post? (required)" box; "Reject post" stays disabled until a reason is typed (the server already required one). The old optional note is now "Approval note (optional)" and shows only when approving is possible. Rejected posts get "Delete post" (danger, confirm dialog naming the rejection reason; `DELETE /social-posts/:id?expectedRevision=`); the drawer then closes. `socialActions().remove`, `socialPostsService.remove`, `SOCIAL_POST_NOT_DELETABLE` message.
+- Files: src/components/tabs/SocialPostsTab.tsx, src/services/socialPostsService.ts, src/utils/socialPosts.ts + test (+2, 1 updated), docs.md
+- Why: user wants a reason on every rejection and to be able to delete rejected posts (backend AQUAKARTBACKEND feat/picture-without-audio, `deleteSocialPost`).
+- Watch: needs the backend deployed (older servers 404 on DELETE). Only rejected posts can be deleted; nothing on Instagram changes.
+
 ### 2026-12-11 — Social Posts: post as a picture when there is no audio (no video)
 
 - What: the Reel editor's "Back to picture post" is now "Post as a picture (no video)" ("No audio? Post as a picture" while waiting for audio) and calls `POST /social-posts/:id/picture`: the Reel settings and video are dropped and 9:16 Reel artwork gets a 4:5 version made on the server (whole artwork, logo kept), with the original kept for a later Reel. Picture posts stuck with 9:16 artwork (`needsFeedPicture`) show "Post as a picture (no video)" next to "Make a Reel" with an explanation; errors show in that panel. New `usePicture` service call, `needsFeedPicture` / `reelArtwork` on posts.

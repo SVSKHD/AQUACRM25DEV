@@ -27,7 +27,7 @@ import EnvironmentScreen from "./admin/EnvironmentScreen";
 import CommerceAdminScreen, {
   type AdminCommerceView,
 } from "./admin/CommerceAdminScreen";
-import ProductsTab from "../components/tabs/ProductsTab";
+import BlogsScreen from "./content/BlogsScreen";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -174,7 +174,7 @@ export default function WorkspacePanel({
       panel = <ContentAutomationTab view="settings" />;
       break;
     case "content/blogs":
-      panel = <ProductsTab viewMode="blogs" />;
+      panel = <BlogsScreen />;
       break;
     case "content/slots":
       panel = <ContentSlotBoard />;
