@@ -17,7 +17,6 @@ import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
-import ContentAutomationTab from "../components/tabs/ContentAutomationTab";
 import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
 import JobsScreen from "./admin/JobsScreen";
@@ -27,6 +26,7 @@ import CommerceAdminScreen, {
 } from "./admin/CommerceAdminScreen";
 import BlogsScreen from "./content/BlogsScreen";
 import SlotBoardScreen from "./content/SlotBoardScreen";
+import AutomationSettingsScreen from "./content/AutomationSettingsScreen";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -170,7 +170,7 @@ export default function WorkspacePanel({
       break;
     case "social/settings":
     case "content/automation-settings":
-      panel = <ContentAutomationTab view="settings" />;
+      panel = <AutomationSettingsScreen />;
       break;
     case "content/blogs":
       panel = <BlogsScreen />;

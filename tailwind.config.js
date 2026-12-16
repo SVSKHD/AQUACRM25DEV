@@ -6,7 +6,10 @@ export default {
   darkMode: [
     "variant",
     [
-      "@media (prefers-color-scheme: dark) { & }",
+      // Classic shell: the OS setting. New UI (/app): the app theme
+      // (html.dark), so classic panels inside it match the shell.
+      "@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }",
+      "&:is(html.dark .nui *)",
       "&:is(.aquacrm-dialog-shell *)",
     ],
   ],

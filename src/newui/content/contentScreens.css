@@ -442,3 +442,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Content → Automation settings (classic form in the new-UI frame) */
+.nset-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.nset-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+.nset-index a:hover {
+  border-color: var(--accent);
+}
+.nset-index a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nset-body {
+  max-width: 1080px;
+}
+.nset-section {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+  scroll-margin-top: 140px;
+  min-width: 0;
+}
+.nset-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nset-section-text {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+  max-width: 85ch;
+}
+.nset-section-body {
+  margin-top: 14px;
+  min-width: 0;
+}
+.nset-savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.nset-savebar.is-dirty {
+  position: sticky;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
