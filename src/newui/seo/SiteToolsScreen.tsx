@@ -4,11 +4,13 @@ import AIAssistantTab, {
   type AIAssistantViewOverrides,
 } from "../../components/tabs/AIAssistantTab";
 import InterlinkingScreen from "./InterlinkingScreen";
+import SiteDataScreen from "./SiteDataScreen";
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
 
 const VIEWS: AIAssistantViewOverrides = {
   links: InterlinkingScreen,
+  data: SiteDataScreen,
 };
 
 function RefreshButton({

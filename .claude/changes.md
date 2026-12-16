@@ -1,5 +1,21 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: SEO → Site data rebuilt in the prototype design
+
+- What: `/app/seo/site-data` now renders `SiteDataScreen`:
+  - 6 summary cards: Products, Categories, Subcategories, Blogs, SEO records ("N pages without one", amber when above zero), Target keywords.
+  - Search pill ("/" focuses it; title, URL or keyword, as classic), Page type pill, SEO record pill (Any / Missing only; replaces the classic tick box), Critical only (N) toggle, Clear filters, and Fill with Claude (N) (same targets, up to 10, asks first).
+  - Pages table: Page (type, title, storefront link), SEO record (Yes / Missing chip), Readiness (score bar), Words, Keywords, Links in (+ listing), Links out; every column sorts. Details and Fill with Claude under each row (Fill only where classic offers it). Pages of 25/50/100 replace "Show 60 more".
+  - A row click (or Details) opens the page details in a drawer: SEO title, meta description, catalog keywords, readiness issues, linked from, links out (classic expands the row); Fill with Claude in the drawer footer when the page needs it.
+- How: `modular/ai/useSiteDataView.ts` holds the filters, look-ups and Claude fill, moved unchanged from `SiteDataView`, plus `detailFor(page)`. `PageDetail` is exported from SiteDataView.tsx and used in both. The drawer renders the classic parts (it is always dark).
+- Files:
+  - New: src/newui/seo/SiteDataScreen.tsx, src/components/modular/ai/useSiteDataView.ts.
+  - Changed: src/components/modular/ai/SiteDataView.tsx, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Columns picker isn't built; it also has no summary cards, kept here because classic has them.
+  - Checked in a browser with fixture data only (desktop, phone, dark); the Claude dialog was opened, not run. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → Interlinking rebuilt; SEO parts in the new-UI style
 
 - What:
@@ -413,10 +429,3 @@
   - The view dialog (classic) doesn't close on Esc.
   - "Historical invoice delivery" keeps its classic look in dark mode.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); no DOM tests.
-
-### 2026-12-15 — New UI: Home → Overview rebuilt in the prototype design
-
-- What: `/app/home/overview` now renders `HomeOverview` instead of the classic `DashboardOverview`: period switch (Month / Last mo / Qtr / FY / All), Refresh (R key, not while typing or in a dialog), Easy invoice (Alt Q) in one toolbar; "General statistics"; 5 KPI cards with icons (Revenue and Paid/Outstanding in lakh/crore, exact value on hover; Outstanding amber when above zero; ▲/▼ change vs the same days of the previous period, "no earlier data" otherwise); a records strip (Leads, Customers, Deals, Products, Categories, Stock items; each opens its screen); Revenue by month (12 bars, months in the period in blue, axis in exact lakhs) and Invoice health (Payment and Delivery donuts with labelled legends, Customer link "N of M"), each with a Chart | Table switch; Top products / Top customers bars; all-time revenue in words. Same figures as the classic dashboard: the loader moved to `services/dashboardData.ts` (classic `DashboardOverview` imports it, unchanged behaviour), the maths stays in `utils/dashboardStats`, chart geometry in `newui/home/overviewModel.ts`. The shell's Easy invoice pill hides on this one screen (the toolbar has it).
-- Files: src/newui/home/{HomeOverview.tsx,homeOverview.css,overviewModel.ts} (new) + overviewModel.test.ts (new, 5), src/services/dashboardData.ts (new, moved from DashboardOverview), src/components/tabs/DashboardOverview.tsx, src/newui/WorkspacePanel.tsx, src/newui/NewApp.tsx
-- Why: user chose Home overview as the first screen to move to the new design.
-- Watch: the prototype's "select a bar to open that month's invoices" isn't built (Invoices has no month link yet), so bars only show a tooltip. Delivery "Not delivered" is neutral grey rather than the prototype's purple. Checked in a browser with fixture data only (desktop, phone, dark); no DOM tests.
