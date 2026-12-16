@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { GripVertical, X } from "lucide-react";
 import { LiquidIconButton } from "./liquid";
+import { useDrawerLook, useHtmlDark } from "./drawerTheme";
 
 type ResizableFloatingSidebarProps = {
   open: boolean;
@@ -53,6 +54,10 @@ export default function ResizableFloatingSidebar({
   modal = true,
   onWidthChange,
 }: ResizableFloatingSidebarProps) {
+  // Inside the new UI (/app) the drawer takes the new-UI look and follows the
+  // app theme; elsewhere it is the always-dark classic drawer.
+  const isNewUi = useDrawerLook() === "newui";
+  const appDark = useHtmlDark(isNewUi);
   const [width, setWidth] = useState(initialWidth);
   const [mobileViewportHeight, setMobileViewportHeight] = useState<
     number | null
@@ -205,16 +210,20 @@ export default function ResizableFloatingSidebar({
     <div
       className={
         modal
-          ? "aquacrm-dialog-overlay fixed inset-0 z-[9999] bg-black/70 backdrop-blur-[3px]"
+          ? isNewUi
+            ? "aquacrm-dialog-overlay nui-drawer-scrim fixed inset-0 z-[9999]"
+            : "aquacrm-dialog-overlay fixed inset-0 z-[9999] bg-black/70 backdrop-blur-[3px]"
           : "aquacrm-dialog-docked pointer-events-none fixed inset-0 z-[9999]"
       }
       onMouseDown={modal ? onClose : undefined}
     >
       <aside
         ref={asideRef}
-        className={`aquacrm-dialog-shell dark fixed bottom-2 right-2 top-2 w-[calc(100vw-1rem)] md:w-auto${modal ? "" : " pointer-events-auto"}`}
+        className={`aquacrm-dialog-shell ${isNewUi ? `nui-layer nui-drawer${appDark ? " dark" : ""} fixed bottom-3 right-3 top-3 w-[calc(100vw-1.5rem)]` : "dark fixed bottom-2 right-2 top-2 w-[calc(100vw-1rem)]"} md:w-auto${modal ? "" : " pointer-events-auto"}`}
         style={{
-          width: `min(calc(100vw - 1rem), ${width}px)`,
+          width: isNewUi
+            ? `min(calc(100vw - 1.5rem), ${width}px)`
+            : `min(calc(100vw - 1rem), ${width}px)`,
           ...(mobileViewportHeight &&
           typeof window !== "undefined" &&
           window.innerWidth < 768
@@ -226,7 +235,7 @@ export default function ResizableFloatingSidebar({
         aria-modal={modal}
       >
         <div
-          className={`aquacrm-dialog-surface ${footer ? "aquacrm-dialog-has-footer " : ""}relative flex h-full min-h-0 flex-col overflow-hidden rounded-[20px] border border-white/15 bg-slate-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.55)] ring-1 ring-black/20 backdrop-blur-2xl`}
+          className={`aquacrm-dialog-surface ${footer ? "aquacrm-dialog-has-footer " : ""}relative flex h-full min-h-0 flex-col ${isNewUi ? "nui-drawer-surface" : "overflow-hidden rounded-[20px] border border-white/15 bg-slate-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.55)] ring-1 ring-black/20 backdrop-blur-2xl"}`}
         >
           {resizable && (
             <button
@@ -237,47 +246,84 @@ export default function ResizableFloatingSidebar({
               onPointerMove={resize}
               onPointerUp={endResize}
               onPointerCancel={endResize}
-              className="group absolute inset-y-0 left-0 z-30 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center md:flex"
+              className={
+                isNewUi
+                  ? "nui-drawer-resize hidden touch-none md:block"
+                  : "group absolute inset-y-0 left-0 z-30 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center md:flex"
+              }
             >
-              <span className="flex h-28 w-4 items-center justify-center rounded-full border border-white/15 bg-slate-800/95 text-white/80 shadow-2xl transition group-hover:bg-sky-600 group-hover:text-white">
-                <GripVertical className="h-4 w-4" />
-              </span>
+              {!isNewUi && (
+                <span className="flex h-28 w-4 items-center justify-center rounded-full border border-white/15 bg-slate-800/95 text-white/80 shadow-2xl transition group-hover:bg-sky-600 group-hover:text-white">
+                  <GripVertical className="h-4 w-4" />
+                </span>
+              )}
             </button>
           )}
 
-          <header className="aquacrm-dialog-header flex flex-shrink-0 items-start justify-between gap-4 border-b border-white/10 bg-slate-950/90 px-5 py-4 backdrop-blur-2xl">
-            <div className="min-w-0">
-              <h2 className="truncate text-lg font-black text-white sm:text-xl">
-                {title}
-              </h2>
-              {subtitle && (
-                <p className="mt-1 text-xs leading-relaxed text-white/45">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            <LiquidIconButton
-              type="button"
-              onClick={onClose}
-              aria-label="Close sidebar"
-              className="flex-shrink-0"
-            >
-              <X className="h-5 w-5" />
-            </LiquidIconButton>
-          </header>
+          {isNewUi ? (
+            <header className="aquacrm-dialog-header nui-drawer-head">
+              <div className="nui-drawer-head-text">
+                <h2 className="nui-drawer-title">{title}</h2>
+                {subtitle && <p className="nui-drawer-sub">{subtitle}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close sidebar"
+                className="nui-drawer-close"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </header>
+          ) : (
+            <header className="aquacrm-dialog-header flex flex-shrink-0 items-start justify-between gap-4 border-b border-white/10 bg-slate-950/90 px-5 py-4 backdrop-blur-2xl">
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-black text-white sm:text-xl">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p className="mt-1 text-xs leading-relaxed text-white/45">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              <LiquidIconButton
+                type="button"
+                onClick={onClose}
+                aria-label="Close sidebar"
+                className="flex-shrink-0"
+              >
+                <X className="h-5 w-5" />
+              </LiquidIconButton>
+            </header>
+          )}
 
           {toolbar && (
-            <div className="aquacrm-dialog-toolbar flex-shrink-0 border-b border-white/10 bg-slate-950/90 px-5 py-2 backdrop-blur-2xl">
+            <div
+              className={
+                isNewUi
+                  ? "aquacrm-dialog-toolbar nui-drawer-toolbar"
+                  : "aquacrm-dialog-toolbar flex-shrink-0 border-b border-white/10 bg-slate-950/90 px-5 py-2 backdrop-blur-2xl"
+              }
+            >
               {toolbar}
             </div>
           )}
 
-          <div className="aquacrm-dialog-scroll scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+          <div
+            className={`aquacrm-dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain ${isNewUi ? "nui-drawer-body" : "scrollbar-hide px-5 py-5"}`}
+          >
             {children}
           </div>
 
           {footer && (
-            <footer className="aquacrm-dialog-footer flex-shrink-0 border-t border-white/10 bg-slate-950/95 px-5 py-3 backdrop-blur-2xl">
+            <footer
+              className={
+                isNewUi
+                  ? "aquacrm-dialog-footer nui-drawer-foot"
+                  : "aquacrm-dialog-footer flex-shrink-0 border-t border-white/10 bg-slate-950/95 px-5 py-3 backdrop-blur-2xl"
+              }
+            >
               {footer}
             </footer>
           )}

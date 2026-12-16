@@ -1,5 +1,30 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: drawers in the prototype design
+
+- What: inside `/app`, every drawer (`ResizableFloatingSidebar`, so `SidebarDialog` and the forms, confirms and detail drawers built on it) now looks like the prototype:
+  - A floating panel 12px from the edges with the new-UI surface, border, shadow and corner radius; it follows the app theme (light or dark) instead of being always dark.
+  - Header with the title, subtitle and a round close button; toolbar, body and footer bar in the new-UI spacing; the resize handle is a thin grip line.
+  - The panel slides in and the scrim fades in (no animation with reduced motion). On phones it is a bottom sheet with a grab handle.
+  - In light mode the classic content inside it (white text, white/5 fills, white borders, slate-900 panels, tinted 100–300 text, Liquid fields and buttons) is mapped to the new-UI text, line and fill colours, so it stays readable.
+- Classic drawers are unchanged (always dark).
+- How:
+  - `components/ui/drawerTheme.ts`: `DrawerLookContext` ("classic" by default; NewApp provides "newui") and `useHtmlDark`, which watches html.dark.
+  - `ResizableFloatingSidebar` renders the new-UI classes when the look is "newui". With app dark it adds `dark`, so the existing dark styles apply.
+  - Styles: `newui/drawers.css`. The new-UI tokens also apply to `.nui-layer`, because drawers render in a portal outside `.nui`.
+  - Tailwind `darkMode`: OS dark no longer applies inside `.nui-layer`, and `dark:` applies inside a drawer only when it has the `dark` class.
+- Files:
+  - New: src/components/ui/drawerTheme.ts, src/newui/drawers.css.
+  - Changed: src/components/ui/ResizableFloatingSidebar.tsx, src/newui/{NewApp.tsx,newui.css}, tailwind.config.js.
+- Why: user asked to rebuild the drawers next.
+- Watch:
+  - Closing is instant (no exit animation), as before.
+  - Menus a drawer opens in a portal keep the page theme.
+  - Dialogs not built on the drawer (e.g. the Claude fill dialog and the custom liquid-panel pop-ups) are unchanged.
+  - The fields and buttons inside drawers are still the Liquid controls, recoloured.
+  - Tailwind config changes need a dev-server restart.
+  - Checked in a browser with fixture data only: 12 create drawers in light, dark and on a phone, the Site data detail drawer, and a classic drawer. Nothing was saved. No DOM tests.
+
 ### 2026-12-16 — New UI: SEO → SEO control rebuilt in the prototype design (SEO workspace done)
 
 - What: `/app/seo/seo` now renders its own `SeoControlScreen` (it showed the classic control center under the new header):
@@ -400,23 +425,4 @@
 - Watch:
   - The prototype's "Create deal" / "Add activity" in the lead drawer and its Columns picker aren't built; the drawers keep their classic look.
   - Delete still uses the browser confirm (shared logic).
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
-
-### 2026-12-15 — New UI: Customers → Customers rebuilt in the prototype design
-
-- What: `/app/customers/customers` now renders `CustomersScreen`:
-  - Header with Add online user / Add offline customer (N).
-  - Source switch (Online ecommerce / Offline invoices; still the `source` URL param), search pill ("/" focuses it; same debounced search as classic) and Refresh in one row.
-  - Table with Customer (name, source and role), Phone (select to copy), Email, Address, Invoice login, Activity (Orders / Invoices / Reviews open those drawer tabs, as classic) and Total spent (new column; the figure classic already loaded and showed in the drawer).
-  - Under each row: View, WhatsApp (when there is a phone), Edit, Delete. A row click opens the profile.
-  - Phones get the table's cards with the same actions; client paging 10/25/50 as classic.
-- How: `components/tabs/useCustomersScreen.ts` holds the types, helpers, state, loaders and every save/delete, moved unchanged from `CustomersTab`. `CustomerDialogs` (exported from CustomersTab.tsx) holds the create/edit and detail drawers. The classic tab keeps its layout on top of them. The new screen replaces the old ViewSwitch + CustomersTab pair in `WorkspacePanel`.
-- Files:
-  - New: src/newui/customers/{CustomersScreen.tsx,customersScreen.css}, src/components/tabs/useCustomersScreen.ts.
-  - Changed: src/components/tabs/CustomersTab.tsx, src/newui/WorkspacePanel.tsx.
-- Why: user asked for Customers next.
-- Watch:
-  - The prototype's Columns picker and "…" row menu aren't built (actions sit under each row, as on the Billing screens).
-  - The drawers keep their classic look, including the low-contrast tab labels and counts in the detail drawer header (same in classic).
-  - Delete still uses the browser confirm (shared logic). Copy says "Copied" even when the browser refuses clipboard access (pre-existing).
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.

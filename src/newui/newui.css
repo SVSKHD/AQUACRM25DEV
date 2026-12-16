@@ -4,7 +4,8 @@
  * scoped to .nui so the classic UI is unaffected.
  */
 
-.nui {
+.nui,
+.nui-layer {
   --font-sans:
     "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -136,7 +137,8 @@
   --e3: 0 24px 64px -16px rgba(11, 31, 51, 0.32);
 }
 
-html.dark .nui {
+html.dark .nui,
+html.dark .nui-layer {
   color-scheme: dark;
   --good: #6ee7a0;
   --good-bg: rgba(34, 197, 94, 0.16);

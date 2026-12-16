@@ -1,0 +1,446 @@
+/*
+ * Drawers (ResizableFloatingSidebar) inside the new UI (/app), in the
+ * prototype's design: a floating panel that follows the app theme, with the
+ * new-UI header, close button, footer, resize grip and scrim, and a bottom
+ * sheet on phones. Classic drawers (outside /app) don't get these classes.
+ *
+ * The shell carries .nui-layer (new-UI tokens) and, in app dark mode, .dark.
+ */
+
+/* ---------- Scrim ---------- */
+
+.nui-drawer-scrim {
+  background: rgba(11, 31, 51, 0.34);
+  animation: nui-drawer-fade var(--dur-base, 220ms) ease-out;
+}
+html.dark .nui-drawer-scrim {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Panel ---------- */
+
+.nui-drawer {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  -webkit-font-smoothing: antialiased;
+}
+.nui-drawer :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nui-drawer-surface {
+  border-radius: var(--r-sheet);
+  border: 1px solid var(--line);
+  /* Opaque: no blur on a moving surface. */
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 30%),
+    var(--surface);
+  box-shadow: var(--e3);
+  animation: nui-drawer-in 420ms var(--ease-glide);
+}
+
+.nui-drawer-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.nui-drawer-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.nui-drawer-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-heading);
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.nui-drawer-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.nui-drawer-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.nui-drawer-close:hover {
+  background: var(--control-fill-hover);
+  color: var(--text);
+}
+.nui-drawer-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nui-drawer-toolbar {
+  flex: none;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.nui-drawer-body {
+  padding: 18px 20px 20px;
+}
+.nui-drawer-foot {
+  flex: none;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+}
+
+.nui-drawer-resize {
+  position: absolute;
+  top: 30%;
+  left: -6px;
+  z-index: 30;
+  width: 12px;
+  height: 40%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: ew-resize;
+}
+.nui-drawer-resize::after {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: 4px;
+  width: 4px;
+  height: 20%;
+  border-radius: 2px;
+  background: var(--line-2);
+  transition: background-color var(--dur-fast) ease;
+}
+.nui-drawer-resize:hover::after,
+.nui-drawer-resize:focus-visible::after {
+  background: var(--accent);
+}
+
+@keyframes nui-drawer-in {
+  from {
+    transform: translateX(calc(100% + 24px));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes nui-drawer-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes nui-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Phones: bottom sheet ---------- */
+
+@media (max-width: 767px) {
+  .aquacrm-dialog-shell.nui-drawer {
+    height: calc(100dvh - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+    padding-top: 0 !important;
+  }
+  .nui-drawer .aquacrm-dialog-surface.nui-drawer-surface {
+    border-bottom: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0 !important;
+    animation-name: nui-drawer-up;
+  }
+  .nui-drawer-surface::before {
+    content: "";
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: var(--line-2);
+  }
+  .nui-drawer .aquacrm-dialog-header.nui-drawer-head {
+    padding: 10px 16px 12px !important;
+  }
+  .nui-drawer-title {
+    font-size: 18px;
+  }
+  .nui-drawer-foot {
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nui-drawer-scrim,
+  .nui-drawer-surface {
+    animation: none;
+  }
+}
+
+/* ---------- Light mode: classic drawer content ---------- */
+/*
+ * Drawer content was written for the always-dark classic drawer and often
+ * hard-codes light text, white borders and pale tints. In a light new-UI
+ * drawer these map onto the new-UI tokens. White text on a saturated
+ * background (primary buttons, gradient banners) stays white.
+ */
+
+.nui-drawer:not(.dark)
+  .text-white:not(
+    [class~="bg-blue-500"],
+    [class~="bg-blue-600"],
+    [class~="bg-blue-700"],
+    [class*="bg-blue-600/"],
+    [class~="bg-sky-500"],
+    [class~="bg-sky-600"],
+    [class~="bg-violet-600"],
+    [class~="bg-indigo-600"],
+    [class~="bg-emerald-500"],
+    [class~="bg-emerald-600"],
+    [class~="bg-green-600"],
+    [class~="bg-rose-500"],
+    [class~="bg-rose-600"],
+    [class~="bg-red-500"],
+    [class~="bg-red-600"],
+    [class~="bg-amber-500"],
+    [class~="bg-amber-600"],
+    [class*="bg-gradient-"]
+  ),
+.nui-drawer:not(.dark) :is(.text-white\/90, .text-white\/85, .text-white\/80),
+.nui-drawer:not(.dark) :is(.text-white\/75, .text-slate-100, .text-slate-50) {
+  color: var(--text);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .text-white\/70,
+    .text-white\/65,
+    .text-white\/60,
+    .text-white\/55,
+    .text-white\/50,
+    .text-white\/45,
+    .text-white\/40,
+    .text-white\/35,
+    .text-white\/30,
+    .text-white\/20,
+    .text-slate-200,
+    .text-slate-300
+  ) {
+  color: var(--text-2);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .placeholder\:text-white\/30,
+    .placeholder\:text-white\/40,
+    .placeholder\:text-white\/50
+  )::placeholder {
+  color: var(--text-2);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .text-rose-100,
+    .text-rose-200,
+    .text-rose-300,
+    .text-red-100,
+    .text-red-200,
+    .text-red-300
+  ) {
+  color: var(--bad);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .text-emerald-100,
+    .text-emerald-200,
+    .text-emerald-300,
+    .text-green-100,
+    .text-green-200,
+    .text-green-300,
+    .text-teal-200,
+    .text-teal-300
+  ) {
+  color: var(--good);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .text-amber-100,
+    .text-amber-200,
+    .text-amber-300,
+    .text-yellow-100,
+    .text-yellow-200,
+    .text-yellow-300,
+    .text-orange-200,
+    .text-orange-300
+  ) {
+  color: var(--warn);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .text-sky-100,
+    .text-sky-200,
+    .text-sky-300,
+    .text-blue-100,
+    .text-blue-200,
+    .text-blue-300,
+    .text-cyan-200,
+    .text-cyan-300,
+    .text-indigo-200,
+    .text-indigo-300,
+    .text-violet-100,
+    .text-violet-200,
+    .text-violet-300
+  ) {
+  color: var(--accent-text);
+}
+
+.nui-drawer:not(.dark)
+  :is(
+    .border-white\/5,
+    .border-white\/10,
+    .border-white\/15,
+    .border-white\/20
+  ) {
+  border-color: var(--line);
+}
+.nui-drawer:not(.dark) :is(.border-white\/30, .border-white\/40) {
+  border-color: var(--line-2);
+}
+.nui-drawer:not(.dark) :is(.divide-white\/5, .divide-white\/10) > * + * {
+  border-color: var(--line);
+}
+
+.nui-drawer:not(.dark)
+  :is(
+    .bg-white\/5,
+    .bg-white\/10,
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-white/[0.04]"],
+    [class~="bg-white/[0.07]"],
+    .bg-black\/20,
+    .bg-black\/30,
+    .bg-black\/40
+  ) {
+  background-color: var(--neutral-bg);
+}
+.nui-drawer:not(.dark)
+  :is(
+    .bg-slate-950,
+    .bg-slate-950\/80,
+    .bg-slate-950\/90,
+    .bg-slate-950\/95,
+    .bg-slate-900,
+    .bg-slate-900\/50,
+    .bg-slate-900\/70,
+    .bg-slate-900\/80,
+    .bg-slate-800\/95
+  ) {
+  background-color: var(--surface-2);
+}
+.nui-drawer:not(.dark) :is(.hover\:bg-white\/5, .hover\:bg-white\/10):hover {
+  background-color: var(--neutral-bg);
+}
+.nui-drawer:not(.dark) :is(.hover\:text-white):hover {
+  color: var(--text);
+}
+
+/* Tinted light text with an opacity (e.g. text-sky-200/90). */
+.nui-drawer:not(.dark)
+  :is(
+    [class*="text-rose-100/"],
+    [class*="text-rose-200/"],
+    [class*="text-rose-300/"],
+    [class*="text-red-100/"],
+    [class*="text-red-200/"],
+    [class*="text-red-300/"]
+  ) {
+  color: var(--bad);
+}
+.nui-drawer:not(.dark)
+  :is(
+    [class*="text-emerald-100/"],
+    [class*="text-emerald-200/"],
+    [class*="text-emerald-300/"],
+    [class*="text-green-100/"],
+    [class*="text-green-200/"],
+    [class*="text-green-300/"],
+    [class*="text-teal-100/"],
+    [class*="text-teal-200/"],
+    [class*="text-teal-300/"]
+  ) {
+  color: var(--good);
+}
+.nui-drawer:not(.dark)
+  :is(
+    [class*="text-amber-100/"],
+    [class*="text-amber-200/"],
+    [class*="text-amber-300/"],
+    [class*="text-yellow-100/"],
+    [class*="text-yellow-200/"],
+    [class*="text-yellow-300/"],
+    [class*="text-orange-100/"],
+    [class*="text-orange-200/"],
+    [class*="text-orange-300/"]
+  ) {
+  color: var(--warn);
+}
+.nui-drawer:not(.dark)
+  :is(
+    [class*="text-sky-100/"],
+    [class*="text-sky-200/"],
+    [class*="text-sky-300/"],
+    [class*="text-blue-100/"],
+    [class*="text-blue-200/"],
+    [class*="text-blue-300/"],
+    [class*="text-cyan-100/"],
+    [class*="text-cyan-200/"],
+    [class*="text-cyan-300/"],
+    [class*="text-indigo-100/"],
+    [class*="text-indigo-200/"],
+    [class*="text-indigo-300/"],
+    [class*="text-violet-100/"],
+    [class*="text-violet-200/"],
+    [class*="text-violet-300/"]
+  ) {
+  color: var(--accent-text);
+}
+
+/* Liquid controls on the light panel: visible fields and an accent primary
+   button with white text that meets contrast (the classic light gradient
+   doesn't on white). */
+.nui-drawer:not(.dark) {
+  --liquid-control-bg: var(--surface);
+  --liquid-control-bg-hover: var(--surface-2);
+  --liquid-control-border: var(--line-2);
+  --liquid-control-text: var(--text);
+  --liquid-control-muted: var(--text-2);
+  --liquid-control-option-bg: var(--surface);
+  --liquid-control-option-text: var(--text);
+  --liquid-control-focus: rgba(25, 103, 188, 0.3);
+  --liquid-primary-a: #0550a2;
+  --liquid-primary-b: #0a62b8;
+  --liquid-danger-a: #b42323;
+  --liquid-danger-b: #c53030;
+}

@@ -1,5 +1,24 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Customers → Customers rebuilt in the prototype design
+
+- What: `/app/customers/customers` now renders `CustomersScreen`:
+  - Header with Add online user / Add offline customer (N).
+  - Source switch (Online ecommerce / Offline invoices; still the `source` URL param), search pill ("/" focuses it; same debounced search as classic) and Refresh in one row.
+  - Table with Customer (name, source and role), Phone (select to copy), Email, Address, Invoice login, Activity (Orders / Invoices / Reviews open those drawer tabs, as classic) and Total spent (new column; the figure classic already loaded and showed in the drawer).
+  - Under each row: View, WhatsApp (when there is a phone), Edit, Delete. A row click opens the profile.
+  - Phones get the table's cards with the same actions; client paging 10/25/50 as classic.
+- How: `components/tabs/useCustomersScreen.ts` holds the types, helpers, state, loaders and every save/delete, moved unchanged from `CustomersTab`. `CustomerDialogs` (exported from CustomersTab.tsx) holds the create/edit and detail drawers. The classic tab keeps its layout on top of them. The new screen replaces the old ViewSwitch + CustomersTab pair in `WorkspacePanel`.
+- Files:
+  - New: src/newui/customers/{CustomersScreen.tsx,customersScreen.css}, src/components/tabs/useCustomersScreen.ts.
+  - Changed: src/components/tabs/CustomersTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for Customers next.
+- Watch:
+  - The prototype's Columns picker and "…" row menu aren't built (actions sit under each row, as on the Billing screens).
+  - The drawers keep their classic look, including the low-contrast tab labels and counts in the detail drawer header (same in classic).
+  - Delete still uses the browser confirm (shared logic). Copy says "Copied" even when the browser refuses clipboard access (pre-existing).
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); no saves were made. No DOM tests.
+
 ### 2026-12-15 — New UI: Billing → Pre-invoices rebuilt in the prototype design
 
 - What: `/app/billing/pre-invoices` now renders `PreInvoicesScreen`:

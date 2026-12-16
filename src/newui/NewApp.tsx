@@ -34,7 +34,9 @@ import {
   findWorkspace,
   type Workspace,
 } from "./workspaces";
+import { DrawerLookContext } from "../components/ui/drawerTheme";
 import "./newui.css";
+import "./drawers.css";
 
 /*
  * New UI shell (from the "Aquakart CRM prototype 1" design): floating glass
@@ -235,255 +237,257 @@ export default function NewApp() {
     (workspace.id === "home" && subtab.id !== "overview");
 
   return (
-    <div className="nui">
-      <a className="nui-skip" href="#nui-main">
-        Skip to content
-      </a>
-      <header className="nui-header">
-        <div className="nui-bar nui-glass">
-          <Link
-            to={DEFAULT_PATH}
-            className="nui-brand"
-            aria-label="Aquakart CRM home"
-          >
-            <img src="/aquakart.png" alt="" />
-          </Link>
-          <nav aria-label="Breadcrumb" className="nui-crumbs">
-            <Link to={firstPath(workspace)}>{workspace.label}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{subtab.label}</span>
-          </nav>
-          <button
-            type="button"
-            className="nui-search"
-            onClick={() => setPaletteOpen(true)}
-          >
-            <Search aria-hidden="true" />
-            <span>Go to a screen or run a command…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <div className="nui-bar-actions">
+    <DrawerLookContext.Provider value="newui">
+      <div className="nui">
+        <a className="nui-skip" href="#nui-main">
+          Skip to content
+        </a>
+        <header className="nui-header">
+          <div className="nui-bar nui-glass">
+            <Link
+              to={DEFAULT_PATH}
+              className="nui-brand"
+              aria-label="Aquakart CRM home"
+            >
+              <img src="/aquakart.png" alt="" />
+            </Link>
+            <nav aria-label="Breadcrumb" className="nui-crumbs">
+              <Link to={firstPath(workspace)}>{workspace.label}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{subtab.label}</span>
+            </nav>
             <button
               type="button"
-              className="nui-icon-btn nui-search-compact"
-              aria-label="Search (Ctrl K)"
+              className="nui-search"
               onClick={() => setPaletteOpen(true)}
             >
               <Search aria-hidden="true" />
+              <span>Go to a screen or run a command…</span>
+              <kbd>Ctrl K</kbd>
             </button>
-            <button
-              type="button"
-              className="nui-icon-btn"
-              aria-label={
-                theme === "dark" ? "Use light theme" : "Use dark theme"
-              }
-              onClick={toggleTheme}
-            >
-              {theme === "dark" ? (
-                <Sun aria-hidden="true" />
-              ) : (
-                <Moon aria-hidden="true" />
-              )}
-            </button>
-            <div className="nui-menu-anchor" ref={profileRef}>
+            <div className="nui-bar-actions">
               <button
                 type="button"
-                className="nui-avatar"
-                aria-haspopup="menu"
-                aria-expanded={profileOpen}
-                aria-label={`Profile: ${user?.email ?? "signed in"}. Lock, sign out and classic UI`}
-                onClick={() => setProfileOpen((open) => !open)}
+                className="nui-icon-btn nui-search-compact"
+                aria-label="Search (Ctrl K)"
+                onClick={() => setPaletteOpen(true)}
               >
-                {initials(user?.email)}
+                <Search aria-hidden="true" />
               </button>
-              {profileOpen && (
-                <div className="nui-menu nui-glass-strong" role="menu">
-                  <div className="nui-menu-caption">{user?.email}</div>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={() => {
-                      closeProfile();
-                      go(appPath("admin", "overview"));
-                    }}
-                  >
-                    <ShieldCheck aria-hidden="true" /> Admin
-                  </button>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={() => {
-                      closeProfile();
-                      openClassic();
-                    }}
-                  >
-                    <History aria-hidden="true" /> Classic UI
-                  </button>
-                  <hr />
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={() => {
-                      closeProfile();
-                      lock();
-                    }}
-                  >
-                    <Lock aria-hidden="true" /> Lock <kbd>Ctrl L</kbd>
-                  </button>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    className="is-danger"
-                    onClick={() => {
-                      closeProfile();
-                      void signOut();
-                    }}
-                  >
-                    <LogOut aria-hidden="true" /> Sign out
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                className="nui-icon-btn"
+                aria-label={
+                  theme === "dark" ? "Use light theme" : "Use dark theme"
+                }
+                onClick={toggleTheme}
+              >
+                {theme === "dark" ? (
+                  <Sun aria-hidden="true" />
+                ) : (
+                  <Moon aria-hidden="true" />
+                )}
+              </button>
+              <div className="nui-menu-anchor" ref={profileRef}>
+                <button
+                  type="button"
+                  className="nui-avatar"
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                  aria-label={`Profile: ${user?.email ?? "signed in"}. Lock, sign out and classic UI`}
+                  onClick={() => setProfileOpen((open) => !open)}
+                >
+                  {initials(user?.email)}
+                </button>
+                {profileOpen && (
+                  <div className="nui-menu nui-glass-strong" role="menu">
+                    <div className="nui-menu-caption">{user?.email}</div>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={() => {
+                        closeProfile();
+                        go(appPath("admin", "overview"));
+                      }}
+                    >
+                      <ShieldCheck aria-hidden="true" /> Admin
+                    </button>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={() => {
+                        closeProfile();
+                        openClassic();
+                      }}
+                    >
+                      <History aria-hidden="true" /> Classic UI
+                    </button>
+                    <hr />
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={() => {
+                        closeProfile();
+                        lock();
+                      }}
+                    >
+                      <Lock aria-hidden="true" /> Lock <kbd>Ctrl L</kbd>
+                    </button>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      className="is-danger"
+                      onClick={() => {
+                        closeProfile();
+                        void signOut();
+                      }}
+                    >
+                      <LogOut aria-hidden="true" /> Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+        </header>
+
+        <div className="nui-toolbar">
+          <LayoutGroup id="nui-subtabs">
+            <nav
+              className="nui-subtabs nui-glass"
+              aria-label={`${workspace.label} screens`}
+            >
+              {subtabs.map((item) => {
+                const Icon = item.icon;
+                const current = item.id === subtab.id;
+                return (
+                  <Link
+                    key={item.id}
+                    to={appPath(workspace.id, item.id)}
+                    className="nui-subtab"
+                    aria-current={current ? "page" : undefined}
+                  >
+                    {current && (
+                      <motion.span
+                        layoutId="nui-subtab-glider"
+                        className="nui-glider"
+                        transition={glide}
+                      />
+                    )}
+                    <Icon aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </LayoutGroup>
+          {showEasyInvoice && (
+            <Link to={EASY_INVOICE_PATH} className="nui-pill-btn is-primary">
+              <Zap aria-hidden="true" /> Easy invoice <kbd>Alt Q</kbd>
+            </Link>
+          )}
         </div>
-      </header>
 
-      <div className="nui-toolbar">
-        <LayoutGroup id="nui-subtabs">
-          <nav
-            className="nui-subtabs nui-glass"
-            aria-label={`${workspace.label} screens`}
+        <main id="nui-main" className="nui-main" tabIndex={-1}>
+          {gate === undefined ? (
+            <p className="nui-page-lede" role="status">
+              Checking your access…
+            </p>
+          ) : (
+            <CrmPanelErrorBoundary resetKey={location.pathname}>
+              <WorkspacePanel workspaceId={workspace.id} subtabId={subtab.id} />
+            </CrmPanelErrorBoundary>
+          )}
+        </main>
+
+        <div className="nui-dock-wrap">
+          <LayoutGroup id="nui-dock">
+            <nav className="nui-dock nui-glass" aria-label="Workspaces">
+              {dockItems.map((ws) => {
+                const Icon = ws.icon;
+                const current = ws.id === workspace.id;
+                return (
+                  <Link
+                    key={ws.id}
+                    to={firstPath(ws)}
+                    className={`nui-dock-btn${PHONE_DOCK.includes(ws.id) ? "" : " is-desktop-only"}`}
+                    aria-current={current ? "page" : undefined}
+                    aria-label={ws.label}
+                    title={ws.label}
+                  >
+                    {current && (
+                      <motion.span
+                        layoutId="nui-dock-glider"
+                        className="nui-glider"
+                        transition={glide}
+                      />
+                    )}
+                    <Icon aria-hidden="true" />
+                  </Link>
+                );
+              })}
+              <div className="nui-menu-anchor is-phone-only" ref={moreRef}>
+                <button
+                  type="button"
+                  className="nui-dock-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  aria-label="More workspaces"
+                  aria-current={
+                    !PHONE_DOCK.includes(workspace.id) ? "page" : undefined
+                  }
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <Ellipsis aria-hidden="true" />
+                </button>
+                {moreOpen && (
+                  <div
+                    className="nui-menu nui-menu-up nui-glass-strong"
+                    role="menu"
+                  >
+                    {WORKSPACES.filter((ws) => !PHONE_DOCK.includes(ws.id)).map(
+                      (ws) => {
+                        const Icon = ws.icon;
+                        return (
+                          <button
+                            key={ws.id}
+                            role="menuitem"
+                            type="button"
+                            aria-current={
+                              ws.id === workspace.id ? "page" : undefined
+                            }
+                            onClick={() => {
+                              closeMore();
+                              go(firstPath(ws));
+                            }}
+                          >
+                            <Icon aria-hidden="true" /> {ws.label}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+              </div>
+            </nav>
+          </LayoutGroup>
+          <Link
+            to={EASY_INVOICE_PATH}
+            className="nui-dock-accessory"
+            aria-label="Easy invoice (Alt Q)"
+            title="Easy invoice (Alt Q)"
           >
-            {subtabs.map((item) => {
-              const Icon = item.icon;
-              const current = item.id === subtab.id;
-              return (
-                <Link
-                  key={item.id}
-                  to={appPath(workspace.id, item.id)}
-                  className="nui-subtab"
-                  aria-current={current ? "page" : undefined}
-                >
-                  {current && (
-                    <motion.span
-                      layoutId="nui-subtab-glider"
-                      className="nui-glider"
-                      transition={glide}
-                    />
-                  )}
-                  <Icon aria-hidden="true" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </LayoutGroup>
-        {showEasyInvoice && (
-          <Link to={EASY_INVOICE_PATH} className="nui-pill-btn is-primary">
-            <Zap aria-hidden="true" /> Easy invoice <kbd>Alt Q</kbd>
+            <Zap aria-hidden="true" />
           </Link>
+        </div>
+
+        {paletteOpen && (
+          <CommandPalette
+            items={paletteItems}
+            onClose={() => setPaletteOpen(false)}
+          />
         )}
       </div>
-
-      <main id="nui-main" className="nui-main" tabIndex={-1}>
-        {gate === undefined ? (
-          <p className="nui-page-lede" role="status">
-            Checking your access…
-          </p>
-        ) : (
-          <CrmPanelErrorBoundary resetKey={location.pathname}>
-            <WorkspacePanel workspaceId={workspace.id} subtabId={subtab.id} />
-          </CrmPanelErrorBoundary>
-        )}
-      </main>
-
-      <div className="nui-dock-wrap">
-        <LayoutGroup id="nui-dock">
-          <nav className="nui-dock nui-glass" aria-label="Workspaces">
-            {dockItems.map((ws) => {
-              const Icon = ws.icon;
-              const current = ws.id === workspace.id;
-              return (
-                <Link
-                  key={ws.id}
-                  to={firstPath(ws)}
-                  className={`nui-dock-btn${PHONE_DOCK.includes(ws.id) ? "" : " is-desktop-only"}`}
-                  aria-current={current ? "page" : undefined}
-                  aria-label={ws.label}
-                  title={ws.label}
-                >
-                  {current && (
-                    <motion.span
-                      layoutId="nui-dock-glider"
-                      className="nui-glider"
-                      transition={glide}
-                    />
-                  )}
-                  <Icon aria-hidden="true" />
-                </Link>
-              );
-            })}
-            <div className="nui-menu-anchor is-phone-only" ref={moreRef}>
-              <button
-                type="button"
-                className="nui-dock-btn"
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                aria-label="More workspaces"
-                aria-current={
-                  !PHONE_DOCK.includes(workspace.id) ? "page" : undefined
-                }
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                <Ellipsis aria-hidden="true" />
-              </button>
-              {moreOpen && (
-                <div
-                  className="nui-menu nui-menu-up nui-glass-strong"
-                  role="menu"
-                >
-                  {WORKSPACES.filter((ws) => !PHONE_DOCK.includes(ws.id)).map(
-                    (ws) => {
-                      const Icon = ws.icon;
-                      return (
-                        <button
-                          key={ws.id}
-                          role="menuitem"
-                          type="button"
-                          aria-current={
-                            ws.id === workspace.id ? "page" : undefined
-                          }
-                          onClick={() => {
-                            closeMore();
-                            go(firstPath(ws));
-                          }}
-                        >
-                          <Icon aria-hidden="true" /> {ws.label}
-                        </button>
-                      );
-                    },
-                  )}
-                </div>
-              )}
-            </div>
-          </nav>
-        </LayoutGroup>
-        <Link
-          to={EASY_INVOICE_PATH}
-          className="nui-dock-accessory"
-          aria-label="Easy invoice (Alt Q)"
-          title="Easy invoice (Alt Q)"
-        >
-          <Zap aria-hidden="true" />
-        </Link>
-      </div>
-
-      {paletteOpen && (
-        <CommandPalette
-          items={paletteItems}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
-    </div>
+    </DrawerLookContext.Provider>
   );
 }
