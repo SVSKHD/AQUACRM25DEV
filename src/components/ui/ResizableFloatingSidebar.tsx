@@ -212,7 +212,7 @@ export default function ResizableFloatingSidebar({
     >
       <aside
         ref={asideRef}
-        className={`aquacrm-dialog-shell fixed bottom-2 right-2 top-2 w-[calc(100vw-1rem)] md:w-auto${modal ? "" : " pointer-events-auto"}`}
+        className={`aquacrm-dialog-shell dark fixed bottom-2 right-2 top-2 w-[calc(100vw-1rem)] md:w-auto${modal ? "" : " pointer-events-auto"}`}
         style={{
           width: `min(calc(100vw - 1rem), ${width}px)`,
           ...(mobileViewportHeight &&

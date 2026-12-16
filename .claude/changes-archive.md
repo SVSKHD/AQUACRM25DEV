@@ -1,5 +1,12 @@
 # Change log archive
 
+### 2026-12-11 — Social Posts: post as a picture when there is no audio (no video)
+
+- What: the Reel editor's "Back to picture post" is now "Post as a picture (no video)" ("No audio? Post as a picture" while waiting for audio) and calls `POST /social-posts/:id/picture`: the Reel settings and video are dropped and 9:16 Reel artwork gets a 4:5 version made on the server (whole artwork, logo kept), with the original kept for a later Reel. Picture posts stuck with 9:16 artwork (`needsFeedPicture`) show "Post as a picture (no video)" next to "Make a Reel" with an explanation; errors show in that panel. New `usePicture` service call, `needsFeedPicture` / `reelArtwork` on posts.
+- Files: src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`usePicture`), src/utils/socialPosts.ts + test (+2), docs.md
+- Why: user wants ready posts without audio to be publishable without generating a video (backend AQUAKARTBACKEND feat/picture-without-audio; automatic posts now become picture posts when no audio is available).
+- Watch: needs the backend deployed (older servers 404 on /picture). Any change needs approval again.
+
 ### 2026-12-10 — Blog Automation: topic mix (70 % softeners/sand/iron filters, 30 % RO); Story tick for every post
 
 - What: (1) Settings → "Topic mix" (`TopicMixPanel`, `settings.topicMix`): steer blog topics by product on/off, per focus the label, share (with %), what the blogs cover (told to Claude) and keywords; add/remove focus areas (1–6); a preview lists each slot's focus (3 slots at 70/30: morning softeners/filters, afternoon RO, evening softeners/filters). Checks mirror the server's field paths. (2) Slot board: a "Topic mix" line with the shares, and each slot/spare card shows "Focus" (picked) or "Planned focus". (3) Social Posts → Publish panel: "Also post it to the Story when it is published" tick for picture posts and Reels before publishing (`PUT /social-posts/:id/story-option`); untouched follows Settings → Social media (on by default). Publish/schedule confirms say whether a Story follows. The Social media setting's label now says it covers all posts.

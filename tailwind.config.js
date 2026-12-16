@@ -1,6 +1,15 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  // `dark:` follows the OS setting (as before) and also applies inside the
+  // drawers (ResizableFloatingSidebar), whose surface is always dark.
+  darkMode: [
+    "variant",
+    [
+      "@media (prefers-color-scheme: dark) { & }",
+      "&:is(.aquacrm-dialog-shell *)",
+    ],
+  ],
   theme: {
     extend: {
       // Pass 2 theme tokens (light values in :root, dark values under .dark in
