@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import TabInnerContent from "../Layout/tabInnerlayout";
 import { useSiteData } from "../../hooks/useSiteData";
@@ -44,7 +44,63 @@ const VIEW_COPY: Record<
   },
 };
 
-export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
+/** Sentence-case titles for the new UI (/app), as in the prototype. */
+const NEWUI_TITLE: Record<AIAssistantView, string> = {
+  seo: "SEO & keywords",
+  autopilot: "SEO autopilot",
+  links: "Interlinking",
+  data: "Site data",
+  chat: "AI assistant",
+};
+
+/** Classic: TabInnerContent. New UI: left-aligned header with the actions beside it. */
+function Frame({
+  layout,
+  view,
+  actions,
+  children,
+}: {
+  layout: "classic" | "newui";
+  view: AIAssistantView;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const copy = VIEW_COPY[view];
+  if (layout !== "newui")
+    return (
+      <TabInnerContent title={copy.title} description={copy.description}>
+        {actions && (
+          <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+            {actions}
+          </div>
+        )}
+        {children}
+      </TabInnerContent>
+    );
+  return (
+    <section className="ni nai" aria-labelledby="nai-title">
+      <header className="ni-head">
+        <div className="ni-head-text">
+          <h1 id="nai-title" className="ni-title">
+            {NEWUI_TITLE[view]}
+          </h1>
+          <p className="ni-lede">{copy.description}</p>
+        </div>
+        {actions && <div className="ni-head-actions">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export default function AIAssistantTab({
+  view,
+  layout = "classic",
+}: {
+  view: AIAssistantView;
+  /** "newui": the /app header; the views inside are the same. */
+  layout?: "classic" | "newui";
+}) {
   const {
     data,
     analysis,
@@ -55,7 +111,6 @@ export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
     replaceSeoRecord,
     replaceSeoRecords,
   } = useSiteData();
-  const copy = VIEW_COPY[view];
 
   const siteContext = useMemo(
     () =>
@@ -65,39 +120,55 @@ export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
     [analysis, data?.readiness],
   );
 
-  const refreshButton = (
-    <LiquidButton
-      type="button"
-      variant="soft"
-      onClick={reload}
-      disabled={loading}
-      className="text-sm"
-    >
-      <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{" "}
-      Refresh data
-    </LiquidButton>
-  );
+  const refreshButton =
+    layout === "newui" ? (
+      <button
+        type="button"
+        className="nui-pill-btn"
+        onClick={reload}
+        disabled={loading}
+      >
+        <RefreshCw aria-hidden="true" className={loading ? "ni-spin" : ""} />
+        Refresh data
+      </button>
+    ) : (
+      <LiquidButton
+        type="button"
+        variant="soft"
+        onClick={reload}
+        disabled={loading}
+        className="text-sm"
+      >
+        <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{" "}
+        Refresh data
+      </LiquidButton>
+    );
 
   // The chat works without site data, so don't block it on loading.
   if (view === "chat") {
     return (
-      <TabInnerContent title={copy.title} description={copy.description}>
+      <Frame layout={layout} view={view}>
         <AIChat siteContext={siteContext} />
-      </TabInnerContent>
+      </Frame>
     );
   }
 
   return (
-    <TabInnerContent title={copy.title} description={copy.description}>
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
-        {data && (
-          <span className="text-xs text-slate-500 dark:text-white/50">
-            Data from {API_ORIGIN.replace(/^https?:\/\//, "")} · loaded{" "}
-            {new Date(data.loadedAt).toLocaleTimeString("en-IN")}
-          </span>
-        )}
-        {refreshButton}
-      </div>
+    <Frame
+      layout={layout}
+      view={view}
+      actions={
+        <>
+          {data && (
+            <span className="text-xs text-slate-500 dark:text-white/50">
+              Data from {API_ORIGIN.replace(/^https?:\/\//, "")} · loaded{" "}
+              {new Date(data.loadedAt).toLocaleTimeString("en-IN")}
+            </span>
+          )}
+          {refreshButton}
+        </>
+      }
+    >
       {error && !data ? (
         <div
           className="glass-card mx-auto max-w-lg p-8 text-center text-sm text-rose-600 dark:text-rose-300"
@@ -138,6 +209,6 @@ export default function AIAssistantTab({ view }: { view: AIAssistantView }) {
           onSeoRecordsSaved={replaceSeoRecords}
         />
       )}
-    </TabInnerContent>
+    </Frame>
   );
 }

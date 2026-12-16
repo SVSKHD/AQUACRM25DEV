@@ -17,7 +17,6 @@ import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
-import AIAssistantTab from "../components/tabs/AIAssistantTab";
 import SeoTab from "../components/tabs/SeoTab";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
@@ -27,6 +26,7 @@ import CommerceAdminScreen, {
 import BlogsScreen from "./content/BlogsScreen";
 import SlotBoardScreen from "./content/SlotBoardScreen";
 import AutomationSettingsScreen from "./content/AutomationSettingsScreen";
+import SiteToolsScreen from "./seo/SiteToolsScreen";
 import AdminIndex from "./AdminIndex";
 import HomeOverview from "./home/HomeOverview";
 import InvoicesScreen from "./billing/InvoicesScreen";
@@ -179,7 +179,7 @@ export default function WorkspacePanel({
       panel = <SlotBoardScreen />;
       break;
     case "content/assistant":
-      panel = <AIAssistantTab view="chat" />;
+      panel = <SiteToolsScreen view="chat" />;
       break;
     case "seo/seo":
       panel = <SeoTab />;
@@ -188,16 +188,16 @@ export default function WorkspacePanel({
       panel = <CommerceAdminScreen key="seo" view="seo" />;
       break;
     case "seo/keywords":
-      panel = <AIAssistantTab view="seo" />;
+      panel = <SiteToolsScreen view="seo" />;
       break;
     case "seo/autopilot":
-      panel = <AIAssistantTab view="autopilot" />;
+      panel = <SiteToolsScreen view="autopilot" />;
       break;
     case "seo/interlinking":
-      panel = <AIAssistantTab view="links" />;
+      panel = <SiteToolsScreen view="links" />;
       break;
     case "seo/site-data":
-      panel = <AIAssistantTab view="data" />;
+      panel = <SiteToolsScreen view="data" />;
       break;
     case "catalog/products":
       panel = <ProductsScreen />;
