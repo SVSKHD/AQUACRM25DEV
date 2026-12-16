@@ -9,6 +9,10 @@ import { createPortal } from "react-dom";
 import { GripVertical, X } from "lucide-react";
 import { LiquidIconButton } from "./liquid";
 import { useDrawerLook, useHtmlDark } from "./drawerTheme";
+import useExitGhost from "./useExitGhost";
+
+/** Length of the new-UI closing animation (newui/drawers.css). */
+const NUI_DRAWER_EXIT_MS = 200;
 
 type ResizableFloatingSidebarProps = {
   open: boolean;
@@ -67,6 +71,10 @@ export default function ResizableFloatingSidebar({
   const startXRef = useRef(0);
   const startWidthRef = useRef(initialWidth);
   const asideRef = useRef<HTMLElement>(null);
+  // New UI: animate out when it closes or its parent removes it. Classic
+  // closes at once, as before.
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useExitGhost(overlayRef, open && isNewUi, NUI_DRAWER_EXIT_MS);
   // Callers usually pass an inline onClose; keeping it in a ref stops the
   // open effect below from re-running (and resetting state) on every
   // keystroke in the drawer's fields.
@@ -208,6 +216,7 @@ export default function ResizableFloatingSidebar({
 
   return createPortal(
     <div
+      ref={overlayRef}
       className={
         modal
           ? isNewUi

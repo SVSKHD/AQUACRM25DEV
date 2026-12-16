@@ -1,5 +1,31 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-16 — New UI: closing animations for drawers and dialogs
+
+- What: inside `/app`, drawers and the new-UI dialogs now animate out instead of vanishing:
+  - Drawers slide back off to the right in 200ms while the dim behind them clears. On phones the sheet slides down.
+  - Dialogs fade and drop slightly in 160ms while the dim clears. On phones the sheet slides down.
+  - The page can be used at once: while a drawer or dialog animates out it takes no clicks, keyboard focus or screen-reader attention, so N (new) or a row click works straight away.
+  - With reduced motion they disappear at once, as before.
+- Classic drawers and dialogs are unchanged (they close at once).
+- How:
+  - New `components/ui/useExitGhost.ts`. When a drawer or dialog leaves the page (closed, or its screen stops rendering it), a static copy of it takes its place for the animation, then is removed. The real drawer and the forms in it unmount at the same moment as before, so no state, effects or saves change. This also works for drawers that screens render as `{open && <Drawer open />}`.
+  - The copy keeps the scroll position and typed field values. It has `inert`, `aria-hidden` and no pointer events. It has no ids, `role` or `aria-modal`, so screens that skip their shortcuts while a dialog is open don't see it as one.
+  - `ResizableFloatingSidebar` (new-UI look only) and `NuiDialog` use it. The keyframes are in `newui/drawers.css` and `newui/dialogs.css`.
+- Files:
+  - New: src/components/ui/useExitGhost.ts.
+  - Changed: src/components/ui/ResizableFloatingSidebar.tsx, src/newui/{NuiDialog.tsx,drawers.css,dialogs.css}.
+- Why: user asked for closing animations.
+- Watch:
+  - Closing during the 420ms opening slide jumps to fully open, then slides out.
+  - Live content (a spinner, a countdown) freezes in the copy for those 200ms.
+  - Checked in a browser with fixture data only:
+    - lead, customer and product drawers: mid-close copy, scroll position and typed values kept, gone afterwards;
+    - desktop and phone; reduced motion and a classic drawer close at once;
+    - reopening with N during the close;
+    - the stock-status dialog: Escape, Tab and focus return.
+  - Nothing was saved. No DOM tests.
+
 ### 2026-12-16 — New UI: drawer and dialog contents in the prototype form style
 
 - What: inside `/app`, the forms inside every drawer (product, category, lead, deal, activity, customer, invoice, quotation, pre-invoice, stock, coupon, staff, environment and the rest) and inside the new-UI dialogs now look like the prototype's forms:
@@ -456,20 +482,4 @@
 - Watch:
   - The notes prompt is still the browser prompt (shared logic). The existing `replaceAll` type error in the classic tab stays; the typecheck baseline stays 30.
   - The prototype's Columns picker and "…" row menu aren't built.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
-
-### 2026-12-15 — New UI: Sales → Orders rebuilt in the prototype design (Sales workspace done)
-
-- What: `/app/sales/orders` now renders `OrdersScreen`:
-  - Header "CRM orders"; the status message after a quick status change shows as a dismissible line (was SidebarRequestBanner).
-  - One row: Today / Tomorrow / All / Date wise switch (a date pill appears for Date wise), search pill ("/" focuses it, Enter searches on the server as before), Status and Payment pills, Refresh.
-  - 4 summary cards: Orders, Value, Invoiced, Delivered (same sums as classic).
-  - Order cards as in the prototype: order number (select to copy), customer, products, order/delivery dates, total, status / payment / "Invoice created" chips, quantity, the order-status select (same quick update), View details, WhatsApp status (disabled without a phone, "Sending…" while in flight), Create invoice / Open invoice.
-- How: `components/tabs/useOrdersScreen.ts` holds the views, options, helpers, loaders and handlers, moved unchanged from `OrdersTab`. `OrderDialogs` (exported from OrdersTab.tsx) holds the details drawer. The classic tab keeps its cards. Two unused names in OrdersTab (`LiquidIconButton`, `tomorrowIso` now exported) were cleaned, so the typecheck baseline is 30.
-- Files:
-  - New: src/newui/sales/OrdersScreen.tsx, src/components/tabs/useOrdersScreen.ts.
-  - Changed: src/components/tabs/OrdersTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with the unfinished screens.
-- Watch:
-  - The details drawer keeps its classic look.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.

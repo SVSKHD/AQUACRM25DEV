@@ -161,6 +161,31 @@ html.dark .nui-drawer-scrim {
   }
 }
 
+/* Closing (useExitGhost shows a copy of the drawer for 200ms): faster than the
+   entrance and easing in, so it gets out of the way. Phones slide down. */
+/* The scrim's colour fades; the panel itself only slides. */
+.nui-drawer-scrim.is-closing {
+  animation: nui-scrim-clear 200ms ease-in forwards;
+}
+.is-closing .nui-drawer-surface {
+  animation: nui-drawer-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes nui-drawer-out {
+  to {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+@keyframes nui-drawer-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes nui-scrim-clear {
+  to {
+    background-color: transparent;
+  }
+}
+
 /* ---------- Phones: bottom sheet ---------- */
 
 @media (max-width: 767px) {
@@ -173,6 +198,9 @@ html.dark .nui-drawer-scrim {
     border-bottom: 0;
     border-radius: var(--r-sheet) var(--r-sheet) 0 0 !important;
     animation-name: nui-drawer-up;
+  }
+  .is-closing .nui-drawer .aquacrm-dialog-surface.nui-drawer-surface {
+    animation-name: nui-drawer-down;
   }
   .nui-drawer-surface::before {
     content: "";
@@ -196,7 +224,9 @@ html.dark .nui-drawer-scrim {
 
 @media (prefers-reduced-motion: reduce) {
   .nui-drawer-scrim,
-  .nui-drawer-surface {
+  .nui-drawer-surface,
+  .nui-drawer-scrim.is-closing,
+  .is-closing .nui-drawer-surface {
     animation: none;
   }
 }

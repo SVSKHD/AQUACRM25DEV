@@ -177,6 +177,22 @@ html.dark .nui-modal.nui-modal-scrim {
   }
 }
 
+/* Closing (useExitGhost shows a copy of the dialog for 160ms): the scrim
+   clears and the panel fades and drops slightly. */
+.nui-modal.nui-dlg-scrim.is-closing {
+  pointer-events: none;
+  animation: nui-scrim-clear 160ms ease-in forwards;
+}
+.nui-dlg-scrim.is-closing > .nui-dlg {
+  animation: nui-dlg-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes nui-dlg-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
 .nui-dlg-head {
   display: flex;
   flex: none;
@@ -616,6 +632,11 @@ html.dark .nui-modal .nui-dlg-seg button[aria-pressed="true"] {
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     animation-name: nui-drawer-up;
   }
+  .nui-dlg-scrim.is-closing > .nui-dlg,
+  .nui-dlg-scrim.is-closing > .nui-dlg.is-sm,
+  .nui-dlg-scrim.is-closing > .nui-dlg.is-lg {
+    animation-name: nui-drawer-down;
+  }
   .nui-dlg-head {
     padding: 16px 16px 12px;
   }
@@ -647,7 +668,9 @@ html.dark .nui-modal .nui-dlg-seg button[aria-pressed="true"] {
 
 @media (prefers-reduced-motion: reduce) {
   .nui-modal.nui-dlg-scrim,
-  .nui-dlg {
+  .nui-dlg,
+  .nui-modal.nui-dlg-scrim.is-closing,
+  .nui-dlg-scrim.is-closing > .nui-dlg {
     animation: none;
   }
 }

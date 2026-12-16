@@ -1,5 +1,21 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Sales → Orders rebuilt in the prototype design (Sales workspace done)
+
+- What: `/app/sales/orders` now renders `OrdersScreen`:
+  - Header "CRM orders"; the status message after a quick status change shows as a dismissible line (was SidebarRequestBanner).
+  - One row: Today / Tomorrow / All / Date wise switch (a date pill appears for Date wise), search pill ("/" focuses it, Enter searches on the server as before), Status and Payment pills, Refresh.
+  - 4 summary cards: Orders, Value, Invoiced, Delivered (same sums as classic).
+  - Order cards as in the prototype: order number (select to copy), customer, products, order/delivery dates, total, status / payment / "Invoice created" chips, quantity, the order-status select (same quick update), View details, WhatsApp status (disabled without a phone, "Sending…" while in flight), Create invoice / Open invoice.
+- How: `components/tabs/useOrdersScreen.ts` holds the views, options, helpers, loaders and handlers, moved unchanged from `OrdersTab`. `OrderDialogs` (exported from OrdersTab.tsx) holds the details drawer. The classic tab keeps its cards. Two unused names in OrdersTab (`LiquidIconButton`, `tomorrowIso` now exported) were cleaned, so the typecheck baseline is 30.
+- Files:
+  - New: src/newui/sales/OrdersScreen.tsx, src/components/tabs/useOrdersScreen.ts.
+  - Changed: src/components/tabs/OrdersTab.tsx, src/newui/sales/salesScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The details drawer keeps its classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests.
+
 ### 2026-12-15 — New UI: Sales → Activities rebuilt in the prototype design
 
 - What: `/app/sales/activities` now renders `ActivitiesScreen`:

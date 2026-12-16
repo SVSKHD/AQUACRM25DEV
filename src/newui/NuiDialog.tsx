@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import useExitGhost from "../components/ui/useExitGhost";
+
+/** Length of the closing animation (newui/dialogs.css). */
+const EXIT_MS = 160;
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -41,6 +45,8 @@ export default function NuiDialog({
 }: NuiDialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
+  useExitGhost(scrimRef, open, EXIT_MS);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -85,6 +91,7 @@ export default function NuiDialog({
 
   return createPortal(
     <div
+      ref={scrimRef}
       className="nui-layer nui-modal nui-modal-scrim nui-dlg-scrim"
       onClick={onClose}
     >
