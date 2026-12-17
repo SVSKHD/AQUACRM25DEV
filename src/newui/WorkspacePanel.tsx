@@ -1,7 +1,8 @@
+import AnalyticsScreen from "./home/AnalyticsScreen";
+import SalesReportScreen from "./home/SalesReportScreen";
+import GstScreen from "./billing/GstScreen";
 import { useCallback, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import AnalyticsTab from "../components/tabs/AnalyticsTab";
-import ReportsTab from "../components/tabs/ReportsTab";
 import { type PaymentFilter } from "../components/tabs/LeadsTab";
 import LeadsScreen from "./sales/LeadsScreen";
 import DealsScreen from "./sales/DealsScreen";
@@ -92,10 +93,10 @@ export default function WorkspacePanel({
       panel = <HomeOverview />;
       break;
     case "home/analytics":
-      panel = <AnalyticsTab />;
+      panel = <AnalyticsScreen />;
       break;
     case "home/sales-report":
-      panel = <ReportsTab view="sales" />;
+      panel = <SalesReportScreen />;
       break;
     case "sales/leads": {
       const filter = (LEAD_FILTERS.find((f) => f.id === params.get("filter"))
@@ -139,7 +140,7 @@ export default function WorkspacePanel({
       );
       break;
     case "billing/gst":
-      panel = <ReportsTab view="gst" />;
+      panel = <GstScreen />;
       break;
     case "customers/customers": {
       const source = (CUSTOMER_SOURCES.find(

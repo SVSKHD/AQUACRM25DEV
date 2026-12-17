@@ -1,7 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw, ClipboardCheck, Pencil } from "lucide-react";
-import { invoicesService } from "../../../services/apiService";
-import { useToast } from "../../Toast";
 import {
   LiquidButton,
   LiquidCheckbox,
@@ -14,170 +11,56 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../invoices/invoiceTable";
 import {
-  asRecord,
-  buildGSTReport,
-  gstPeriod,
   GST_STATES,
   GST_UQC,
   GST3B_MANUAL_ROWS,
-  gst3BRows,
-  invoiceList,
   money,
   zeroGST,
   type GSTInvoice,
-  type GSTInvoiceOverride,
-  type GSTSettings,
-  type GST3BManual,
-  type GSTAmounts,
-  type RawRecord,
 } from "../../../utils/gstReport";
-import { downloadGSTWorkingPaper } from "../../../utils/gstReportExport";
-
-const currency = (value: number) =>
-  Number.isFinite(value)
-    ? value.toLocaleString("en-IN", {
-        style: "currency",
-        currency: "INR",
-        minimumFractionDigits: 2,
-      })
-    : "Not available";
-const months = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
-const amountKeys = ["taxable", "igst", "cgst", "sgst", "cess"] as const;
-const amountLabels = {
-  taxable: "Taxable value",
-  igst: "IGST",
-  cgst: "CGST",
-  sgst: "SGST / UTGST",
-  cess: "Cess",
-};
-const currentParts = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Kolkata",
-  year: "numeric",
-  month: "2-digit",
-}).formatToParts(new Date());
-const currentYear = Number(currentParts.find((p) => p.type === "year")?.value);
-const currentMonth = Number(
-  currentParts.find((p) => p.type === "month")?.value,
-);
-const currentFY = currentYear - (currentMonth < 4 ? 1 : 0);
+import {
+  amountKeys,
+  amountLabels,
+  currency,
+  currentFY,
+  currentMonth,
+  months,
+  useGSTFiling,
+  type GSTFiling,
+} from "./useGSTFiling";
 
 export default function GSTFilingReport() {
-  const { showToast } = useToast();
-  const [raw, setRaw] = useState<RawRecord[]>([]),
-    [loading, setLoading] = useState(false),
-    [loaded, setLoaded] = useState(false),
-    [error, setError] = useState("");
-  const [fy, setFY] = useState(currentFY),
-    [frequency, setFrequency] = useState<"monthly" | "quarterly">("monthly"),
-    [period, setPeriod] = useState(currentMonth);
-  const [settings, setSettings] = useState<GSTSettings>({
-    gstin: "",
-    rate: "",
-    hsnDigits: 6,
-    priceBasis: "line",
-    confirmed: false,
-  });
-  const [overrides, setOverrides] = useState<
-    Record<string, GSTInvoiceOverride>
-  >({});
-  const [manualPeriods, setManualPeriods] = useState<
-      Record<string, GST3BManual>
-    >({}),
-    [reconciled, setReconciled] = useState(false),
-    [exporting, setExporting] = useState(false);
-  const [editing, setEditing] = useState<GSTInvoice | null>(null),
-    [draft, setDraft] = useState<GSTInvoiceOverride>({});
-  const [manualKey, setManualKey] = useState<string | null>(null),
-    [manualDraft, setManualDraft] = useState<GSTAmounts>(zeroGST());
-  const [view, setView] = useState<"all" | "pending" | "reviewed" | "excluded">(
-    "all",
-  );
-  const range = useMemo(
-    () => gstPeriod(fy, frequency, period),
-    [fy, frequency, period],
-  );
-  const report = useMemo(
-    () => buildGSTReport(raw, settings, overrides, range.start, range.end),
-    [raw, settings, overrides, range],
-  );
-  const manualScope = `${settings.gstin}|${range.start}|${range.end}`;
-  const manual = useMemo(
-    () => manualPeriods[manualScope] || {},
-    [manualPeriods, manualScope],
-  );
-  const setManual = (update: (previous: GST3BManual) => GST3BManual) =>
-    setManualPeriods((previous) => ({
-      ...previous,
-      [manualScope]: update(previous[manualScope] || {}),
-    }));
-  const threeB = useMemo(() => gst3BRows(report, manual), [report, manual]);
-  const periodLabel =
-    frequency === "monthly" ? range.start.slice(0, 7) : `${fy}-Q${period + 1}`;
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoaded(false);
-    setError("");
-    try {
-      const result = await invoicesService.getAll();
-      if (result.error) throw new Error(result.error);
-      const list = invoiceList(result.data),
-        body = asRecord(result.data),
-        meta = asRecord(body.pagination ?? body.meta);
-      const count = Number(
-        meta.total ?? meta.totalCount ?? body.totalInvoices ?? body.totalCount,
-      );
-      if (Number.isFinite(count) && count > list.length)
-        throw new Error(
-          `Only ${list.length} of ${count} invoices were returned. A complete invoice dataset is required.`,
-        );
-      setRaw(list);
-      setOverrides({});
-      setReconciled(false);
-      setLoaded(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load invoices");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  const changeSettings = (patch: Partial<GSTSettings>) => {
-    setSettings((previous) => ({ ...previous, ...patch, confirmed: false }));
-    setReconciled(false);
-  };
-  const review = (invoice: GSTInvoice) => {
-    setEditing(invoice);
-    setDraft({
-      ...overrides[invoice.key],
-      pos: invoice.pos,
-      gstin: invoice.recipient,
-      consumer: !invoice.registered,
-      lines: Object.fromEntries(
-        invoice.lines.map((line) => [
-          line.index,
-          { hsn: line.hsn, uqc: line.uqc, rate: line.rate, cess: line.cess },
-        ]),
-      ),
-    });
-  };
-  const saveReview = () => {
-    if (!editing) return;
-    setOverrides((previous) => ({
-      ...previous,
-      [editing.key]: { ...draft, reviewed: true },
-    }));
-    setEditing(null);
-    setReconciled(false);
-  };
-  const shown = report.invoices.filter(
-    (invoice) =>
-      view === "all" ||
-      (view === "excluded" && invoice.excluded) ||
-      (view === "pending" && !invoice.excluded && invoice.issues.length > 0) ||
-      (view === "reviewed" && !invoice.excluded && !invoice.issues.length),
-  );
+  const g = useGSTFiling();
+  const {
+    raw,
+    loading,
+    loaded,
+    error,
+    fy,
+    setFY,
+    frequency,
+    setFrequency,
+    period,
+    setPeriod,
+    settings,
+    setSettings,
+    manual,
+    reconciled,
+    setReconciled,
+    exporting,
+    setManualKey,
+    setManualDraft,
+    view,
+    setView,
+    range,
+    report,
+    threeB,
+    load,
+    changeSettings,
+    review,
+    shown,
+    exportReport,
+  } = g;
   const columns: AquaTableColumn<GSTInvoice>[] = [
     {
       key: "number",
@@ -232,23 +115,6 @@ export default function GSTFilingReport() {
       ),
     },
   ];
-  const exportReport = async () => {
-    setExporting(true);
-    try {
-      await downloadGSTWorkingPaper(
-        report,
-        settings,
-        manual,
-        periodLabel,
-        reconciled,
-      );
-      showToast("GST working paper downloaded", "success");
-    } catch {
-      showToast("Could not export GST working paper", "error");
-    } finally {
-      setExporting(false);
-    }
-  };
   return (
     <div className="space-y-5">
       <LiquidPanel className="p-4 sm:p-6">
@@ -617,6 +483,28 @@ export default function GSTFilingReport() {
           GSTR-3B
         </a>
       </p>
+      <GSTDialogs g={g} />
+    </div>
+  );
+}
+
+/** The invoice review and GSTR-3B amount drawers (classic and new UI). */
+export function GSTDialogs({ g }: { g: GSTFiling }) {
+  const {
+    editing,
+    setEditing,
+    draft,
+    setDraft,
+    saveReview,
+    manualKey,
+    setManualKey,
+    manualDraft,
+    setManualDraft,
+    setManual,
+    setReconciled,
+  } = g;
+  return (
+    <>
       <SidebarDialog
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
@@ -847,6 +735,6 @@ export default function GSTFilingReport() {
           are inferred from product cost prices.
         </p>
       </SidebarDialog>
-    </div>
+    </>
   );
 }

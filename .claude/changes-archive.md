@@ -1,5 +1,21 @@
 # Change log archive
 
+### 2026-12-15 — New UI: Customers → WhatsApp inbox rebuilt in the prototype design
+
+- What: `/app/customers/whatsapp` now renders `WhatsAppScreen`:
+  - Header "WhatsApp inbox".
+  - Conversation list: search ("/" focuses it; filters the loaded list, Enter reloads from the server as before), Status pill (default Open), Unread only toggle, Refresh, count with the unread total. Each row: name (or phone), time ("yesterday" / date; exact time on hover), unread badge, last message ("You: " when it was ours), lead score or status.
+  - Thread: name, phone and locality, current status chip with Open / Close / Archive (same calls), linked lead line (status, score, product interest), message bubbles (ours on the right with the delivery status chip, quote number), the same template form, CRM preview text, Clear draft and Send template. The newest message scrolls into view.
+  - Below 1024px the list and the thread take turns; a back arrow returns to the list.
+- How: `components/tabs/useWhatsAppScreen.ts` holds the types, helpers, state, loaders, template draft and every send/update, moved unchanged from `WhatsAppTab`. The classic tab keeps its layout on top of it.
+- Files:
+  - New: src/newui/customers/{WhatsAppScreen.tsx,whatsappScreen.css}, src/components/tabs/useWhatsAppScreen.ts.
+  - Changed: src/components/tabs/WhatsAppTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked to continue with the unfinished screens.
+- Watch:
+  - The template form (`WhatsAppTemplateForm`) keeps its Liquid look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes (mark read, close) went to a mock, no template was sent. No DOM tests.
+
 ### 2026-12-15 — New UI: Customers → Service reminders rebuilt in the prototype design
 
 - What: `/app/customers/service-reminders` now renders `ServiceRemindersScreen`:

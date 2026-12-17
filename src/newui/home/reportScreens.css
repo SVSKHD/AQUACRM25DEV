@@ -1,0 +1,315 @@
+/* Home → Live analytics, Home → Sales report and Billing → GST filing in
+   the new UI. Built on the shared ni-* screen styles (invoicesScreen.css). */
+
+.nrep-card {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nrep-pair > .nrep-card {
+  margin: 0;
+}
+.nrep-card-title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.nrep-subhead {
+  margin: 18px 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.nrep-sub {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nrep-sub + .nrep-sub {
+  margin-top: 4px;
+}
+
+/* Stat labels with an icon */
+.nrep-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nrep-stat-label svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Two-up: tables (analytics) and cards (sales report) */
+.nrep-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 0 0 16px;
+}
+@media (max-width: 1279px) {
+  .nrep-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nrep-page strong,
+.nrep-page .ni-muted {
+  overflow-wrap: anywhere;
+}
+.nrep-trunc {
+  display: inline-block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* Notices */
+.nrep-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  font-weight: 500;
+}
+.nrep-card .nrep-note {
+  margin: 14px 0 0;
+}
+.nrep-note > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.nrep-note > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.nrep-note .nui-pill-btn {
+  flex: none;
+}
+.nrep-note.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.nrep-note.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.nrep-status {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.nrep-status.is-warn {
+  color: var(--warn);
+}
+.nrep-status.is-good {
+  color: var(--good);
+}
+
+/* Sales report */
+.nrep-big {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.nrep-meter {
+  height: 8px;
+  margin: 12px 0 0;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+}
+.nrep-meter > span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.nrep-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.nrep-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.nrep-facts > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.nrep-facts dt {
+  color: var(--text-2);
+}
+.nrep-facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.nrep-bars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nrep-bars li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: 12px;
+}
+.nrep-bar-label {
+  color: var(--text);
+}
+.nrep-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+}
+.nrep-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.nrep-bar > span.is-good {
+  background: var(--good);
+}
+.nrep-bar > span.is-bad {
+  background: var(--bad);
+}
+.nrep-bar-count {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .nrep-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .nrep-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* GST filing */
+.nrep-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+@media (max-width: 1023px) {
+  .nrep-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .nrep-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.nrep-check {
+  align-items: flex-start;
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.nrep-segments {
+  margin: 0 0 14px;
+}
+.nrep-issues {
+  margin: 2px 0 0;
+  padding-left: 1.1em;
+  color: var(--warn);
+  font-size: 13px;
+}
+.nrep-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nrep-figures li {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+}
+.nrep-figure {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+@media (max-width: 1023px) {
+  .nrep-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.nrep-manual {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nrep-manual li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.nrep-manual li:first-child {
+  border-top: 0;
+}
+.nrep-manual .ni-cell-stack {
+  min-width: 0;
+}
+.ni-cell-stack > .ni-chip {
+  align-self: flex-start;
+}
+/* The analytics tables need the full width below very wide screens. */
+@media (max-width: 1599px) {
+  .nrep-pair.is-tables {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Review status lists wrap, also in the table's phone cards (truncated). */
+.nrep-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
