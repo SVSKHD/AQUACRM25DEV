@@ -8,6 +8,7 @@ import {
 import type { SocialSettings } from "../../../utils/socialV2";
 import { PROVIDER_LABELS, SLOT_LABELS } from "../../../utils/socialV2";
 import { ENCODING_PROFILES } from "../../../utils/socialReels";
+import { TRANSITIONS } from "../../../utils/reelSlides";
 
 // Blog Automation → Settings → Social media (server: settings.social).
 // Nothing here publishes by itself: every post still needs approval, and a
@@ -263,6 +264,136 @@ export default function SocialSettingsPanel({
           </p>
         </div>
       </div>
+
+      {social.reels.slides && (
+        <div className="space-y-3">
+          <h4 className="text-sm font-bold text-neutral-950 dark:text-white">
+            Slide Reels (blog posts)
+          </h4>
+          <LiquidCheckbox
+            checked={social.reels.slides.enabled}
+            disabled={readOnly}
+            onChange={(e) =>
+              change((s) => {
+                if (s.reels.slides) s.reels.slides.enabled = e.target.checked;
+              })
+            }
+            label={
+              <span>
+                <strong>Make automatic blog Reels as slides</strong>: slide 1
+                asks the blog&apos;s question and answers it underneath; the
+                next slide gives 2–3 practical points from the blog. The app
+                draws the words and the real logo; GPT Image makes photographs
+                only. Needs automatic Reels and the editorial layout. If the
+                slides don&apos;t pass their checks, the Reel is a single
+                picture as before.
+              </span>
+            }
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <LiquidSelect
+                label="Slides per Reel"
+                value={String(social.reels.slides.count)}
+                disabled={readOnly || !social.reels.slides.enabled}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.reels.slides)
+                      s.reels.slides.count = Number(e.target.value);
+                  })
+                }
+              >
+                <option value="2">2 (recommended, about 13 s)</option>
+                <option value="3">3 (about 15 s)</option>
+              </LiquidSelect>
+              <FieldNote message={err("social.reels.slides.count")} />
+            </div>
+            <div className="min-w-0">
+              <LiquidSelect
+                label="Seconds per slide"
+                value={
+                  social.reels.slides.slideSec === null
+                    ? "auto"
+                    : String(social.reels.slides.slideSec)
+                }
+                disabled={readOnly || !social.reels.slides.enabled}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.reels.slides)
+                      s.reels.slides.slideSec =
+                        e.target.value === "auto"
+                          ? null
+                          : Number(e.target.value);
+                  })
+                }
+              >
+                <option value="auto">Automatic (7 s for 2, 5.5 s for 3)</option>
+                {[4, 5, 5.5, 6, 7, 8, 9, 10].map((s) => (
+                  <option key={s} value={s}>
+                    {s} s
+                  </option>
+                ))}
+              </LiquidSelect>
+              <FieldNote message={err("social.reels.slides.slideSec")} />
+            </div>
+            <div className="min-w-0">
+              <LiquidSelect
+                label="Transition"
+                value={social.reels.slides.transition}
+                disabled={readOnly || !social.reels.slides.enabled}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.reels.slides)
+                      s.reels.slides.transition = e.target
+                        .value as typeof social.reels.slides.transition;
+                  })
+                }
+              >
+                {TRANSITIONS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </LiquidSelect>
+            </div>
+            <div className="min-w-0">
+              <LiquidSelect
+                label="Transition length"
+                value={String(social.reels.slides.transitionSec)}
+                disabled={
+                  readOnly ||
+                  !social.reels.slides.enabled ||
+                  social.reels.slides.transition === "cut"
+                }
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.reels.slides)
+                      s.reels.slides.transitionSec = Number(e.target.value);
+                  })
+                }
+              >
+                {[0.4, 0.6, 0.8, 1, 1.2].map((s) => (
+                  <option key={s} value={s}>
+                    {s} s
+                  </option>
+                ))}
+              </LiquidSelect>
+              <FieldNote message={err("social.reels.slides.transitionSec")} />
+            </div>
+          </div>
+          <LiquidCheckbox
+            checked={social.reels.slides.extraPictures}
+            disabled={readOnly || !social.reels.slides.enabled}
+            onChange={(e) =>
+              change((s) => {
+                if (s.reels.slides)
+                  s.reels.slides.extraPictures = e.target.checked;
+              })
+            }
+            label="Let a takeaway slide get its own photo when Claude asks for one (one more paid picture, checked). Off: takeaway slides use a close-up or crop of slide 1's photo, which costs nothing."
+          />
+        </div>
+      )}
 
       {social.creative && (
         <div className="space-y-3">
