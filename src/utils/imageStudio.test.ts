@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  compositionLabel,
   normalizeStudioBlogs,
   normalizeStudioList,
   normalizeStudioResult,
@@ -244,5 +245,79 @@ describe("Image studio concept subjects", () => {
     expect(list.jobs[0].concept?.people).toBe("A technician fitting pipes");
     expect(list.jobs[1].concept?.subjects).toEqual([]);
     expect(list.jobs[1].concept?.people).toBeNull();
+  });
+});
+
+describe("Image studio creative direction (v2)", () => {
+  it("reads the direction, the visual check and the catalogue references", () => {
+    const list = normalizeStudioList({
+      jobs: [
+        {
+          ...JOB,
+          concept: {
+            headline: "Soft water, lower bills",
+            creativeVersion: 2,
+            direction: {
+              message: "Soft water keeps the heater efficient",
+              composition: "problem_solution",
+              compositionReason: "Scale versus clean element",
+              humanPresence: { needed: false, reason: "The product tells it" },
+              detail: { subject: "control valve", why: "shows the timer" },
+              motion: "slow_zoom_in",
+              subjects: [
+                {
+                  name: "automatic softener",
+                  look: "blue vessel",
+                  role: "hero",
+                  catalogueId: "p1",
+                },
+                { name: "brine tank", look: "white tank", role: "other" },
+              ],
+            },
+          },
+          visualCheck: {
+            passed: true,
+            score: 8,
+            summary: "Softener is clear",
+            warnings: ["brand fit doubtful", 3],
+            rejected: [
+              { url: "https://x/1.jpg", score: 3, failures: ["no product"] },
+            ],
+          },
+          catalogueReferences: [
+            { productId: "p1", title: "Auto softener 25 L" },
+          ],
+        },
+        { ...JOB, id: "j2", key: "k2", concept: { headline: "Old" } },
+      ],
+    });
+    const [v2, old] = list.jobs;
+    expect(v2.concept?.creativeVersion).toBe(2);
+    expect(v2.concept?.direction).toMatchObject({
+      composition: "problem_solution",
+      peopleNeeded: false,
+      peopleReason: "The product tells it",
+      detail: { subject: "control valve", why: "shows the timer" },
+      motion: "slow_zoom_in",
+    });
+    expect(v2.concept?.direction?.subjects.map((s) => s.role)).toEqual([
+      "hero",
+      "secondary",
+    ]);
+    expect(v2.concept?.direction?.subjects[1].catalogueId).toBeNull();
+    expect(v2.visualCheck).toMatchObject({
+      passed: true,
+      skipped: false,
+      score: 8,
+    });
+    expect(v2.visualCheck?.warnings).toEqual(["brand fit doubtful"]);
+    expect(v2.visualCheck?.rejected[0].failures).toEqual(["no product"]);
+    expect(v2.catalogueReferences).toEqual(["Auto softener 25 L"]);
+    expect(compositionLabel("problem_solution")).toBe("Problem and solution");
+    expect(compositionLabel("new_style")).toBe("new style");
+    expect(old.concept?.direction).toBeNull();
+    expect(old.concept?.creativeVersion).toBeNull();
+    expect(old.visualCheck).toBeNull();
+    expect(old.catalogueReferences).toEqual([]);
   });
 });

@@ -616,6 +616,14 @@ export type SocialSettings = {
   };
   /** Threads cross-posting (absent on older servers). */
   threads?: { crossPost: boolean };
+  /** Creative system v2 (AQUAKARTBACKEND docs/SOCIAL_CREATIVE.md); absent on
+   *  older servers. */
+  creative?: {
+    editorial: boolean;
+    productReferences: boolean;
+    visualCheck: boolean;
+    maxImageTries: number;
+  };
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -644,6 +652,8 @@ export const validateSocialSettings = (
       "Host names only, like cdn.example.com (one per line)";
   if (!wholeIn(social.cleanup.graceDays, 1, 90))
     errors["social.cleanup.graceDays"] = "Whole days, 1–90";
+  if (social.creative && !wholeIn(social.creative.maxImageTries, 1, 3))
+    errors["social.creative.maxImageTries"] = "1, 2 or 3 pictures";
   if (!wholeIn(social.seo.maxHashtags, 3, 30))
     errors["social.seo.maxHashtags"] = "3–30";
   if (social.seo.location.trim().length > 60)

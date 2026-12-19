@@ -26,7 +26,60 @@ export type StudioConcept = {
   caption: string | null;
   altText: string | null;
   model: string | null;
+  /** Creative system version (2 = editorial layout with Claude's creative
+   *  direction); null on older concepts. */
+  creativeVersion: number | null;
+  direction: StudioDirection | null;
 };
+
+/** Claude's creative direction (creative system v2). */
+export type StudioDirection = {
+  message: string | null;
+  composition: string | null;
+  compositionReason: string | null;
+  peopleNeeded: boolean;
+  peopleReason: string | null;
+  detail: { subject: string; why: string } | null;
+  motion: string | null;
+  lighting: string | null;
+  background: string | null;
+  subjects: {
+    name: string;
+    look: string;
+    role: "hero" | "secondary";
+    catalogueId: string | null;
+  }[];
+};
+
+/** The check Claude made of the GPT photo before it was used. */
+export type StudioVisualCheck = {
+  passed: boolean | null;
+  skipped: boolean;
+  score: number | null;
+  summary: string | null;
+  warnings: string[];
+  rejected: { url: string | null; score: number | null; failures: string[] }[];
+};
+
+export const COMPOSITION_LABELS: Record<string, string> = {
+  product_showcase: "Product showcase",
+  technical_spotlight: "Technical spotlight",
+  problem_solution: "Problem and solution",
+  comparison: "Product comparison",
+  installation: "Installation showcase",
+  human_interaction: "Human interaction",
+  maintenance_education: "Maintenance and education",
+  seasonal_festival: "Seasonal and festival",
+};
+
+export const MOTION_LABELS: Record<string, string> = {
+  still: "Still",
+  slow_zoom_in: "Slow zoom in",
+  slow_zoom_out: "Slow zoom out",
+};
+
+export const compositionLabel = (id: string | null) =>
+  id ? COMPOSITION_LABELS[id] || id.replace(/_/g, " ") : null;
 
 export type StudioActions = {
   retry: boolean;
@@ -44,6 +97,9 @@ export type StudioJob = BoardJob & {
   fromJob: string | null;
   sameConcept: boolean;
   concept: StudioConcept | null;
+  visualCheck: StudioVisualCheck | null;
+  /** Catalogue products whose real photo GPT Image was given as a reference. */
+  catalogueReferences: string[];
   photoUrl: string | null;
   imageModel: string | null;
   costUsd: number | null;
@@ -83,6 +139,61 @@ const concept = (raw: unknown): StudioConcept | null =>
         caption: str(raw.caption),
         altText: str(raw.altText),
         model: str(raw.model),
+        creativeVersion:
+          typeof raw.creativeVersion === "number" ? raw.creativeVersion : null,
+        direction: direction(raw.direction),
+      }
+    : null;
+
+const strings = (value: unknown) =>
+  (Array.isArray(value) ? value : []).filter(
+    (v): v is string => typeof v === "string" && Boolean(v),
+  );
+
+const direction = (raw: unknown): StudioDirection | null => {
+  if (!isObject(raw)) return null;
+  const human = isObject(raw.humanPresence) ? raw.humanPresence : {};
+  const detail = isObject(raw.detail) ? raw.detail : null;
+  return {
+    message: str(raw.message),
+    composition: str(raw.composition),
+    compositionReason: str(raw.compositionReason),
+    peopleNeeded: human.needed === true,
+    peopleReason: str(human.reason),
+    detail:
+      detail && str(detail.subject)
+        ? { subject: str(detail.subject) || "", why: str(detail.why) || "" }
+        : null,
+    motion: str(raw.motion),
+    lighting: str(raw.lighting),
+    background: str(raw.background),
+    subjects: (Array.isArray(raw.subjects) ? raw.subjects : [])
+      .filter(isObject)
+      .map((s) => ({
+        name: str(s.name) || "",
+        look: str(s.look) || "",
+        role: s.role === "hero" ? ("hero" as const) : ("secondary" as const),
+        catalogueId: str(s.catalogueId),
+      }))
+      .filter((s) => s.name),
+  };
+};
+
+const visualCheck = (raw: unknown): StudioVisualCheck | null =>
+  isObject(raw)
+    ? {
+        passed: typeof raw.passed === "boolean" ? raw.passed : null,
+        skipped: raw.skipped === true,
+        score: typeof raw.score === "number" ? raw.score : null,
+        summary: str(raw.summary),
+        warnings: strings(raw.warnings),
+        rejected: (Array.isArray(raw.rejected) ? raw.rejected : [])
+          .filter(isObject)
+          .map((r) => ({
+            url: str(r.url),
+            score: typeof r.score === "number" ? r.score : null,
+            failures: strings(r.failures),
+          })),
       }
     : null;
 
@@ -99,6 +210,13 @@ export const normalizeStudioJob = (raw: unknown): StudioJob | null => {
     fromJob: str(raw.fromJob),
     sameConcept: raw.sameConcept === true,
     concept: concept(raw.concept),
+    visualCheck: visualCheck(raw.visualCheck),
+    catalogueReferences: (Array.isArray(raw.catalogueReferences)
+      ? raw.catalogueReferences
+      : []
+    )
+      .map((r) => (isObject(r) ? str(r.title) : str(r)))
+      .filter((t): t is string => Boolean(t)),
     photoUrl: str(raw.photoUrl),
     imageModel: str(raw.imageModel),
     costUsd: typeof raw.costUsd === "number" ? raw.costUsd : null,
