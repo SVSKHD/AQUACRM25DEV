@@ -13,7 +13,11 @@ export type ContentSlot = { name: string; prepareAt: string; draftBy: string };
 
 export type ImageProvider = "cloudflare" | "gemini";
 export type ProviderName =
-  "anthropic" | "cloudflare" | "gemini" | "openai" | "discord";
+  | "anthropic"
+  | "cloudflare"
+  | "gemini"
+  | "openai"
+  | "discord";
 
 export type ContentSettings = {
   enabled: boolean;
@@ -59,13 +63,23 @@ export type ContentSettings = {
 
 /** "gemini_photo" is what servers before the OpenAI switch send. */
 export type InstagramImageSource =
-  "photo" | "gemini_photo" | "blog_illustration";
+  | "photo"
+  | "gemini_photo"
+  | "blog_illustration";
 
 export type Festival = {
   name: string;
   date: string;
   enabled: boolean;
   note?: string;
+  /** Optional per-festival fields (Content Calendar); older servers drop them. */
+  category?: string;
+  /** "fixed": same day every year (Gregorian). "once": only the stored date (lunar festivals). */
+  recurrence?: "once" | "fixed";
+  leadDays?: number;
+  postAt?: string;
+  style?: string;
+  dateSource?: string;
 };
 
 export type FestivalSettings = {
@@ -310,6 +324,19 @@ export const validateContentSettings = (
       keys.add(key);
       if ((festival.note || "").length > 200)
         errors[`festivals.list.${index}.note`] = "At most 200 characters";
+      if (
+        festival.leadDays !== undefined &&
+        (!Number.isInteger(festival.leadDays) ||
+          festival.leadDays < 1 ||
+          festival.leadDays > 7)
+      )
+        errors[`festivals.list.${index}.leadDays`] = "Whole days, 1–7";
+      if (festival.postAt !== undefined && !TIME.test(festival.postAt))
+        errors[`festivals.list.${index}.postAt`] = "Use HH:MM";
+      if ((festival.style || "").trim().length > 120)
+        errors[`festivals.list.${index}.style`] = "At most 120 characters";
+      if ((festival.dateSource || "").trim().length > 200)
+        errors[`festivals.list.${index}.dateSource`] = "At most 200 characters";
     });
   }
   if (settings.imageGeneration)
