@@ -439,6 +439,44 @@ export default function ImageGenerationPanel({
             </div>
           ))}
         </div>
+        {"weeklyUsd" in gen.budget && (
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-4">
+            {(
+              [
+                ["weeklyUsd", "Weekly limit ($, optional)"],
+                ["monthlyUsd", "Monthly limit ($, optional)"],
+              ] as const
+            ).map(([field, label]) => (
+              <div key={field} className="min-w-0">
+                <LiquidInput
+                  label={label}
+                  type="number"
+                  min={0}
+                  placeholder="No limit"
+                  value={
+                    gen.budget[field] === null ||
+                    gen.budget[field] === undefined
+                      ? ""
+                      : String(gen.budget[field])
+                  }
+                  disabled={readOnly}
+                  onChange={(event) =>
+                    change((g) => {
+                      const value = event.target.value.trim();
+                      g.budget[field] = value === "" ? null : Number(value);
+                    })
+                  }
+                />
+                <FieldNote message={err(`imageGeneration.budget.${field}`)} />
+              </div>
+            ))}
+            <p className="text-xs text-neutral-600 sm:col-span-2 sm:self-end dark:text-white/60">
+              Weeks start on Monday, India time. A picture that would go over a
+              limit is refused before anything is sent to OpenAI; posts that
+              already have their pictures still publish.
+            </p>
+          </div>
+        )}
         {!readOnly && (
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
             <LiquidInput

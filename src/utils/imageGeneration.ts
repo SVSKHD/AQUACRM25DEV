@@ -25,6 +25,9 @@ export type ImageGenerationSettings = {
     capUsd: number;
     warnBelowUsd: number;
     dailyLimit: number;
+    /** Optional period limits (null = none); older servers don't send them. */
+    weeklyUsd?: number | null;
+    monthlyUsd?: number | null;
   };
 };
 
@@ -62,6 +65,12 @@ export const validateImageGeneration = (
     budget.dailyLimit > 100
   )
     errors["imageGeneration.budget.dailyLimit"] = "Whole number, 0–100";
+  for (const field of ["weeklyUsd", "monthlyUsd"] as const) {
+    const value = budget[field];
+    if (value === null || value === undefined) continue;
+    if (!num(value) || value < 0)
+      errors[`imageGeneration.budget.${field}`] = "0 or more, or leave empty";
+  }
   if (
     !Number.isInteger(openai.maxSizeKb) ||
     openai.maxSizeKb < 200 ||
@@ -72,7 +81,12 @@ export const validateImageGeneration = (
 };
 
 export type ImageRequestStatus =
-  "reserved" | "succeeded" | "failed" | "refused" | "uncertain" | "abandoned";
+  | "reserved"
+  | "succeeded"
+  | "failed"
+  | "refused"
+  | "uncertain"
+  | "abandoned";
 
 export type ImageRequest = {
   key: string;

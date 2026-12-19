@@ -194,6 +194,20 @@ export function LiquidIconButton({
   );
 }
 
+/** An unstyled button for clickable chips, cells and rows that carry their
+ * own classes (calendar entries, day cells). Always type="button" unless set. */
+export function LiquidPlainButton({
+  children,
+  type = "button",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type={type} {...props}>
+      {children}
+    </button>
+  );
+}
+
 export function LiquidFileButton({
   id,
   children,
