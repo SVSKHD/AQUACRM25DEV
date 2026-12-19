@@ -11,9 +11,16 @@ import {
   normalizeUploadTicket,
   type AudioUploadTicket,
   type AudioMode,
+  type ReelAudioClip,
   type ReelConfig,
   type SocialAudio,
 } from "../utils/socialReels";
+import {
+  normalizeSlidePreviews,
+  slidesPayload,
+  type SlidePreviews,
+  type SlidesDraft,
+} from "../utils/reelSlides";
 import {
   normalizeAudioHealth,
   normalizeMaintenanceReport,
@@ -166,6 +173,90 @@ export const createSocialPostsService = (transport: Transport = api) => ({
       await transport.put<Envelope>(postPath(post.postId, "/reel"), {
         expectedRevision: post.revision,
         config: body,
+      }),
+    );
+  },
+
+  // Slide Reels: the edited slides (words, order, durations, motions,
+  // transition) are saved with the audio choice in one PUT /reel, which
+  // re-renders the video and drops the approval like any Reel change.
+  async saveSlideReel(
+    post: Pick<SocialPost, "postId" | "revision">,
+    draft: SlidesDraft,
+    { audioMode, audio }: { audioMode: AudioMode; audio: ReelAudioClip | null },
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(post.postId, "/reel"), {
+        expectedRevision: post.revision,
+        config: {
+          ...slidesPayload(draft),
+          audioMode,
+          audio: audioMode === "manual" ? audio : null,
+          ...(audioMode === "automatic" && !audio ? { autoAudio: true } : {}),
+        },
+      }),
+    );
+  },
+
+  // Finished slides (half size) for unsaved edits, with their checks.
+  // Nothing is saved.
+  async previewSlides(
+    postId: string,
+    draft: SlidesDraft,
+  ): Promise<Result<SlidePreviews>> {
+    const { slides, transition } = slidesPayload(draft);
+    const response = await transport.post<Envelope>(
+      postPath(postId, "/reel/slides/preview"),
+      { slides, transition },
+    );
+    if (response.error) return failure(response);
+    const previews = normalizeSlidePreviews(response.data);
+    return previews
+      ? { data: previews }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  // A new picture for one slide: detail / reuse are free crops of slide
+  // 1's photo; photo is one paid GPT Image picture (requestId makes a
+  // resend free), checked before it is used. Saved at once (re-renders).
+  async setSlideArt(
+    post: Pick<SocialPost, "postId" | "revision">,
+    slideId: string,
+    {
+      source,
+      scene,
+      requestId,
+    }: {
+      source: "detail" | "reuse" | "photo";
+      scene?: string;
+      requestId?: string;
+    },
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(
+        postPath(
+          post.postId,
+          `/reel/slides/${encodeURIComponent(slideId)}/art`,
+        ),
+        {
+          expectedRevision: post.revision,
+          source,
+          ...(scene ? { scene } : {}),
+          ...(requestId ? { requestId } : {}),
+        },
+      ),
+    );
+  },
+
+  // Single picture ⇄ slides; each keeps its settings for the way back.
+  async setReelMode(
+    post: Pick<SocialPost, "postId" | "revision">,
+    mode: "single" | "slides",
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(post.postId, "/reel/mode"), {
+        expectedRevision: post.revision,
+        mode,
       }),
     );
   },

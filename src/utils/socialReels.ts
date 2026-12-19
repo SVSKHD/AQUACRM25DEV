@@ -3,6 +3,8 @@
 // defensive normalisers, settings checks that mirror the server, and
 // Asia/Kolkata time helpers (the server stores UTC).
 
+import { normalizeReelSlides, type ReelSlidesInfo } from "./reelSlides";
+
 export const REEL_EFFECTS = [
   { id: "none", label: "Still (default)" },
   { id: "zoom_in", label: "Slow zoom in" },
@@ -173,7 +175,11 @@ export type RenderValidation = {
 };
 
 export type RenderStatus =
-  "waiting_audio" | "queued" | "rendering" | "ready" | "failed";
+  | "waiting_audio"
+  | "queued"
+  | "rendering"
+  | "ready"
+  | "failed";
 const RENDER_STATUSES = [
   "waiting_audio",
   "queued",
@@ -207,10 +213,16 @@ export type SocialReel = {
   };
   video: ReelVideo | null;
   ready: boolean;
+  /** Multi-slide Reels (older servers: single, none available). */
+  slides: ReelSlidesInfo;
 };
 
 export type ScheduleState =
-  "scheduled" | "publishing" | "published" | "failed" | "cancelled";
+  | "scheduled"
+  | "publishing"
+  | "published"
+  | "failed"
+  | "cancelled";
 
 export type PublishSchedule = {
   state: ScheduleState | string;
@@ -422,6 +434,7 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
           }
         : null,
     ready: raw.ready === true,
+    slides: normalizeReelSlides(raw),
   };
 };
 

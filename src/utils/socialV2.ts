@@ -604,6 +604,8 @@ export type SocialSettings = {
     profile?: "standard" | "compatibility" | "fallback";
     publishStory: boolean;
     shareToFeed: boolean;
+    /** Multi-slide educational Reels (absent on older servers). */
+    slides?: ReelSlideSettings;
   };
   publishTimes: Record<string, string>;
   audio: { providerOrder: string[]; importHosts: string[] };
@@ -624,6 +626,18 @@ export type SocialSettings = {
     visualCheck: boolean;
     maxImageTries: number;
   };
+};
+
+export type ReelSlideSettings = {
+  enabled: boolean;
+  /** 2 or 3 slides. */
+  count: number;
+  /** Seconds per slide; null: 7 for 2 slides, 5.5 for 3. */
+  slideSec: number | null;
+  transition: "crossfade" | "fade_navy" | "slide" | "cut";
+  transitionSec: number;
+  /** A value slide may get its own paid photo when Claude asks for one. */
+  extraPictures: boolean;
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -652,6 +666,18 @@ export const validateSocialSettings = (
       "Host names only, like cdn.example.com (one per line)";
   if (!wholeIn(social.cleanup.graceDays, 1, 90))
     errors["social.cleanup.graceDays"] = "Whole days, 1–90";
+  const slides = social.reels.slides;
+  if (slides) {
+    if (!wholeIn(slides.count, 2, 3))
+      errors["social.reels.slides.count"] = "2 or 3 slides";
+    if (
+      slides.slideSec !== null &&
+      !(slides.slideSec >= 3 && slides.slideSec <= 10)
+    )
+      errors["social.reels.slides.slideSec"] = "3–10 seconds, or automatic";
+    if (!(slides.transitionSec >= 0.3 && slides.transitionSec <= 1.2))
+      errors["social.reels.slides.transitionSec"] = "0.3–1.2 seconds";
+  }
   if (social.creative && !wholeIn(social.creative.maxImageTries, 1, 3))
     errors["social.creative.maxImageTries"] = "1, 2 or 3 pictures";
   if (!wholeIn(social.seo.maxHashtags, 3, 30))

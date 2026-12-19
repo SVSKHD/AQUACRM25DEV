@@ -390,4 +390,25 @@ describe("Social settings checks", () => {
       "social.creative.maxImageTries",
     );
   });
+
+  it("checks slide Reel settings only when the server sends them", () => {
+    const withSlides = structuredClone(ok);
+    withSlides.reels.slides = {
+      enabled: true,
+      count: 2,
+      slideSec: null,
+      transition: "crossfade",
+      transitionSec: 0.8,
+      extraPictures: true,
+    };
+    expect(validateSocialSettings(withSlides)).toEqual({});
+    withSlides.reels.slides.count = 4;
+    withSlides.reels.slides.slideSec = 12;
+    withSlides.reels.slides.transitionSec = 2;
+    expect(Object.keys(validateSocialSettings(withSlides)).sort()).toEqual([
+      "social.reels.slides.count",
+      "social.reels.slides.slideSec",
+      "social.reels.slides.transitionSec",
+    ]);
+  });
 });
