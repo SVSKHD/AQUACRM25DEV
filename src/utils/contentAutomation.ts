@@ -17,6 +17,7 @@ export type ProviderName =
   | "cloudflare"
   | "gemini"
   | "openai"
+  | "aureon"
   | "discord";
 
 export type ContentSettings = {
@@ -157,11 +158,27 @@ export const PROVIDERS: { id: ProviderName; label: string; usedFor: string }[] =
         "Image generation is off unless switched on under Image generation (uses the existing GEMINI_KEY; Gemini text features are not affected)",
     },
     {
+      id: "aureon",
+      label: "Aureon Music",
+      usedFor:
+        "Licensed music mixed into Reels (base URL, application key, optional Cloudflare Access token, timeout). The key stays on the server. The Test checks health and counts tracks; it renders nothing.",
+    },
+    {
       id: "discord",
       label: "Discord alerts",
       usedFor: "Draft-ready, failure and daily summary alerts",
     },
   ];
+
+/** Providers that only show when the server knows them (older servers send no keys for them). */
+const OPTIONAL_PROVIDERS: ProviderName[] = ["aureon"];
+
+export const visibleProviders = (secrets: SecretStatus[]) =>
+  PROVIDERS.filter(
+    (provider) =>
+      !OPTIONAL_PROVIDERS.includes(provider.id) ||
+      secrets.some((secret) => secret.provider === provider.id),
+  );
 
 export const MAX_SLOTS = 6;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
