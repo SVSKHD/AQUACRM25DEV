@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-19 — Image Studio and Settings: creative system v2 (style, people, close-up, picture check)
+
+- What: (1) Image Studio cards show Claude's creative direction for v2 concepts: style (one of eight: product showcase, technical spotlight, problem and solution, comparison, installation, human interaction, maintenance and education, seasonal and festival) with the reason, the message, People (Yes/None with the reason), the close-up and why, the Reel motion ("title and logo stay still"), and which real catalogue photos GPT Image was given. (2) Under the pictures: "Picture check passed / failed / off · score/10", Claude's summary, and "Check details" listing warnings and earlier pictures it turned down (reasons, link). (3) Blog Automation → Settings → Social media → "Picture design": Editorial layout, Give GPT Image the real catalogue photo, Check each picture with Claude, Pictures to try (1–3); shown only when the server sends `social.creative`. New `StudioDirection`, `StudioVisualCheck`, `compositionLabel`, `COMPOSITION_LABELS`, `MOTION_LABELS`.
+- Files: src/utils/imageStudio.ts + test (+1), src/components/tabs/ImageStudioTab.tsx (`DirectionSummary`, `VisualCheckLine`), src/utils/socialV2.ts (`creative`, check) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
+- Why: user's "Dynamic Social Creative Engine V2" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/*`, docs/SOCIAL_CREATIVE.md).
+- Watch: needs the backend branch deployed (older servers: no direction / visualCheck / `social.creative`, so nothing new shows). Each check is one extra Claude call; each extra try one paid picture. Not checked in a browser (no logged-in backend here); no DOM tests.
+
 ### 2026-12-16 — Products in several categories/subcategories (merged with main); dropdowns no longer jump
 
 - What: product drawer Category/Subcategory single dropdowns → `LiquidMultiSelect`s. Subcategories come from all selected categories (parent named when several); removing a category drops its subcategories. With 2+ selected, a list shows Primary / Make primary / Remove; the first entry is the primary (backend `category` / `subCategory`, used by the storefront breadcrumb, coupons and feeds). Save sends `category_ids` / `subcategory_ids` plus the primary single fields (`taxonomyPayload`). Product list: categories/subcategories shown joined, counts per category include every list entry, the category filter hides a product only when all its categories are hidden. Dropdowns (all `LiquidDropdown` / `LiquidMultiSelect`): direction fixed per open, upward menus pinned by `bottom`, list keeps its opening height while searching, hover no longer scrolls the list, list-only scrolling, no hover lift on triggers/options/inputs. Merge with main (2026-12-16): the product save still leaves out `claudeSeo`; Fill with Claude and Create with GPT Image now get every selected category/subcategory (plain titles, primary first) instead of only the primary. The save body is built by `productRequestBody` (form without `claudeSeo` + `taxonomyPayload` + user id), tested.
@@ -168,10 +175,3 @@
 - What: the note under the switch said the scheduler was "added in the next phase" and the switch "only stores your choice". The backend scheduler is live (AQUAKARTBACKEND #83/#85), so it now says the slots run on the server, end as unpublished drafts in Products → Blogs, and progress is on the Slot board.
 - Files: src/components/tabs/ContentAutomationTab.tsx
 - Why: user saw the outdated text after the backend deploy.
-
-### 2026-12-05 — Slot board: health strip (blog job status + watchdog findings)
-
-- What: when automation is on, the Slot board shows a Health panel above the cards: the blog job's last run/status and next run, when the watchdog last checked, and its findings (critical red, warning amber, info grey) or "No problems found". Data from `health` in `GET /content-automation/jobs` (backend phase 5, AQUAKARTBACKEND feat/content-watchdog).
-- Files: src/components/tabs/ContentSlotBoard.tsx (`HealthStrip`), src/utils/contentBoard.ts (`normalizeHealth`, types) + test (+1)
-- Why: user asked for the watchdog; its findings need a place in the CRM.
-- Watch: older backends send no `health`; the panel then shows "not created yet" / "no check yet".

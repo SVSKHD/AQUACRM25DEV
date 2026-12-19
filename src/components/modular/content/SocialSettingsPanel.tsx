@@ -264,6 +264,86 @@ export default function SocialSettingsPanel({
         </div>
       </div>
 
+      {social.creative && (
+        <div className="space-y-3">
+          <h4 className="text-sm font-bold text-neutral-950 dark:text-white">
+            Picture design (Instagram, festivals, Image studio)
+          </h4>
+          <LiquidCheckbox
+            checked={social.creative.editorial}
+            disabled={readOnly}
+            onChange={(e) =>
+              change((s) => {
+                if (s.creative) s.creative.editorial = e.target.checked;
+              })
+            }
+            label={
+              <span>
+                <strong>Editorial layout</strong>: Claude picks one of eight
+                styles and the products to show; the photo sits on top, the
+                headline and the real Aquakart logo share a band at the bottom
+                on navy. Off: the earlier square design. Blog banners don't
+                change.
+              </span>
+            }
+          />
+          <LiquidCheckbox
+            checked={social.creative.productReferences}
+            disabled={readOnly || !social.creative.editorial}
+            onChange={(e) =>
+              change((s) => {
+                if (s.creative) s.creative.productReferences = e.target.checked;
+              })
+            }
+            label="Give GPT Image the real catalogue photo of the product (up to 2) so it draws the right product"
+          />
+          <LiquidCheckbox
+            checked={social.creative.visualCheck}
+            disabled={readOnly || !social.creative.editorial}
+            onChange={(e) =>
+              change((s) => {
+                if (s.creative) s.creative.visualCheck = e.target.checked;
+              })
+            }
+            label={
+              <span>
+                <strong>Check each picture with Claude</strong> before it is
+                used (right product, shown clearly, people only when needed, no
+                made-up text or logos). One extra Claude call per picture.
+              </span>
+            }
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <LiquidInput
+                label="Pictures to try when the check turns one down"
+                type="number"
+                min={1}
+                max={3}
+                value={String(social.creative.maxImageTries)}
+                disabled={
+                  readOnly ||
+                  !social.creative.editorial ||
+                  !social.creative.visualCheck
+                }
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.creative)
+                      s.creative.maxImageTries = numberValue(e.target.value);
+                  })
+                }
+              />
+              <FieldNote message={err("social.creative.maxImageTries")} />
+            </div>
+          </div>
+          <p className="text-xs text-neutral-600 dark:text-white/60">
+            Each try is one paid picture within the image budget and daily
+            limit. When every try is turned down the post stops with the reason
+            instead of using the picture.
+          </p>
+        </div>
+      )}
+
       <div className="space-y-3">
         <h4 className="text-sm font-bold text-neutral-950 dark:text-white">
           Cloudinary cleanup

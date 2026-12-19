@@ -156,33 +156,29 @@ describe("Social V2 views", () => {
 describe("V2 requests", () => {
   const transport = () => ({
     get: vi.fn().mockResolvedValue({ data: { recommendations: [] } }),
-    post: vi
-      .fn()
-      .mockResolvedValue({
-        data: {
-          post: {
-            postId: "p",
-            title: "t",
-            platforms: [],
-            status: "draft",
-            revision: "r",
-          },
+    post: vi.fn().mockResolvedValue({
+      data: {
+        post: {
+          postId: "p",
+          title: "t",
+          platforms: [],
+          status: "draft",
+          revision: "r",
         },
-      }),
+      },
+    }),
     patch: vi.fn(),
-    put: vi
-      .fn()
-      .mockResolvedValue({
-        data: {
-          post: {
-            postId: "p",
-            title: "t",
-            platforms: [],
-            status: "draft",
-            revision: "r",
-          },
+    put: vi.fn().mockResolvedValue({
+      data: {
+        post: {
+          postId: "p",
+          title: "t",
+          platforms: [],
+          status: "draft",
+          revision: "r",
         },
-      }),
+      },
+    }),
     delete: vi.fn(),
   });
 
@@ -374,5 +370,24 @@ describe("Social settings checks", () => {
       "social.publishTimes.morning",
       "social.seo.competitors.0.username",
     ]);
+  });
+
+  it("checks the picture tries only when the server sends creative settings", () => {
+    const withCreative = structuredClone(ok);
+    withCreative.creative = {
+      editorial: true,
+      productReferences: true,
+      visualCheck: true,
+      maxImageTries: 2,
+    };
+    expect(validateSocialSettings(withCreative)).toEqual({});
+    withCreative.creative.maxImageTries = 4;
+    expect(Object.keys(validateSocialSettings(withCreative))).toEqual([
+      "social.creative.maxImageTries",
+    ]);
+    withCreative.creative.maxImageTries = 1.5;
+    expect(validateSocialSettings(withCreative)).toHaveProperty(
+      "social.creative.maxImageTries",
+    );
   });
 });
