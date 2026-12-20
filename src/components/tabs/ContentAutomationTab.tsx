@@ -31,7 +31,7 @@ import { contentAutomationService } from "../../services/contentAutomationServic
 import {
   MAX_FESTIVALS,
   MAX_SLOTS,
-  PROVIDERS,
+  visibleProviders,
   describeSecret,
   moveProvider,
   secretsFor,
@@ -1035,7 +1035,7 @@ export default function ContentAutomationTab({
           description="Keys are stored encrypted on the server and never shown again; only the last four characters are displayed. Test makes one tiny real call (the Discord test posts a message)."
         >
           <div className="space-y-4">
-            {PROVIDERS.map((provider) => {
+            {visibleProviders(server.secrets).map((provider) => {
               const test = tests[provider.id];
               return (
                 <div

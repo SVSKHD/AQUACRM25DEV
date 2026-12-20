@@ -16,6 +16,19 @@ import {
   type SocialAudio,
 } from "../utils/socialReels";
 import {
+  normalizeAureonCategories,
+  normalizeAureonRecommendations,
+  normalizeAureonStatus,
+  normalizeAureonTrack,
+  normalizeAureonTrackPage,
+  type AureonCategory,
+  type AureonRecommendation,
+  type AureonStatus,
+  type AureonTrack,
+  type AureonTrackPage,
+  type ReelMusic,
+} from "../utils/aureonMusic";
+import {
   normalizeSlidePreviews,
   slidesPayload,
   type SlidePreviews,
@@ -183,7 +196,16 @@ export const createSocialPostsService = (transport: Transport = api) => ({
   async saveSlideReel(
     post: Pick<SocialPost, "postId" | "revision">,
     draft: SlidesDraft,
-    { audioMode, audio }: { audioMode: AudioMode; audio: ReelAudioClip | null },
+    {
+      audioMode,
+      audio,
+      music = null,
+    }: {
+      audioMode: AudioMode;
+      audio: ReelAudioClip | null;
+      /** An Aureon Music pick (manual mode, instead of a library clip). */
+      music?: ReelMusic | null;
+    },
   ): Promise<Result<SocialPost>> {
     return postFrom(
       await transport.put<Envelope>(postPath(post.postId, "/reel"), {
@@ -192,6 +214,7 @@ export const createSocialPostsService = (transport: Transport = api) => ({
           ...slidesPayload(draft),
           audioMode,
           audio: audioMode === "manual" ? audio : null,
+          ...(audioMode === "manual" && !audio && music ? { music } : {}),
           ...(audioMode === "automatic" && !audio ? { autoAudio: true } : {}),
         },
       }),
@@ -442,6 +465,76 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
     if (response.error) return failure(response);
     return { data: normalizeRecommendations(response.data) };
+  },
+
+  // --- Aureon Music (the server holds the key; previews are signed links
+  // on our API) ---------------------------------------------------------------
+
+  async aureonStatus(): Promise<Result<AureonStatus>> {
+    const response = await transport.get<Envelope>(
+      "/social-posts/audio/aureon/status",
+    );
+    if (response.error) return failure(response);
+    const status = normalizeAureonStatus(response.data);
+    return status
+      ? { data: status }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  async aureonCategories(): Promise<Result<AureonCategory[]>> {
+    const response = await transport.get<Envelope>(
+      "/social-posts/audio/aureon/categories",
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeAureonCategories(response.data) };
+  },
+
+  async aureonTracks(
+    filters: {
+      q?: string;
+      category?: string;
+      mood?: string;
+      instrumental?: boolean;
+      maxDurationSec?: number;
+      page?: number;
+      pageSize?: number;
+    } = {},
+  ): Promise<Result<AureonTrackPage>> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters))
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    const response = await transport.get<Envelope>(
+      `/social-posts/audio/aureon/tracks?${query}`,
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeAureonTrackPage(response.data) };
+  },
+
+  async aureonTrack(trackId: string): Promise<Result<AureonTrack>> {
+    const response = await transport.get<Envelope>(
+      `/social-posts/audio/aureon/tracks/${encodeURIComponent(trackId)}`,
+    );
+    if (response.error) return failure(response);
+    const track = normalizeAureonTrack(response.data?.track);
+    return track
+      ? { data: track }
+      : { error: "The server sent an unexpected response." };
+  },
+
+  // Aureon's suggestions for a post (topic, caption, mood, video length).
+  // Nothing is rendered or paid for.
+  async aureonRecommend(input: {
+    postId?: string;
+    topic?: string;
+    mood?: string;
+    durationSec?: number;
+  }): Promise<Result<AureonRecommendation[]>> {
+    const response = await transport.post<Envelope>(
+      "/social-posts/audio/aureon/recommend",
+      input,
+    );
+    if (response.error) return failure(response);
+    return { data: normalizeAureonRecommendations(response.data) };
   },
 
   async audioHealth(): Promise<Result<AudioHealth>> {

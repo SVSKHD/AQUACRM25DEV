@@ -4,6 +4,12 @@
 // Asia/Kolkata time helpers (the server stores UTC).
 
 import { normalizeReelSlides, type ReelSlidesInfo } from "./reelSlides";
+import {
+  normalizeReelMusic,
+  normalizeReelMusicResult,
+  type ReelMusic,
+  type ReelMusicResult,
+} from "./aureonMusic";
 
 export const REEL_EFFECTS = [
   { id: "none", label: "Still (default)" },
@@ -116,6 +122,8 @@ export type ReelConfig = {
   background: ReelBackground;
   fadeVideo: boolean;
   audio: ReelAudioClip | null;
+  /** Aureon Music track (absent on older servers; never with `audio`). */
+  music?: ReelMusic | null;
 };
 
 export type SocialAudio = {
@@ -210,6 +218,8 @@ export type SocialReel = {
     finishedAt: string | null;
     error: MetaErrorView | null;
     validation: RenderValidation | null;
+    /** Aureon Music: mixed in, or why the Reel stayed silent. */
+    music: ReelMusicResult | null;
   };
   video: ReelVideo | null;
   ready: boolean;
@@ -251,6 +261,7 @@ export const DEFAULT_REEL_CONFIG: ReelConfig = {
   background: "blur",
   fadeVideo: false,
   audio: null,
+  music: null,
 };
 
 const effectOf = (value: unknown): ReelEffect =>
@@ -281,6 +292,7 @@ export const normalizeReelConfig = (raw: unknown): ReelConfig => {
     background: backgroundOf(value.background),
     fadeVideo: value.fadeVideo === true,
     audio: clipOf(value.audio),
+    music: clipOf(value.audio) ? null : normalizeReelMusic(value.music),
   };
 };
 
@@ -404,6 +416,7 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
             checkedAt: str(render.validation.checkedAt),
           }
         : null,
+      music: normalizeReelMusicResult(render.music),
     },
     video:
       video && str(video.url)

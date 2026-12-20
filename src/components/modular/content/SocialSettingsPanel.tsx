@@ -475,6 +475,119 @@ export default function SocialSettingsPanel({
         </div>
       )}
 
+      {social.music && (
+        <div className="space-y-3">
+          <h4 className="text-sm font-bold text-neutral-950 dark:text-white">
+            Music for Reels
+          </h4>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <LiquidSelect
+                label="Music comes from"
+                value={social.music.provider}
+                disabled={readOnly}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.music)
+                      s.music.provider = e.target.value as "aureon" | "library";
+                  })
+                }
+              >
+                <option value="aureon">Aureon Music (direct)</option>
+                <option value="library">Audio Library (older uploads)</option>
+              </LiquidSelect>
+            </div>
+          </div>
+          <p className="text-xs text-neutral-600 dark:text-white/60">
+            Aureon Music is used only once its address and key are saved under
+            Providers and keys. Aquakart makes the silent Reel first; Aureon
+            then adds the music to that same video.
+          </p>
+          <LiquidCheckbox
+            checked={social.music.autoSelect}
+            disabled={readOnly || social.music.provider !== "aureon"}
+            onChange={(e) =>
+              change((s) => {
+                if (s.music) s.music.autoSelect = e.target.checked;
+              })
+            }
+            label={
+              <span>
+                <strong>Pick music automatically</strong> for automatic Reels
+                (from the topic, mood and length; licensed tracks only). Off:
+                Reels stay silent unless someone picks a track.
+              </span>
+            }
+          />
+          <LiquidCheckbox
+            checked={social.music.silentFallback}
+            disabled={readOnly || social.music.provider !== "aureon"}
+            onChange={(e) =>
+              change((s) => {
+                if (s.music) s.music.silentFallback = e.target.checked;
+              })
+            }
+            label={
+              <span>
+                <strong>Keep the silent Reel when music fails</strong> (no
+                track, wrong key, service down, mixing failed). Off: the video
+                fails and is tried again later instead.
+              </span>
+            }
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <LiquidInput
+                label="Wait for Aureon (seconds)"
+                type="number"
+                min={60}
+                max={600}
+                value={String(social.music.renderWaitSec)}
+                disabled={readOnly || social.music.provider !== "aureon"}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.music)
+                      s.music.renderWaitSec = numberValue(e.target.value);
+                  })
+                }
+              />
+              <FieldNote message={err("social.music.renderWaitSec")} />
+            </div>
+            <div className="min-w-0">
+              <LiquidInput
+                label="Music volume (1 = unchanged)"
+                type="number"
+                min={0.1}
+                max={2}
+                step={0.1}
+                value={String(social.music.volume)}
+                disabled={readOnly || social.music.provider !== "aureon"}
+                onChange={(e) =>
+                  change((s) => {
+                    if (s.music) s.music.volume = numberValue(e.target.value);
+                  })
+                }
+              />
+              <FieldNote message={err("social.music.volume")} />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <LiquidInput
+              label="Brand tone sent with each request"
+              value={social.music.brandTone}
+              maxLength={200}
+              disabled={readOnly || social.music.provider !== "aureon"}
+              onChange={(e) =>
+                change((s) => {
+                  if (s.music) s.music.brandTone = e.target.value;
+                })
+              }
+            />
+            <FieldNote message={err("social.music.brandTone")} />
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         <h4 className="text-sm font-bold text-neutral-950 dark:text-white">
           Cloudinary cleanup

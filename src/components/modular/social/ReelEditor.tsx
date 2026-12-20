@@ -35,6 +35,13 @@ import {
 } from "../../../services/socialPostsService";
 import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
 import {
+  AUREON_ERRORS,
+  licenceLine,
+  manualMusic,
+  musicResultLine,
+  type AureonTrack,
+} from "../../../utils/aureonMusic";
+import {
   AUDIO_MODES,
   DEFAULT_REEL_CONFIG,
   MAX_DURATION,
@@ -96,6 +103,7 @@ const errorText = (result: { error?: string; code?: string }) =>
   (result.code &&
     (REEL_ERRORS[result.code] ||
       SLIDE_ERRORS[result.code] ||
+      AUREON_ERRORS[result.code] ||
       SOCIAL_ERRORS[result.code])) ||
   result.error ||
   "That didn't work.";
@@ -121,6 +129,9 @@ export default function ReelEditor({
     post.reel?.audio || null,
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // The Aureon Music track picked for this Reel (details and preview link;
+  // fetched from Aureon through our API when the saved Reel has one).
+  const [aureonTrack, setAureonTrack] = useState<AureonTrack | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -177,6 +188,20 @@ export default function ReelEditor({
   }, [busy, slidesBusy, onBusyChange]);
 
   const clip = form.audio;
+  const music = form.music || null;
+  const aureonPick =
+    mode === "manual" && !clip && music?.selection === "manual" ? music : null;
+  const aureonPickId = aureonPick?.trackId || null;
+  useEffect(() => {
+    if (!aureonPickId || aureonTrack?.trackId === aureonPickId) return;
+    let cancelled = false;
+    void socialPostsService.aureonTrack(aureonPickId).then((result) => {
+      if (!cancelled && result.data) setAureonTrack(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [aureonPickId, aureonTrack?.trackId]);
   const localErrors = useMemo(
     () =>
       slideMode && slides
@@ -202,7 +227,7 @@ export default function ReelEditor({
         { ...saved!, durationSec: 0 },
       )
     : !saved || !sameReelConfig(form, saved) || mode !== savedMode;
-  const needsTrack = mode === "manual" && !clip;
+  const needsTrack = mode === "manual" && !clip && !aureonPick;
   const render = post.reel?.render;
   const video = post.reel?.video || null;
   const approvedOrScheduled =
@@ -215,6 +240,7 @@ export default function ReelEditor({
     setAudio(picked);
     setForm((f) => ({
       ...f,
+      music: null,
       audio: defaultClip(
         picked,
         slideMode && slides ? Math.ceil(slidesLength(slides)) : f.durationSec,
@@ -224,6 +250,23 @@ export default function ReelEditor({
     setServerErrors({});
     setLibraryOpen(false);
   };
+
+  // An Aureon Music track: Aureon mixes it into the silent video when the
+  // video is made (the visuals don't change).
+  const pickAureon = (track: AureonTrack, startSec: number | null) => {
+    setAureonTrack(track);
+    setAudio(null);
+    setForm((f) => ({
+      ...f,
+      audio: null,
+      music: manualMusic(track, startSec),
+    }));
+    setMode("manual");
+    setServerErrors({});
+    setLibraryOpen(false);
+  };
+  const setMusic = (changes: { startSec?: number | null; volume?: number }) =>
+    setForm((f) => (f.music ? { ...f, music: { ...f.music, ...changes } } : f));
 
   const run = async (
     name: string,
@@ -256,8 +299,8 @@ export default function ReelEditor({
     setServerErrors({});
     // No audio and Automatic start without a track (Automatic: the server
     // picks one); Choose a track keeps the current one.
-    if (next !== "manual") setForm((f) => ({ ...f, audio: null }));
-    if (next === "manual" && !clip) setLibraryOpen(true);
+    if (next !== "manual") setForm((f) => ({ ...f, audio: null, music: null }));
+    if (next === "manual" && !clip && !aureonPick) setLibraryOpen(true);
   };
 
   const generate = async () => {
@@ -269,6 +312,7 @@ export default function ReelEditor({
         ? await socialPostsService.saveSlideReel(post, slides, {
             audioMode: mode,
             audio: form.audio,
+            music: form.music || null,
           })
         : await socialPostsService.saveReel(post, form, {
             audioMode: mode,
@@ -526,6 +570,25 @@ export default function ReelEditor({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {render?.music && (
+            <p
+              className={`break-words text-xs ${
+                render.music.state === "mixed"
+                  ? "text-emerald-200"
+                  : "text-amber-200"
+              }`}
+            >
+              {musicResultLine(render.music)}
+              {render.music.state === "mixed" &&
+              render.music.track?.licence?.attributionRequired
+                ? ` · Credit: ${render.music.track.licence.attributionText || "required by the licence"}`
+                : ""}
+              {render.music.state === "silent" &&
+              render.music.problems.length > 0
+                ? ` (${render.music.problems.join("; ")})`
+                : ""}
+            </p>
+          )}
         </div>
       )}
 
@@ -555,6 +618,16 @@ export default function ReelEditor({
                 {audio.missing ? " (removed from the library)" : ""}
                 {audioLength ? ` · ${clockTime(audioLength)}` : ""}
               </span>
+            ) : aureonPick ? (
+              <span className="min-w-0 break-words">
+                {[
+                  aureonPick.title || aureonTrack?.title || "Aureon track",
+                  aureonPick.artist || aureonTrack?.artist,
+                ]
+                  .filter(Boolean)
+                  .join(" — ")}
+                {" · Aureon Music"}
+              </span>
             ) : (
               <span>
                 {mode === "none"
@@ -573,9 +646,9 @@ export default function ReelEditor({
               onClick={() => setLibraryOpen(true)}
             >
               <Library className="h-4 w-4" aria-hidden="true" />
-              {clip ? "Change audio" : "Add audio"}
+              {clip || aureonPick ? "Change audio" : "Add audio"}
             </LiquidButton>
-            {clip && canEdit && (
+            {(clip || aureonPick) && canEdit && (
               <LiquidButton
                 type="button"
                 variant="ghost"
@@ -603,6 +676,62 @@ export default function ReelEditor({
         )}
         {errors["audio.audioId"] && (
           <p className="text-xs text-rose-300">{errors["audio.audioId"]}</p>
+        )}
+
+        {aureonPick && (
+          <div className="space-y-3">
+            {aureonTrack?.trackId === aureonPick.trackId && (
+              <p className="break-words text-xs text-white/50">
+                {licenceLine(aureonTrack.licence)}
+                {aureonTrack.durationSec !== null
+                  ? ` · ${clockTime(aureonTrack.durationSec)}`
+                  : ""}
+              </p>
+            )}
+            {aureonTrack?.trackId === aureonPick.trackId &&
+              aureonTrack.previewUrl && (
+                <AudioPlayer
+                  url={aureonTrack.previewUrl}
+                  title={aureonTrack.title}
+                  compact
+                />
+              )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <LiquidInput
+                label="Start in the track (seconds, empty = Aureon picks)"
+                type="number"
+                min={0}
+                step={0.5}
+                value={aureonPick.startSec ?? ""}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setMusic({
+                    startSec:
+                      e.target.value.trim() === ""
+                        ? null
+                        : round2(Math.max(0, numberOf(e.target.value, 0))),
+                  })
+                }
+              />
+              <LiquidRange
+                label="Music volume"
+                valueLabel={`${Math.round(aureonPick.volume * 100)}%`}
+                min={10}
+                max={200}
+                step={5}
+                value={Math.round(aureonPick.volume * 100)}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setMusic({ volume: round2(Number(e.target.value) / 100) })
+                }
+              />
+            </div>
+            <p className="text-xs text-white/50">
+              The video is made silent first; Aureon then adds this track to the
+              same video (it repeats to fill the Reel and fades out at the end).
+              If that fails, the silent video is kept.
+            </p>
+          </div>
         )}
 
         {clip && audio && !audio.missing && audio.playbackUrl && (
@@ -884,6 +1013,14 @@ export default function ReelEditor({
         selectedId={clip?.audioId || null}
         onPick={canEdit ? pickAudio : undefined}
         topic={post.campaign?.topic || post.title}
+        onPickAureon={canEdit ? pickAureon : undefined}
+        selectedTrackId={aureonPick?.trackId || null}
+        postId={post.postId}
+        durationSec={
+          slideMode && slides
+            ? Math.ceil(slidesLength(slides))
+            : form.durationSec
+        }
       />
 
       <JobConfirmDialog

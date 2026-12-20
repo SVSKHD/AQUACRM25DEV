@@ -626,6 +626,21 @@ export type SocialSettings = {
     visualCheck: boolean;
     maxImageTries: number;
   };
+  /** Aureon Music for Reels (AQUAKARTBACKEND docs/SOCIAL_MUSIC.md); absent on
+   *  older servers. */
+  music?: MusicSettings;
+};
+
+export type MusicSettings = {
+  /** "aureon": the direct Aureon Music API; "library": the older Audio Library. */
+  provider: "aureon" | "library";
+  autoSelect: boolean;
+  silentFallback: boolean;
+  /** Seconds one render waits for Aureon (60–600). */
+  renderWaitSec: number;
+  /** 0.1–2 */
+  volume: number;
+  brandTone: string;
 };
 
 export type ReelSlideSettings = {
@@ -680,6 +695,15 @@ export const validateSocialSettings = (
   }
   if (social.creative && !wholeIn(social.creative.maxImageTries, 1, 3))
     errors["social.creative.maxImageTries"] = "1, 2 or 3 pictures";
+  const music = social.music;
+  if (music) {
+    if (!wholeIn(music.renderWaitSec, 60, 600))
+      errors["social.music.renderWaitSec"] = "Whole seconds, 60–600";
+    if (!(music.volume >= 0.1 && music.volume <= 2))
+      errors["social.music.volume"] = "0.1–2 (1 is unchanged)";
+    if (music.brandTone.length > 200)
+      errors["social.music.brandTone"] = "At most 200 characters";
+  }
   if (!wholeIn(social.seo.maxHashtags, 3, 30))
     errors["social.seo.maxHashtags"] = "3–30";
   if (social.seo.location.trim().length > 60)
