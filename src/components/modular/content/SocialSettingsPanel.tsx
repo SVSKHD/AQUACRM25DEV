@@ -411,10 +411,10 @@ export default function SocialSettingsPanel({
             label={
               <span>
                 <strong>Editorial layout</strong>: Claude picks one of eight
-                styles and the products to show; the photo sits on top, the
-                headline and the real Aquakart logo share a band at the bottom
-                on navy. Off: the earlier square design. Blog banners don't
-                change.
+                styles, the products and the subjects the topic needs (a cat and
+                bowl for pets, resin beads for resin); the layout below sets how
+                text and the real Aquakart logo sit on the photo. Off: the
+                earlier square design. Blog banners don't change.
               </span>
             }
           />
@@ -445,6 +445,35 @@ export default function SocialSettingsPanel({
             }
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {social.creative.layout && (
+              <div className="min-w-0">
+                <LiquidSelect
+                  label="Layout"
+                  value={social.creative.layout}
+                  disabled={readOnly || !social.creative.editorial}
+                  onChange={(e) =>
+                    change((s) => {
+                      if (s.creative)
+                        s.creative.layout = e.target.value as
+                          | "cinematic"
+                          | "editorial";
+                    })
+                  }
+                >
+                  <option value="cinematic">
+                    Cinematic (photo card, small text, logo watermark)
+                  </option>
+                  <option value="editorial">Editorial (navy band)</option>
+                </LiquidSelect>
+                <p className="mt-1 text-xs text-neutral-600 dark:text-white/60">
+                  Cinematic: the photo fills a rounded card, text covers at most
+                  15 % of the picture, the domain sits in the middle of the
+                  bottom row, the real logo bottom right and a 10 % logo
+                  watermark behind the text. Slide Reels need their own second
+                  photo or are flagged for review.
+                </p>
+              </div>
+            )}
             <div className="min-w-0">
               <LiquidInput
                 label="Pictures to try when the check turns one down"
