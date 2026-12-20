@@ -622,6 +622,9 @@ export type SocialSettings = {
    *  older servers. */
   creative?: {
     editorial: boolean;
+    /** "cinematic" (V3: rounded photo card, text ≤ 15 %, 10 % watermark) or
+     *  "editorial" (the earlier navy band); absent on older servers. */
+    layout?: "cinematic" | "editorial";
     productReferences: boolean;
     visualCheck: boolean;
     maxImageTries: number;
@@ -649,7 +652,13 @@ export type ReelSlideSettings = {
   count: number;
   /** Seconds per slide; null: 7 for 2 slides, 5.5 for 3. */
   slideSec: number | null;
-  transition: "crossfade" | "fade_navy" | "slide" | "cut";
+  transition:
+    | "mask_reveal"
+    | "wipe_up"
+    | "crossfade"
+    | "fade_navy"
+    | "slide"
+    | "cut";
   transitionSec: number;
   /** A value slide may get its own paid photo when Claude asks for one. */
   extraPictures: boolean;

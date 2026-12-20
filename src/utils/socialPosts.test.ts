@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  needsReviewReason,
   normalizeSocialPost,
   normalizeSocialPostList,
   originSummary,
@@ -442,5 +443,16 @@ describe("publish failures", () => {
         instagram: null,
       })[0],
     ).toMatch(/being checked/);
+  });
+});
+
+describe("needsReviewReason", () => {
+  it("reads the server's NEEDS REVIEW prefix and ignores other notes", () => {
+    expect(
+      needsReviewReason("NEEDS REVIEW: slide 2 reuses slide 1's photo"),
+    ).toBe("slide 2 reuses slide 1's photo");
+    expect(needsReviewReason("NEEDS REVIEW:")).toMatch(/before approving/);
+    expect(needsReviewReason("Made by Blog Automation")).toBeNull();
+    expect(needsReviewReason(null)).toBeNull();
   });
 });

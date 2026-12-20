@@ -437,6 +437,18 @@ const failureMessage = (
   );
 };
 
+/** The server starts a draft's notes with "NEEDS REVIEW:" when a slide Reel
+ *  couldn't be made properly (no own second photo, a failed check); the
+ *  reason that follows is shown as a warning, not a footnote. */
+export const needsReviewReason = (notes: string | null | undefined) => {
+  const match = /^\s*NEEDS REVIEW:?\s*/i.exec(notes || "");
+  if (!match) return null;
+  return (
+    (notes || "").slice(match[0].length).trim() ||
+    "Check this post before approving it."
+  );
+};
+
 export const publishFailure = (
   post: Pick<SocialPost, "status" | "instagram"> &
     Partial<Pick<SocialPost, "format" | "publishSchedule" | "publishState">>,

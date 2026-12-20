@@ -26,6 +26,7 @@ import {
   ACTIVE_PUBLISH_STATES,
   PUBLISH_STATE_LABELS,
   originSummary,
+  needsReviewReason,
   publishFailure,
   publishOutcomeToast,
   socialActions,
@@ -566,11 +567,24 @@ export function ReviewDrawer({
               onChange={(event) => setNote(event.target.value)}
             />
           )}
-          {post.notes && (
-            <p className="text-xs text-neutral-600 dark:text-white/60">
-              {post.notes}
-            </p>
-          )}
+          {post.notes &&
+            (needsReviewReason(post.notes) ? (
+              <LiquidPanel className="space-y-1 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                <p role="alert" className="flex items-center gap-2 font-bold">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  Needs review: the slide Reel wasn't made
+                </p>
+                <p>{needsReviewReason(post.notes)}</p>
+                <p className="text-xs">
+                  Nothing was posted. It is a picture post for now: make a Reel
+                  with the Reel editor, or approve it as a picture.
+                </p>
+              </LiquidPanel>
+            ) : (
+              <p className="text-xs text-neutral-600 dark:text-white/60">
+                {post.notes}
+              </p>
+            ))}
           {post.checks.length > 0 && (
             <ul className="list-disc pl-5 text-xs text-amber-700 dark:text-amber-200">
               {post.checks.map((c) => (

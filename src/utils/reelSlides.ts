@@ -21,6 +21,8 @@ export const SLIDE_LIMITS = {
 } as const;
 
 export const TRANSITIONS = [
+  { id: "mask_reveal", label: "Rounded reveal" },
+  { id: "wipe_up", label: "Soft wipe up" },
   { id: "crossfade", label: "Crossfade" },
   { id: "fade_navy", label: "Fade through dark" },
   { id: "slide", label: "Gentle slide" },
