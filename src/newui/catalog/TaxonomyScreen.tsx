@@ -21,6 +21,10 @@ import {
   type Subcategory,
 } from "../../components/tabs/useCatalogScreen";
 import type { TaxonomySort } from "../../utils/productList";
+import { ZoomButton, ZoomThumb } from "../ImageLightbox";
+import { useImageLightbox } from "../useImageLightbox";
+import CatalogViewSwitch from "./CatalogViewSwitch";
+import { useCatalogView } from "./useCatalogView";
 import "../billing/invoicesScreen.css";
 import "./catalogScreens.css";
 
@@ -124,6 +128,15 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
     if (isSub) setExcludedParents([]);
   };
 
+  const [view, chooseView] = useCatalogView(
+    `aquacrm:catalog-${kind}-view`,
+    "grid",
+  );
+
+  const { show: showImages, lightbox } = useImageLightbox();
+  const photosOf = (row: Row) =>
+    (row.photos || []).map((photo) => photo?.secure_url || "");
+
   const searchRef = useRef<HTMLInputElement>(null);
   const anyDrawer =
     showProductModal ||
@@ -185,16 +198,14 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
       wrap: true,
       headerClassName: "min-w-[14rem]",
       render: (row) => {
-        const url = row.photos?.[0]?.secure_url;
         return (
           <span className="ncat-product">
-            <span className="ncat-thumb">
-              {url ? (
-                <img src={url} alt="" loading="lazy" decoding="async" />
-              ) : (
-                <Layers aria-hidden="true" />
-              )}
-            </span>
+            <ZoomThumb
+              images={photosOf(row)}
+              title={row.title || `Untitled ${copy.noun}`}
+              onOpen={showImages}
+              fallback={<Layers aria-hidden="true" />}
+            />
             <span className="ni-cell-stack">
               <strong>{row.title || `Untitled ${copy.noun}`}</strong>
               {row.description && (
@@ -367,6 +378,11 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
             </select>
             <ChevronDown aria-hidden="true" />
           </label>
+          <CatalogViewSwitch
+            view={view}
+            onChange={chooseView}
+            label={`${copy.title} view`}
+          />
           <button
             type="button"
             className="ni-icon-btn"
@@ -399,30 +415,141 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
         </div>
       )}
 
-      <AquaGenericTable
-        heading={copy.title}
-        subHeading={`${rows.length.toLocaleString("en-IN")} ${rows.length === 1 ? copy.noun : copy.plural} · select a row to edit it`}
-        columns={columns}
-        data={rows}
-        isLoading={loading && !all.length}
-        emptyMessage={
-          all.length
-            ? `No ${copy.plural} match these filters`
-            : `No ${copy.plural} yet`
-        }
-        emptyHint={
-          all.length
-            ? "Clear the filters to see them all."
-            : `Add your first ${copy.noun}.`
-        }
-        onRowClick={edit}
-        actions={actions}
-        rowFooter={renderRowActions}
-        getRowId={(row) => row.id}
-        pageSizeOptions={[25, 50, 100]}
-      />
+      {view === "table" ? (
+        <AquaGenericTable
+          cardView={false}
+          heading={copy.title}
+          subHeading={`${rows.length.toLocaleString("en-IN")} ${rows.length === 1 ? copy.noun : copy.plural} · select a row to edit it`}
+          columns={columns}
+          data={rows}
+          isLoading={loading && !all.length}
+          emptyMessage={
+            all.length
+              ? `No ${copy.plural} match these filters`
+              : `No ${copy.plural} yet`
+          }
+          emptyHint={
+            all.length
+              ? "Clear the filters to see them all."
+              : `Add your first ${copy.noun}.`
+          }
+          onRowClick={edit}
+          actions={actions}
+          rowFooter={renderRowActions}
+          getRowId={(row) => row.id}
+          pageSizeOptions={[25, 50, 100]}
+        />
+      ) : loading && !all.length ? (
+        <ul
+          className="ncat-grid"
+          aria-busy="true"
+          aria-label={`Loading ${copy.plural}`}
+        >
+          {Array.from({ length: 8 }, (_, index) => (
+            <li key={index} className="ncat-card is-skeleton is-short" />
+          ))}
+        </ul>
+      ) : rows.length === 0 ? (
+        <div className="ncat-empty">
+          <Layers aria-hidden="true" />
+          <h2>
+            {all.length
+              ? `No ${copy.plural} match these filters`
+              : `No ${copy.plural} yet`}
+          </h2>
+          {all.length ? (
+            <button
+              type="button"
+              className="ni-row-action"
+              onClick={clearFilters}
+            >
+              <FilterX aria-hidden="true" /> Clear filters
+            </button>
+          ) : (
+            <p>Add your first {copy.noun}.</p>
+          )}
+        </div>
+      ) : (
+        <ul className="ncat-grid" aria-label={copy.title}>
+          {rows.map((row) => {
+            const url = row.photos?.[0]?.secure_url;
+            const words = keywordList(row.keywords);
+            const count = productCount(row);
+            const name = row.title || `Untitled ${copy.noun}`;
+            return (
+              <li key={row.id} className="ncat-card">
+                <button
+                  type="button"
+                  className="ncat-card-main"
+                  onClick={() => edit(row)}
+                  aria-label={`Edit ${name}`}
+                >
+                  <span className="ncat-thumb is-large">
+                    {url ? (
+                      <img src={url} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <Layers aria-hidden="true" />
+                    )}
+                  </span>
+                  <strong className="ncat-card-title">{name}</strong>
+                  {isSub && (
+                    <span className="ni-muted ncat-card-sub">
+                      {categoryTitle(row.category_id) || "No parent"}
+                    </span>
+                  )}
+                  {row.description && (
+                    <span className="ni-muted ncat-card-desc">
+                      {row.description}
+                    </span>
+                  )}
+                  <span className="ncat-card-chips">
+                    <span className={`ni-chip${count ? " is-info" : ""}`}>
+                      {count.toLocaleString("en-IN")} product
+                      {count === 1 ? "" : "s"}
+                    </span>
+                    {words.slice(0, 3).map((word) => (
+                      <span key={word} className="ni-chip">
+                        {word}
+                      </span>
+                    ))}
+                    {words.length > 3 && (
+                      <span className="ni-muted">+{words.length - 3}</span>
+                    )}
+                  </span>
+                </button>
+                <ZoomButton
+                  images={photosOf(row)}
+                  title={name}
+                  onOpen={showImages}
+                />
+                <div className="ncat-card-actions">
+                  <button
+                    type="button"
+                    className="ni-row-action"
+                    onClick={() => edit(row)}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                  >
+                    <Edit2 aria-hidden="true" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="ni-icon-btn ncat-delete"
+                    aria-label={`Delete ${name}`}
+                    title="Delete"
+                    onClick={() => remove(row)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <CatalogDialogs s={s} />
+      {lightbox}
     </section>
   );
 }

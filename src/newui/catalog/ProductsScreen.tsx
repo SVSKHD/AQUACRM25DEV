@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   ChevronDown,
   Edit2,
   FilePenLine,
   FilterX,
-  LayoutGrid,
-  List,
   Package,
   Plus,
   RefreshCw,
@@ -32,6 +30,10 @@ import {
   type ProductSort,
   type StockFilter,
 } from "../../utils/productList";
+import { ZoomButton, ZoomThumb } from "../ImageLightbox";
+import { useImageLightbox } from "../useImageLightbox";
+import CatalogViewSwitch from "./CatalogViewSwitch";
+import { useCatalogView } from "./useCatalogView";
 import "../billing/invoicesScreen.css";
 import "./catalogScreens.css";
 
@@ -90,7 +92,6 @@ function PriceLine({ product }: { product: Product }) {
   );
 }
 
-type View = "grid" | "table";
 const VIEW_KEY = "aquacrm:catalog-products-view";
 
 /**
@@ -135,13 +136,10 @@ export default function ProductsScreen() {
     handleResumeProductDraft,
   } = s;
 
-  const [view, setView] = useState<View>(() =>
-    localStorage.getItem(VIEW_KEY) === "table" ? "table" : "grid",
-  );
-  const chooseView = (next: View) => {
-    setView(next);
-    localStorage.setItem(VIEW_KEY, next);
-  };
+  const [view, chooseView] = useCatalogView(VIEW_KEY, "grid");
+  const { show: showImages, lightbox } = useImageLightbox();
+  const photosOf = (product: Product) =>
+    (product.photos || []).map((photo) => photo?.secure_url || "");
 
   const searchRef = useRef<HTMLInputElement>(null);
   const anyDrawer =
@@ -234,7 +232,12 @@ export default function ProductsScreen() {
       headerClassName: "min-w-[16rem]",
       render: (row) => (
         <span className="ncat-product">
-          <ProductThumb product={row} />
+          <ZoomThumb
+            images={photosOf(row)}
+            title={row.title || "Product"}
+            onOpen={showImages}
+            fallback={<Package aria-hidden="true" />}
+          />
           <span className="ni-cell-stack">
             <strong>{row.title || "Untitled product"}</strong>
             <span className="ni-muted">
@@ -489,28 +492,11 @@ export default function ProductsScreen() {
                 PRODUCT_SORT_OPTIONS,
                 (value) => setProductSort(value as ProductSort),
               )}
-              <div
-                className="nui-segmented"
-                role="group"
-                aria-label="Product view"
-              >
-                {(
-                  [
-                    { value: "grid", label: "Grid", icon: LayoutGrid },
-                    { value: "table", label: "Table", icon: List },
-                  ] as const
-                ).map(({ value, label, icon: Icon }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={view === value}
-                    onClick={() => chooseView(value)}
-                  >
-                    <Icon aria-hidden="true" />
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <CatalogViewSwitch
+                view={view}
+                onChange={chooseView}
+                label="Product view"
+              />
               <button
                 type="button"
                 className="ni-icon-btn"
@@ -546,6 +532,7 @@ export default function ProductsScreen() {
 
           {view === "table" ? (
             <AquaGenericTable
+              cardView={false}
               heading="Products"
               subHeading="Select a row to edit it"
               columns={columns}
@@ -635,6 +622,11 @@ export default function ProductsScreen() {
                         )}
                       </span>
                     </button>
+                    <ZoomButton
+                      images={photosOf(product)}
+                      title={product.title || "Product"}
+                      onOpen={showImages}
+                    />
                     <div className="ncat-card-actions">
                       <button
                         type="button"
@@ -739,6 +731,7 @@ export default function ProductsScreen() {
       )}
 
       <CatalogDialogs s={s} />
+      {lightbox}
     </section>
   );
 }

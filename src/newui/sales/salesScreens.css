@@ -177,3 +177,33 @@
 .no-empty-title {
   font-weight: 650;
 }
+/* Status select and actions: part of the card's column, or one line under
+   a table row. */
+.no-controls {
+  display: contents;
+}
+.aqua-row-footer .no-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.aqua-row-footer .no-status {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.aqua-row-footer .no-status .ni-filter {
+  width: auto;
+}
+.aqua-row-footer .no-actions {
+  flex: 1;
+  margin-top: 0;
+  padding-top: 0;
+}
+.aqua-row .no-number span {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

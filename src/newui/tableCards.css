@@ -1,0 +1,108 @@
+/* Cards view of AquaGenericTable inside /app (invoiceTable.tsx). */
+.aqua-view-switch {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  margin: 0;
+  white-space: nowrap;
+}
+.aqua-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.aqua-view-switch svg {
+  width: 16px;
+  height: 16px;
+}
+.aqua-gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aqua-gcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-size: 0.8125rem;
+  transition:
+    border-color var(--dur-micro, 120ms) ease,
+    box-shadow var(--dur-micro, 120ms) ease;
+}
+.aqua-gcard.is-clickable {
+  cursor: pointer;
+}
+.aqua-gcard.is-clickable:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-2);
+}
+.aqua-gcard.is-selected {
+  border-color: var(--accent);
+}
+.aqua-gcard.is-skeleton {
+  min-height: 180px;
+  cursor: default;
+}
+.aqua-gcard-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.aqua-gcard-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.aqua-gcard-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+.aqua-gcard-fields > div {
+  min-width: 0;
+}
+.aqua-gcard-fields dt {
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+.aqua-gcard-fields dd {
+  margin: 2px 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.aqua-gcard-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.aqua-gcard-foot .ni-row-actions {
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aqua-gcard {
+    transition: none;
+  }
+}
+/* Money and numbers are right-aligned in table cells; in a card they sit
+   under their label. */
+.aqua-gcard-fields dd,
+.aqua-gcard-fields dd * {
+  text-align: left;
+}
+.aqua-gcard-foot:empty {
+  display: none;
+}

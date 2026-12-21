@@ -1,5 +1,20 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-21 — New UI: Cards | Table on every list; bigger pictures that enlarge
+
+- What:
+  - Every list in `/app` built on `AquaGenericTable` (invoices, quotations, pre-invoices, GST register, leads, deals, activities, customers, broadcasts, service reminders, stock, jobs, environment, commerce admin, live analytics, the SEO tables) gets a Cards | Table switch beside the record count. Cards show the first column as the title, the other columns as label / value pairs, and the row's actions underneath; clicking a card does what clicking the row does. Same filters, sorting, paging and selection. The choice is remembered per list in this browser; the default stays Table. On phones the existing card layout is unchanged (no switch there).
+  - Categories and Subcategories get their own cards (picture, title, parent category, description, product count, keywords, Edit / Delete) besides the table, like Products. Products' and Blogs' switch now says "Cards | Table". Orders (cards only before) gets a table: order ID (copy), customer, products, dates, total, status chips, with the status select and actions under each row. Each screen remembers its choice; cards are the default there.
+  - Pictures: in the Products, Categories, Subcategories and Blogs tables the picture on the left is bigger (64px) and opens an enlarged view on click (the click doesn't open the editor). Cards have an enlarge button on the picture's corner. The enlarged view shows the picture large, every picture of the item with previous / next (buttons or arrow keys) and a strip to pick one, and "Open full size". Escape closes it and focus goes back.
+- How: `AquaGenericTable` takes `cardView` (default on; off where a screen has its own cards) and `viewKey`; the switch shows only with the new-UI look (`useDrawerLook() === "newui"`), so classic tables are unchanged. Styles `newui/tableCards.css`. `newui/useImageLightbox.tsx` (one dialog per screen, on `NuiDialog`), `newui/ImageLightbox.tsx` (`ZoomThumb`, `ZoomButton`), `newui/imageLightbox.css`. `newui/catalog/CatalogViewSwitch.tsx` + `useCatalogView.ts` for the screens with their own cards. Orders' `OrderControls` is the status select and actions, shared by card and row.
+- Files:
+  - New: src/newui/{useImageLightbox.tsx,ImageLightbox.tsx,imageLightbox.css,tableCards.css}, src/newui/catalog/{CatalogViewSwitch.tsx,useCatalogView.ts}.
+  - Changed: src/components/modular/invoices/invoiceTable.tsx, src/newui/NewApp.tsx, src/newui/catalog/{ProductsScreen.tsx,TaxonomyScreen.tsx,catalogScreens.css}, src/newui/content/{BlogsScreen.tsx,contentScreens.css}, src/newui/sales/{OrdersScreen.tsx,salesScreens.css}.
+- Why: user asked for card and table views for categories and products and then every list, and a clear left picture that enlarges.
+- Watch:
+  - Not lists of records, so no switch: Social posts and Image studio (cards), the slot board, WhatsApp conversations, settings forms.
+  - Checked in a browser with fixture data only (desktop light and dark, phone): Products, Categories, Subcategories, Orders and Invoices in both views, enlarge from a table row and a card, picture 2 of 2, Escape and focus return, and Cards on 13 more lists (most with empty fixture data; Site data and Live analytics didn't load with the generic fixture). Nothing was saved. No DOM tests.
+
 ### 2026-12-21 — New UI: Social → Posts and Image studio rebuilt, with motion
 
 - What:
@@ -410,21 +425,3 @@
   - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
   - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
   - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
-
-- What: `/app/content/slots` now renders `SlotBoardScreen`:
-  - Header "Blog automation" with the Day picker and Refresh; a summary line (slots drafted, jobs needing attention in red, spare posts ready, last update).
-  - The load error and the "Automation is off" notice with Open settings (opens Content → Automation settings in the new UI).
-  - Health and watchdog card: blog job and watchdog lines (failed in red), findings, Cloudinary / disk use; Check now and Run blog job now with settings.manage, as classic.
-  - Slots: topic mix line, one card per slot (status chip, 6-step bar with failed / current steps, what is happening, banner or illustration, title / topic, words, attempts, last error, warnings), and the planned slots that have no job.
-  - Card actions as classic: Open draft / Open in Social Posts, Details (job drawer), Retry or Resume, Run now, Skip (asks first), History.
-  - Sections for Instagram posts (Open Social Posts), Images for existing blogs (Add images to blogs with settings.manage) and Spare posts.
-- How: `components/tabs/useSlotBoardScreen.ts` holds the loader, 30-second refresh, actions and confirm, moved unchanged from `ContentSlotBoard`. `SlotBoardDialogs` (exported from ContentSlotBoard.tsx) holds the job drawer, banner drawer and skip confirm. `modular/content/contentHealth.ts` holds `jobLineState` and `useHealthRun`, moved from ContentHealthPanel. The classic board keeps its layout.
-- Files:
-  - New: src/newui/content/SlotBoardScreen.tsx, src/components/tabs/useSlotBoardScreen.ts, src/components/modular/content/contentHealth.ts.
-  - Changed: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentHealthPanel.tsx, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - The drawers keep their classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one Retry went to a mock, the skip confirm was cancelled. No DOM tests.
