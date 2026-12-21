@@ -1,0 +1,684 @@
+/*
+ * Social → Posts and Image studio in the new UI. Cards are opaque surfaces
+ * (no blur on scrolling content); only transform and opacity animate.
+ */
+
+/* ---------- Accounts ---------- */
+.nsoc-accounts {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.nsoc-accounts > * {
+  min-width: 0;
+  margin: 0 !important;
+}
+@media (min-width: 1100px) {
+  .nsoc-accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* ---------- Toolbar and segmented filter with a gliding pill ---------- */
+.nsoc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.nsoc-count {
+  font-variant-numeric: tabular-nums;
+}
+.nsoc-toolbar .ni-icon-btn {
+  margin-left: auto;
+}
+.nsoc-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--control-fill);
+}
+.nsoc-seg button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+.nsoc-seg button:hover {
+  color: var(--text);
+}
+.nsoc-seg button:active .nsoc-seg-text {
+  transform: scale(0.97);
+}
+.nsoc-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nsoc-seg button[aria-pressed="true"] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+html.dark .nui .nsoc-seg button[aria-pressed="true"] {
+  color: var(--text);
+}
+.nsoc-seg-glider {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+html.dark .nui .nsoc-seg-glider {
+  background: var(--control-fill-hover);
+}
+.nsoc-seg-text {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.nsoc-seg-text svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nsoc-error {
+  margin-bottom: 14px;
+}
+
+/* ---------- Post grid ---------- */
+.nsoc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+.nsoc-grid.is-refreshing {
+  opacity: 0.72;
+}
+.nsoc-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+  transition:
+    box-shadow var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard);
+}
+.nsoc-card:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-2);
+}
+.nsoc-card.is-skeleton {
+  min-height: 380px;
+  background:
+    linear-gradient(var(--skeleton), var(--skeleton)) 12px 12px /
+      calc(100% - 24px) 62% no-repeat,
+    var(--card-fill);
+}
+.nsoc-card-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nsoc-card-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.nsoc-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.nsoc-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(1.015);
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+.nsoc-media.is-loaded img {
+  opacity: 1;
+  transform: scale(1);
+}
+.nsoc-card-main:hover .nsoc-media.is-loaded img {
+  transform: scale(1.025);
+}
+.nsoc-media.is-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.nsoc-media.is-empty svg {
+  width: 32px;
+  height: 32px;
+}
+.nsoc-media-tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: rgba(11, 31, 51, 0.72);
+  color: #fff;
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+.nsoc-media-tag svg {
+  width: 13px;
+  height: 13px;
+}
+.nsoc-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 4px;
+  min-width: 0;
+}
+.nsoc-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nsoc-card-title {
+  min-width: 0;
+  font-size: var(--type-body);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.nsoc-card-main:hover .nsoc-card-title {
+  color: var(--accent-text);
+}
+.nsoc-status {
+  flex: none;
+}
+.nsoc-card-origin,
+.nsoc-planned {
+  font-size: var(--type-caption);
+}
+.nsoc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.nsoc-badges .ni-chip {
+  font-size: var(--type-caption);
+}
+.nsoc-caption {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--type-table);
+  white-space: pre-line;
+}
+.nsoc-card-foot {
+  padding: 10px 14px 14px;
+}
+
+.nsoc-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  border-radius: var(--r-card);
+  border: 1px dashed var(--line-2);
+  color: var(--text-2);
+  text-align: center;
+}
+.nsoc-empty svg {
+  width: 28px;
+  height: 28px;
+}
+.nsoc-empty p {
+  max-width: 46ch;
+  margin: 0;
+}
+
+.nsoc-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* ---------- Pipeline ---------- */
+.nsoc-pipe {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nsoc-pipe-step {
+  min-width: 0;
+}
+.nsoc-pipe-rail {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+}
+.nsoc-pipe.is-compact .nsoc-pipe-rail {
+  height: 4px;
+}
+.nsoc-pipe-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--good);
+  transform-origin: left center;
+}
+.is-working > .nsoc-pipe-rail .nsoc-pipe-fill,
+.is-current > .nsoc-pipe-rail .nsoc-pipe-fill {
+  background: var(--accent);
+}
+.is-current > .nsoc-pipe-rail .nsoc-pipe-fill {
+  opacity: 0.55;
+}
+.is-failed > .nsoc-pipe-rail .nsoc-pipe-fill {
+  background: var(--bad);
+}
+/* While the server works on a step, a soft sheen travels along the rail. */
+.is-working > .nsoc-pipe-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: nsoc-sheen 1.6s var(--ease-in-out) infinite;
+}
+@keyframes nsoc-sheen {
+  to {
+    transform: translateX(260%);
+  }
+}
+.nsoc-pipe-label {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.is-done > .nsoc-pipe-label {
+  color: var(--text);
+}
+.is-working > .nsoc-pipe-label,
+.is-current > .nsoc-pipe-label {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+html.dark .nui .is-working > .nsoc-pipe-label,
+html.dark .nui .is-current > .nsoc-pipe-label {
+  color: var(--text);
+}
+.is-failed > .nsoc-pipe-label {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* ---------- Image studio ---------- */
+.nst-h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 650;
+}
+.nst-h2 svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+.nst-notready {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.nst-notready > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.nst-notready ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.nst-compose {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nst-compose-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.nst-note {
+  margin-top: 12px;
+}
+.nst-field-error {
+  margin: 4px 0 0;
+  color: var(--bad);
+  font-size: var(--type-caption);
+}
+.nst-compose-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+.nst-compose-foot .ni-muted {
+  font-size: var(--type-caption);
+}
+.nst-queue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 10px;
+}
+.nst-queue {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nst-job {
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nst-job.is-skeleton {
+  min-height: 150px;
+  background:
+    linear-gradient(var(--skeleton), var(--skeleton)) 16px 18px / 55% 14px
+      no-repeat,
+    linear-gradient(var(--skeleton), var(--skeleton)) 16px 52px /
+      calc(100% - 32px) 6px no-repeat,
+    var(--card-fill);
+}
+.nst-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.nst-job-titles {
+  min-width: 0;
+}
+.nst-job-title {
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.nst-job-meta {
+  margin: 2px 0 0;
+  font-size: var(--type-caption);
+}
+.nst-chip {
+  gap: 5px;
+}
+.nst-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.nst-activity {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--info-bg);
+  color: var(--info);
+}
+.nst-activity > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.nst-activity p {
+  margin: 0;
+}
+.nst-activity .ni-muted {
+  font-size: var(--type-caption);
+}
+.nst-activity-text {
+  font-weight: 600;
+}
+.nst-problem {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+}
+.nst-problem.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.nst-problem.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.nst-problem > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.nst-problem p {
+  margin: 0;
+}
+.nst-tech {
+  margin-top: 4px;
+  font-size: var(--type-caption);
+}
+.nst-tech summary {
+  cursor: pointer;
+}
+.nst-tech p {
+  overflow-wrap: anywhere;
+}
+.nst-job-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+@media (min-width: 720px) {
+  .nst-job-body {
+    grid-template-columns: minmax(0, 1fr) 288px;
+  }
+}
+.nst-concept {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--type-body);
+}
+.nst-concept p {
+  margin: 0;
+}
+.nst-concept .ni-muted {
+  font-size: var(--type-caption);
+}
+.nst-headline {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+.nst-headline-text {
+  font-weight: 650;
+}
+.nst-eyebrow {
+  letter-spacing: 0.02em;
+}
+.nst-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.nst-caption {
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.nst-concept-skel {
+  display: grid;
+  gap: 8px;
+}
+.nst-concept-skel .ni-skel {
+  height: 12px;
+}
+.nst-concept-skel .ni-skel:nth-child(1) {
+  width: 30%;
+}
+.nst-concept-skel .ni-skel:nth-child(2) {
+  width: 70%;
+}
+.nst-concept-skel .ni-skel:nth-child(3) {
+  width: 85%;
+}
+.nst-cost {
+  font-size: var(--type-caption);
+}
+.nst-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+.nst-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.nst-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-caption);
+}
+.nst-busy svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 640px) {
+  .nsoc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nsoc-seg {
+    width: 100%;
+  }
+  .nsoc-seg button {
+    flex: 1 1 auto;
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsoc-media img,
+  .nsoc-seg-text,
+  .nsoc-grid {
+    transition: none;
+  }
+  .nsoc-media img,
+  .nsoc-card-main:hover .nsoc-media.is-loaded img {
+    transform: none;
+  }
+  .is-working > .nsoc-pipe-rail::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* The campaign board's badges are single-line; on a phone a long one ran
+   past the card. Let them wrap inside their column here. */
+.nsoc .liquid-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

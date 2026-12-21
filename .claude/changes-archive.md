@@ -1,5 +1,19 @@
 # Change log archive
 
+### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
+
+- What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
+  - Header "Page SEO" with Create page SEO (N).
+  - Search pill ("/" focuses it): searches on the server as classic does (page 1, every keystroke). Status pill (Active / Disabled, narrows the loaded page), Refresh.
+  - Table: Page (page key, route), Search preview (title, canonical URL or route, description or "No description provided"), Social (Configured / Default), Status chip. Edit and Disable / Enable under each row (same update call and toast as classic); a row click edits. Server pages with Previous / Next.
+  - The create/edit form opens in a drawer (classic shows it under the list).
+- How: `CommerceAdminScreen` gets the `seo` view (copy, columns, actions, status from `active`); its search box uses the hook's server search for this view only. The form is the shared `CommerceAdminForm` SEO form. The classic Commerce Admin tab is unchanged.
+- Files: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Blogs rebuilt in the prototype design
 
 - What: `/app/content/blogs` now renders `BlogsScreen`:
