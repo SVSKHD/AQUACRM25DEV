@@ -1,5 +1,16 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-21 — New UI is the default after sign-in
+
+- What: signing in, `/` and `/dashboard` now open the new UI (`/app`). Classic `?tab=` links open the same screen in the new UI. "Classic UI" in the new profile menu still switches to classic and is remembered in this browser; opening `/app` switches back.
+- How: `getUiPreference()` returns "classic" only when the browser stored "classic"; anything else (nothing stored yet) is "new". Routing in App.tsx is unchanged.
+- Files: src/newui/uiPreference.ts.
+- Why: user ran DEV1 and still landed on the classic UI.
+- Watch:
+  - Everyone who never picked a UI moves to the new UI; anyone who chose "Classic UI" stays on classic.
+  - Social posts / studio / settings still show the classic layout inside the new shell.
+  - Checked in a browser with fixture data: `/`, `/dashboard`, `/dashboard?tab=products`, the Classic UI switch and a later `/dashboard` visit. No DOM tests.
+
 ### 2026-12-17 — New UI: GST filing, Live analytics and Sales report rebuilt in the prototype design; Sales report load fix
 
 - What:
@@ -480,21 +491,3 @@
   - The drawers and delete confirm keep their classic look. The prototype's Columns picker and "…" row menu aren't built.
   - The Category pill picks one category; a several-category pick made otherwise shows as "Several".
   - Checked in a browser with fixture data only (desktop, phone, dark, classic, Blogs); nothing was saved or deleted. No DOM tests.
-
-### 2026-12-16 — New UI: Customers → Broadcasts rebuilt in the prototype design (Customers workspace done)
-
-- What: `/app/customers/broadcasts` now renders `BroadcastsScreen`:
-  - Header "Broadcasts" with New broadcast (N; opens the same bulk compose dialog).
-  - 3 summary cards: Total customers, High-value customers ("₹50,000 or more invoiced"), Messages sent. Same counts as classic.
-  - Search pill ("/" focuses it; same client filter as classic) and Refresh (reloads customers and history with the same calls).
-  - Table of customers built from invoices (highest spend first, as classic): Customer, Phone ("No phone"), Email, Total spent. Send WhatsApp under each row (disabled without a phone); a row click opens the same single-message dialog when there is a phone. Paging 10/25/50.
-  - Message history: title, recipients ("High value (₹50,000+)", All, Selected), count, time, message, Sent/Draft chip and delete (same browser confirm).
-- How: `components/tabs/useBroadcastsScreen.ts` holds the types, helpers, loaders, bulk send (confirm, 3 at a time, failure list, history record) and single send, moved unchanged from `NotificationsTab`. `BroadcastDialogs` (exported from NotificationsTab.tsx) holds the single-message and compose dialogs. The classic tab keeps its layout on top of them.
-- Files:
-  - New: src/newui/customers/BroadcastsScreen.tsx, src/components/tabs/useBroadcastsScreen.ts.
-  - Changed: src/components/tabs/NotificationsTab.tsx, src/newui/customers/customersScreen.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked to continue with Broadcasts.
-- Watch:
-  - The dialogs keep their classic look. The prototype's row checkboxes ("Bulk message (N)") and Columns picker aren't built; recipients are still picked in the compose dialog.
-  - Pre-existing (both UIs): customers with neither email nor phone share the empty key in the compose recipient list, so React warns and ticking one ticks both.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was sent and the delete confirm was dismissed. No DOM tests.

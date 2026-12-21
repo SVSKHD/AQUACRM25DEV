@@ -1,7 +1,7 @@
 /*
- * Which UI a signed-in user lands on. The classic UI stays the default while
- * screens move to the new UI; opening /app switches the preference to "new",
- * "Classic UI" in the new profile menu switches it back.
+ * Which UI a signed-in user lands on. The new UI is the default; "Classic UI"
+ * in the new profile menu switches to classic and is remembered, and opening
+ * /app switches back to the new UI.
  */
 
 export type UiPreference = "classic" | "new";
@@ -10,9 +10,9 @@ const KEY = "aquacrm:ui";
 
 export function getUiPreference(): UiPreference {
   try {
-    return localStorage.getItem(KEY) === "new" ? "new" : "classic";
+    return localStorage.getItem(KEY) === "classic" ? "classic" : "new";
   } catch {
-    return "classic";
+    return "new";
   }
 }
 
