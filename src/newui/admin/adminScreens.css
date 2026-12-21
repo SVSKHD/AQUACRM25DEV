@@ -1,0 +1,265 @@
+/* Admin → Coupons, Payments, Referrals, Staff, Roles, Audit log (new UI).
+   Shares the ni-* screen classes from billing/invoicesScreen.css. */
+
+.nadm-system {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.nadm-id {
+  overflow-wrap: anywhere;
+}
+
+.nadm-card,
+.nadm-list {
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+  padding: 14px 16px;
+}
+
+.nadm-card-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nadm-empty {
+  margin: 0;
+  padding: 18px 4px;
+  color: var(--text-2);
+}
+
+.nadm-list ul,
+.nadm-gateways {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nadm-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.nadm-list li:last-child {
+  border-bottom: 0;
+}
+.nadm-list li .ni-row-actions {
+  margin-left: auto;
+}
+
+.nadm-gateways li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--control-fill);
+  color: var(--text);
+}
+
+.nadm-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.nadm-switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  transition: background-color 160ms ease;
+}
+.nadm-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 160ms ease;
+}
+.nadm-switch[aria-checked="true"] .nadm-switch-track {
+  background: var(--accent);
+}
+.nadm-switch[aria-checked="true"] .nadm-switch-thumb {
+  transform: translateX(18px);
+}
+.nadm-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+
+.nadm-form .commerce-form {
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nadm-switch-track,
+  .nadm-switch-thumb {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nadm-gateways li {
+    flex-wrap: wrap;
+  }
+}
+
+.nadm-status {
+  text-transform: capitalize;
+}
+
+/* Admin → Scheduled jobs */
+.nadm-switch.is-compact {
+  min-height: 32px;
+}
+.nadm-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.njob-desc {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 28rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.njob-failed {
+  color: var(--bad);
+  font-size: 12px;
+}
+.njob-error {
+  margin: 0;
+}
+.nadm-locked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 36rem;
+  color: var(--text-2);
+}
+.nadm-locked p {
+  margin: 0;
+}
+.nadm-locked svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* Admin → Environment */
+.nenv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  font-weight: 500;
+}
+.nenv-note > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.nenv-note > p,
+.nenv-note > div {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.nenv-note .nui-pill-btn,
+.nenv-note .ni-icon-btn {
+  flex: none;
+  color: inherit;
+}
+.nenv-note.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.nenv-note.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.nenv-note.is-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.nenv-note-title {
+  margin: 0;
+  font-weight: 600;
+}
+.nenv-failed {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.nenv-help {
+  max-width: 60rem;
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.nenv-help code,
+.nadm-locked code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.nenv-key {
+  overflow-wrap: anywhere;
+}
+.nenv-value {
+  overflow-wrap: anywhere;
+}
+.nenv-value.is-bad {
+  color: var(--bad);
+}
+.nenv-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Admin → Page SEO: search result preview */
+.nadm-serp {
+  display: grid;
+  gap: 2px;
+  max-width: 44rem;
+}
+.nadm-serp strong {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nadm-serp-url {
+  color: var(--good);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}

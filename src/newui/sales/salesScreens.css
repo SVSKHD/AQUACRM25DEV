@@ -1,0 +1,179 @@
+/* Sales → Leads, Deals, Activities and Orders. Share the .ni-* layout of the Billing screens
+   (../billing/invoicesScreen.css). */
+.nl-overdue,
+.nd-lost {
+  color: var(--bad);
+  font-weight: 600;
+}
+.nl-overdue {
+  white-space: nowrap;
+}
+.nd-notes {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 28rem;
+}
+.na-done {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+.na-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.na-type svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-2);
+}
+
+/* Orders: day switch inside the filter row, status message, order cards. */
+.ni-filterbar .nui-segmented {
+  margin: 0;
+}
+.ni-filter input[type="date"] {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+.no-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--r-control);
+  font-weight: 500;
+}
+.no-feedback.is-good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.no-feedback.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.no-feedback .ni-icon-btn {
+  color: inherit;
+}
+.no-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.no-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.no-card p {
+  margin: 0;
+}
+.no-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: var(--r-pill);
+  color: var(--text);
+  font-weight: 600;
+}
+.no-number:hover {
+  background: var(--control-fill-hover);
+}
+.no-number:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.no-number svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--text-2);
+}
+.no-number span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.no-customer {
+  font-weight: 650;
+}
+.no-products {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.no-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+.no-facts dt {
+  color: var(--text-2);
+}
+.no-facts dd {
+  margin: 0;
+  text-align: right;
+}
+.no-status {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.no-status .ni-filter {
+  width: 100%;
+}
+.no-status select {
+  flex: 1;
+}
+.no-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.no-invoice {
+  margin-left: auto;
+}
+.no-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 16px;
+  border-radius: var(--r-card);
+  border: 1px dashed var(--line);
+  text-align: center;
+}
+.no-empty p {
+  margin: 0;
+}
+.no-empty svg {
+  width: 40px;
+  height: 40px;
+  color: var(--text-2);
+}
+.no-empty-title {
+  font-weight: 650;
+}

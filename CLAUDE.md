@@ -61,6 +61,7 @@ Details per component: `.claude/map.md` (read only the section you need).
 | `src/pages`                            | 12    | TODO                                                                         |
 | `src/pages/dynamicInvoiceComponents`   | 9     | TODO                                                                         |
 | `src/services`                         | 25    | TODO                                                                         |
+| `src/newui`                            | 10    | New UI shell (prototype 1) at /app: workspaces, dock, Ctrl K, classic ⇄ new  |
 | `src/styles`                           | 5     | TODO                                                                         |
 | `src/utils`                            | 51    | TODO                                                                         |
 | `(root)`                               | 10    | TODO                                                                         |

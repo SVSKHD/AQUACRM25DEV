@@ -1,0 +1,279 @@
+/* Catalog → Products / Categories / Subcategories (new UI). */
+.ncat-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--r-control);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 500;
+}
+.ncat-stat-btn {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ni-stat:has(.ncat-stat-btn[aria-pressed="true"]) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ncat-stat-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.ncat-sections {
+  margin: 0 0 12px;
+}
+.ncat-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.ncat-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ncat-thumb {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--control-fill);
+  color: var(--text-2);
+}
+.ncat-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ncat-thumb svg {
+  width: 18px;
+  height: 18px;
+}
+.ncat-thumb.is-large {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--r-card) - 6px);
+}
+.ncat-thumb.is-large svg {
+  width: 32px;
+  height: 32px;
+}
+.ncat-price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.ncat-price s {
+  font-size: 0.8125rem;
+}
+.ncat-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.ncat-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ncat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ncat-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.ncat-card.is-inactive .ncat-thumb {
+  opacity: 0.55;
+}
+.ncat-card.is-skeleton {
+  min-height: 330px;
+  background: var(--control-fill);
+  animation: ncat-pulse 1.4s ease-in-out infinite;
+}
+@keyframes ncat-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ncat-card.is-skeleton {
+    animation: none;
+  }
+}
+.ncat-card-main {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ncat-card-main:hover .ncat-card-title {
+  color: var(--accent-text);
+}
+.ncat-card-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--r-card);
+}
+.ncat-card-title {
+  margin-top: 4px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ncat-card-sub {
+  font-size: 0.8125rem;
+}
+.ncat-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ncat-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 6px 4px;
+  border-top: 1px solid var(--line);
+}
+.ncat-delete {
+  color: var(--bad);
+}
+.ncat-empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 48px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-card);
+  color: var(--text-2);
+  text-align: center;
+}
+.ncat-empty svg {
+  width: 32px;
+  height: 32px;
+}
+.ncat-empty h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.ncat-empty p {
+  max-width: 28rem;
+  margin: 0;
+}
+.ncat-drafts ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ncat-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+}
+.ncat-draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ncat-missing {
+  color: var(--bad);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .ncat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+/* Grid | Table switch inside the filter row: icon and label on one line. */
+.ni-filters:has(.nui-segmented) {
+  align-items: center;
+}
+.ni-filters .nui-segmented {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  margin: 0;
+  white-space: nowrap;
+}
+.ni-filters .nui-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ni-filters .nui-segmented svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Catalog → Stock */
+.nst-history {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+.nst-history .is-up {
+  color: var(--good);
+}
+.nst-history .is-down {
+  color: var(--bad);
+}
+.nst-id,
+.nst-history > * {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

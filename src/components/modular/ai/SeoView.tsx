@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,15 +11,10 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
-import {
-  claudeStatusFor,
-  needsClaudeFill,
-  useClaudeSeoFill,
-} from "../seo/useClaudeSeoFill";
-import { pickClaudeFillTargets } from "../../../utils/seoClaudeFill";
 import type {
-  SeoRecord,
+  SeoReadinessItem,
   SeoReadinessReport,
+  SeoRecord,
 } from "../../../services/seoService";
 import type { ReadinessChange } from "../../../hooks/useSiteData";
 import type {
@@ -27,79 +22,32 @@ import type {
   KeywordStatus,
   SiteAnalysis,
 } from "../../../utils/siteAnalysis";
+import type { KeyphraseReport } from "../../../utils/keyphrases";
 import KeywordSuggestions from "./KeywordSuggestions";
 import PageFixPanel from "./PageFixPanel";
 import ChangeBanner from "./ChangeBanner";
 import KeyphrasePanel from "./KeyphrasePanel";
 import CoverageReport, { CoverageSummary } from "./CoverageReport";
-import { analyzeKeyphrases } from "../../../utils/keyphrases";
-import {
-  computeCoverage,
-  diffCoverage,
-  loadBaseline,
-  saveBaseline,
-  type CoverageSnapshot,
-} from "../../../utils/seoCoverage";
 import { Pill, RouteLink, ScoreBar, StatCard, TypeBadge } from "./SiteParts";
+import {
+  KEYWORD_PAGE_TYPE_OPTIONS,
+  KEYWORD_SOURCE_OPTIONS,
+  KEYWORD_STATUS_OPTIONS,
+  ORDER_OPTIONS,
+  PAGE_SIZE,
+  PAGE_TYPE_OPTIONS,
+  PRIORITY_OPTIONS,
+  useKeywordTable,
+  usePageRankings,
+  useSeoCoverage,
+  type SeoViewProps,
+} from "./useSeoKeywords";
 import {
   LiquidButton,
   LiquidDropdown,
   LiquidIconButton,
   LiquidInput,
 } from "../../ui/liquid";
-
-const PAGE_SIZE = 50;
-
-const KEYWORD_STATUS_OPTIONS = [
-  { value: "", label: "All statuses" },
-  { value: "failing", label: "Failing" },
-  { value: "weak", label: "Weak" },
-  { value: "strong", label: "Strong" },
-];
-
-const PAGE_TYPE_OPTIONS = [
-  { value: "", label: "All page types" },
-  { value: "product", label: "Products" },
-  { value: "category", label: "Categories" },
-  { value: "subcategory", label: "Subcategories" },
-  { value: "blog", label: "Blogs" },
-  { value: "static", label: "Static pages" },
-];
-
-const KEYWORD_PAGE_TYPE_OPTIONS = [
-  ...PAGE_TYPE_OPTIONS,
-  { value: "custom", label: "Custom SEO pages" },
-];
-
-const KEYWORD_SOURCE_OPTIONS = [
-  { value: "", label: "SEO & catalog keywords" },
-  { value: "seo", label: "SEO record keywords" },
-  { value: "content", label: "Catalog keywords only" },
-];
-
-const ORDER_OPTIONS = [
-  { value: "worst", label: "Worst first" },
-  { value: "best", label: "Best first" },
-];
-
-const PRIORITY_OPTIONS = [
-  { value: "", label: "All priorities" },
-  { value: "P0", label: "P0 critical" },
-  { value: "P1", label: "P1 high" },
-  { value: "P2", label: "P2 medium" },
-  { value: "P3", label: "P3 ready" },
-];
-
-interface SeoViewProps {
-  analysis: SiteAnalysis;
-  readiness: SeoReadinessReport | null;
-  records: SeoRecord[];
-  change: ReadinessChange | null;
-  seoError: string;
-  onSeoRecordSaved: (record: SeoRecord) => void;
-  onSeoRecordsSaved: (records: SeoRecord[]) => void;
-  onCatalogChanged: () => void;
-}
 
 export default function SeoView({
   analysis,
@@ -114,47 +62,15 @@ export default function SeoView({
   const [segment, setSegment] = useState<"coverage" | "keywords" | "pages">(
     "coverage",
   );
-  const keywords = analysis.keywords;
-  const coverage = useMemo(
-    () => computeCoverage(analysis, readiness, records),
-    [analysis, readiness, records],
-  );
-  const [baseline, setBaseline] = useState<CoverageSnapshot | null>(
-    loadBaseline,
-  );
-  // The first complete load becomes the baseline that later fixes are measured against.
-  useEffect(() => {
-    if (baseline || !coverage.complete || seoError) return;
-    saveBaseline(coverage.snapshot);
-    setBaseline(coverage.snapshot);
-  }, [baseline, coverage, seoError]);
-  const resetBaseline = () => {
-    saveBaseline(coverage.snapshot);
-    setBaseline(coverage.snapshot);
-  };
-  const coverageChanges = useMemo(
-    () => (baseline ? diffCoverage(baseline, coverage) : []),
-    [baseline, coverage],
-  );
-  // Readiness joins records to pages by exact pageKey; anything else is silently ignored.
-  const uncounted = useMemo(() => {
-    if (!readiness) return [];
-    const keys = new Set(readiness.items.map((item) => item.pageKey));
-    return records.filter((record) => !keys.has(record.pageKey));
-  }, [readiness, records]);
-  const counts = useMemo(
-    () => ({
-      strong: keywords.filter((row) => row.status === "strong").length,
-      weak: keywords.filter((row) => row.status === "weak").length,
-      failing: keywords.filter((row) => row.status === "failing").length,
-      average: keywords.length
-        ? Math.round(
-            keywords.reduce((sum, row) => sum + row.score, 0) / keywords.length,
-          )
-        : 0,
-    }),
-    [keywords],
-  );
+  const {
+    keywords,
+    coverage,
+    baseline,
+    resetBaseline,
+    coverageChanges,
+    uncounted,
+    counts,
+  } = useSeoCoverage({ analysis, readiness, records, seoError });
 
   return (
     <div className="space-y-4">
@@ -321,34 +237,22 @@ function KeywordTable({
   onSeoRecordSaved: (record: SeoRecord) => void;
   onCatalogChanged: () => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"" | KeywordStatus>("");
-  const [type, setType] = useState("");
-  const [source, setSource] = useState("");
-  const [order, setOrder] = useState<"worst" | "best">("worst");
+  const {
+    search,
+    setSearch,
+    status,
+    setStatus,
+    type,
+    setType,
+    source,
+    setSource,
+    order,
+    setOrder,
+    rankById,
+    rows,
+  } = useKeywordTable(analysis);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
-
-  // Rank is the position by score across all keywords, independent of filters.
-  const rankById = useMemo(
-    () => new Map(analysis.keywords.map((row, index) => [row.id, index + 1])),
-    [analysis.keywords],
-  );
-
-  const rows = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const filtered = analysis.keywords.filter(
-      (row) =>
-        (!status || row.status === status) &&
-        (!type || row.type === type) &&
-        (!source || row.source === source) &&
-        (!needle ||
-          row.keyword.toLowerCase().includes(needle) ||
-          row.pageTitle.toLowerCase().includes(needle) ||
-          row.route.toLowerCase().includes(needle)),
-    );
-    return order === "best" ? filtered : [...filtered].reverse();
-  }, [analysis.keywords, search, status, type, source, order]);
 
   return (
     <div className="glass-card overflow-hidden border border-slate-200 shadow-xl dark:border-white/10">
@@ -548,7 +452,7 @@ function KeywordTable({
   );
 }
 
-function KeywordDetail({
+export function KeywordDetail({
   row,
   analysis,
   onSeoRecordSaved,
@@ -649,7 +553,7 @@ function KeywordDetail({
   );
 }
 
-function ScoreDelta({
+export function ScoreDelta({
   change,
   pageKey,
 }: {
@@ -686,55 +590,26 @@ function PageTable({
   onSeoRecordsSaved: (records: SeoRecord[]) => void;
   onCatalogChanged: () => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState("");
-  const [priority, setPriority] = useState("");
-  const { openClaudeFill, claudeFillDialog } = useClaudeSeoFill({
-    records,
-    onSaved: onSeoRecordsSaved,
-  });
+  const {
+    search,
+    setSearch,
+    type,
+    setType,
+    priority,
+    setPriority,
+    openClaudeFill,
+    claudeFillDialog,
+    rankByKey,
+    keywordsByPage,
+    recordByKey,
+    keyphrases,
+    rows,
+    claudeTarget,
+    fillable,
+    visibleClaudeTargets,
+  } = usePageRankings({ analysis, readiness, records, onSeoRecordsSaved });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
-
-  const ranked = useMemo(
-    () =>
-      [...(readiness?.items || [])].sort(
-        (a, b) => b.score - a.score || a.title.localeCompare(b.title),
-      ),
-    [readiness],
-  );
-  const rankByKey = useMemo(
-    () => new Map(ranked.map((item, index) => [item.pageKey, index + 1])),
-    [ranked],
-  );
-  const keywordsByPage = useMemo(() => {
-    const map = new Map<string, KeywordRow[]>();
-    analysis.keywords.forEach((row) =>
-      map.set(row.pageKey, [...(map.get(row.pageKey) || []), row]),
-    );
-    return map;
-  }, [analysis.keywords]);
-
-  const recordByKey = useMemo(
-    () => new Map(records.map((record) => [record.pageKey, record])),
-    [records],
-  );
-  // Missing-keyphrase counts for every ranked page, shown in the table.
-  const keyphrases = useMemo(
-    () =>
-      new Map(
-        ranked.map((item) => [
-          item.pageKey,
-          analyzeKeyphrases(
-            analysis.pageByKey.get(item.pageKey),
-            recordByKey.get(item.pageKey),
-            analysis,
-            item.issues.some((issue) => issue.code === "MISSING_TOPIC_TERMS"),
-          ),
-        ]),
-      ),
-    [ranked, recordByKey, analysis],
-  );
 
   if (!readiness) {
     return (
@@ -743,26 +618,6 @@ function PageTable({
       </div>
     );
   }
-
-  const needle = search.trim().toLowerCase();
-  const rows = ranked.filter(
-    (item) =>
-      (!type || item.entityType === type) &&
-      (!priority || item.priority === priority) &&
-      (!needle ||
-        item.title.toLowerCase().includes(needle) ||
-        item.route.toLowerCase().includes(needle)),
-  );
-  const claudeTarget = (item: (typeof rows)[number]) => ({
-    pageKey: item.pageKey,
-    label: item.title,
-    status: claudeStatusFor(recordByKey.has(item.pageKey), item.priority),
-  });
-  const fillable = (item: (typeof rows)[number]) =>
-    needsClaudeFill(recordByKey.has(item.pageKey), item.priority);
-  const visibleClaudeTargets = pickClaudeFillTargets(
-    rows.filter(fillable).map(claudeTarget),
-  );
 
   return (
     <div className="glass-card overflow-hidden border border-slate-200 shadow-xl dark:border-white/10">
@@ -975,72 +830,16 @@ function PageTable({
                     <tr className="bg-slate-50/60 dark:bg-white/[0.02]">
                       <td />
                       <td colSpan={8} className="space-y-3 px-3 py-4 text-sm">
-                        <KeyphrasePanel
-                          pageKey={item.pageKey}
-                          title={item.title}
-                          route={item.route}
-                          page={analysis.pageByKey.get(item.pageKey)}
-                          record={recordByKey.get(item.pageKey)}
+                        <PageRankDetail
+                          item={item}
                           analysis={analysis}
-                          catalogKeywordsMissing={Boolean(
-                            phraseReport?.catalogKeywordsMissing,
-                          )}
+                          records={records}
+                          record={recordByKey.get(item.pageKey)}
+                          phraseReport={phraseReport}
+                          pageKeywords={pageKeywords}
                           onSeoRecordSaved={onSeoRecordSaved}
                           onCatalogChanged={onCatalogChanged}
                         />
-                        <PageFixPanel
-                          item={item}
-                          page={analysis.pageByKey.get(item.pageKey)}
-                          records={records}
-                          onSeoRecordSaved={onSeoRecordSaved}
-                        />
-                        {item.issues.length > 0 ? (
-                          <ul className="space-y-1">
-                            {item.issues.map((issue) => (
-                              <li
-                                key={`${issue.code}-${issue.field}`}
-                                className="flex flex-wrap items-center gap-2"
-                              >
-                                <Pill value={issue.severity} />
-                                <span className="text-neutral-950 dark:text-white">
-                                  {issue.message}
-                                </span>
-                                <code className="text-xs text-slate-400">
-                                  {issue.field}
-                                </code>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="text-emerald-600 dark:text-emerald-300">
-                            This page passes every readiness check.
-                          </p>
-                        )}
-                        <div>
-                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-white/50">
-                            Keywords on this page
-                          </p>
-                          {pageKeywords.length ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {pageKeywords.map((row) => (
-                                <span
-                                  key={row.id}
-                                  className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs dark:bg-white/10"
-                                >
-                                  <span className="text-neutral-950 dark:text-white">
-                                    {row.keyword}
-                                  </span>
-                                  <Pill value={row.status}>{row.score}</Pill>
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-slate-500 dark:text-white/50">
-                              No target keywords. Add keywords to this page's
-                              SEO record.
-                            </p>
-                          )}
-                        </div>
                       </td>
                     </tr>
                   )}
@@ -1073,5 +872,92 @@ function PageTable({
       )}
       {claudeFillDialog}
     </div>
+  );
+}
+
+/** A ranked page's keyphrases, fix panel, readiness issues and keywords. */
+export function PageRankDetail({
+  item,
+  analysis,
+  records,
+  record,
+  phraseReport,
+  pageKeywords,
+  onSeoRecordSaved,
+  onCatalogChanged,
+}: {
+  item: SeoReadinessItem;
+  analysis: SiteAnalysis;
+  records: SeoRecord[];
+  record: SeoRecord | undefined;
+  phraseReport: KeyphraseReport | undefined;
+  pageKeywords: KeywordRow[];
+  onSeoRecordSaved: (record: SeoRecord) => void;
+  onCatalogChanged: () => void;
+}) {
+  return (
+    <>
+      <KeyphrasePanel
+        pageKey={item.pageKey}
+        title={item.title}
+        route={item.route}
+        page={analysis.pageByKey.get(item.pageKey)}
+        record={record}
+        analysis={analysis}
+        catalogKeywordsMissing={Boolean(phraseReport?.catalogKeywordsMissing)}
+        onSeoRecordSaved={onSeoRecordSaved}
+        onCatalogChanged={onCatalogChanged}
+      />
+      <PageFixPanel
+        item={item}
+        page={analysis.pageByKey.get(item.pageKey)}
+        records={records}
+        onSeoRecordSaved={onSeoRecordSaved}
+      />
+      {item.issues.length > 0 ? (
+        <ul className="space-y-1">
+          {item.issues.map((issue) => (
+            <li
+              key={`${issue.code}-${issue.field}`}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <Pill value={issue.severity} />
+              <span className="text-neutral-950 dark:text-white">
+                {issue.message}
+              </span>
+              <code className="text-xs text-slate-400">{issue.field}</code>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-emerald-600 dark:text-emerald-300">
+          This page passes every readiness check.
+        </p>
+      )}
+      <div>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-white/50">
+          Keywords on this page
+        </p>
+        {pageKeywords.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {pageKeywords.map((row) => (
+              <span
+                key={row.id}
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs dark:bg-white/10"
+              >
+                <span className="text-neutral-950 dark:text-white">
+                  {row.keyword}
+                </span>
+                <Pill value={row.status}>{row.score}</Pill>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500 dark:text-white/50">
+            No target keywords. Add keywords to this page's SEO record.
+          </p>
+        )}
+      </div>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDrawerLook } from "./drawerTheme";
 import type {
   ButtonHTMLAttributes,
   ClipboardEvent,
@@ -153,14 +154,14 @@ export function SidebarRequestBanner({
       className={joinClasses(
         "mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg",
         isError
-          ? "border-rose-400/30 bg-rose-500/15 text-rose-100"
-          : "border-emerald-400/30 bg-emerald-500/15 text-emerald-100",
+          ? "border-rose-400/30 bg-rose-500/15 text-rose-800 dark:text-rose-100"
+          : "border-emerald-400/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-100",
       )}
     >
       {isError ? (
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-300" />
       ) : (
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold">
@@ -172,7 +173,7 @@ export function SidebarRequestBanner({
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-lg p-1 transition hover:bg-white/10"
+          className="rounded-lg p-1 transition hover:bg-black/5 dark:hover:bg-white/10"
           aria-label="Dismiss message"
         >
           <X className="h-4 w-4" />
@@ -449,6 +450,7 @@ function LiquidListboxMenu({
   onClose,
   renderActions,
 }: ListboxMenuProps) {
+  const newUiMenu = useDrawerLook() === "newui";
   const menuRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -733,6 +735,7 @@ function LiquidListboxMenu({
       className={joinClasses(
         "liquid-dropdown-menu liquid-dropdown-menu-portal",
         position?.openUp && "liquid-dropdown-menu-up",
+        newUiMenu && "nui-layer nui-modal nui-menu",
       )}
       style={
         {
@@ -1060,6 +1063,7 @@ export function LiquidCombobox({
   /** Leaving the field without picking (typed text is final). */
   onBlur?: () => void;
 }) {
+  const newUiMenu = useDrawerLook() === "newui";
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [position, setPosition] = useState<DropdownPosition | null>(null);
@@ -1221,6 +1225,7 @@ export function LiquidCombobox({
             className={joinClasses(
               "liquid-dropdown-menu liquid-dropdown-menu-portal",
               position?.openUp && "liquid-dropdown-menu-up",
+              newUiMenu && "nui-layer nui-modal nui-menu",
             )}
             style={
               {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ComponentType, type FormEvent } from "react";
 import {
   AlertTriangle,
   Edit2,
@@ -135,9 +135,22 @@ export function SettingsNoAccess() {
 }
 
 type DialogState =
-  { mode: "create" } | { mode: "edit"; variable: EnvVariable } | null;
+  | { mode: "create" }
+  | { mode: "edit"; variable: EnvVariable }
+  | null;
 
-function EnvironmentSettings({ canManage }: { canManage: boolean }) {
+/**
+ * Loading, saves and the dialogs for Settings → Environment. `View` draws
+ * the page (the classic EnvironmentView by default; the new UI passes its
+ * own), so both shells share every request and dialog.
+ */
+export function EnvironmentSettings({
+  canManage,
+  View = EnvironmentView,
+}: {
+  canManage: boolean;
+  View?: ComponentType<EnvironmentViewProps>;
+}) {
   const { showToast } = useToast();
   const [variables, setVariables] = useState<EnvVariable[]>([]);
   const [status, setStatus] = useState<EnvStatus | null>(null);
@@ -212,7 +225,7 @@ function EnvironmentSettings({ canManage }: { canManage: boolean }) {
 
   return (
     <>
-      <EnvironmentView
+      <View
         canManage={canManage}
         variables={variables}
         status={status}

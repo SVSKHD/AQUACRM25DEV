@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { STOREFRONT_URL, type PageType } from "../../../utils/siteAnalysis";
 import { scoreTone } from "./siteStyles";
+import { useSiteUi } from "./siteUi";
 
 export function StatCard({
   label,
@@ -14,6 +15,24 @@ export function StatCard({
   hint?: string;
   tone?: "slate" | "blue" | "emerald" | "amber" | "rose" | "violet";
 }) {
+  const ui = useSiteUi();
+  if (ui === "newui") {
+    const valueTone =
+      tone === "rose"
+        ? " is-bad"
+        : tone === "amber"
+          ? " is-warn"
+          : tone === "emerald"
+            ? " is-good"
+            : "";
+    return (
+      <div className="ni-stat">
+        <p className="ni-stat-label">{label}</p>
+        <p className={`ni-stat-value${valueTone}`}>{value}</p>
+        {hint && <p className="ni-stat-foot">{hint}</p>}
+      </div>
+    );
+  }
   const tones = {
     slate:
       "border-slate-500/20 bg-slate-500/5 text-slate-600 dark:text-white/60",
@@ -48,6 +67,18 @@ export function ScoreBar({
   score: number;
   className?: string;
 }) {
+  const ui = useSiteUi();
+  if (ui === "newui") {
+    const tone = score >= 75 ? "is-good" : score >= 50 ? "is-warn" : "is-bad";
+    return (
+      <div className={`nseo-score ${tone} ${className}`}>
+        <span className="nseo-score-track" aria-hidden="true">
+          <span style={{ width: `${Math.max(2, Math.min(100, score))}%` }} />
+        </span>
+        <span className="nseo-score-value">{score}</span>
+      </div>
+    );
+  }
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div
@@ -88,6 +119,19 @@ export function Pill({
   value: string;
   children?: ReactNode;
 }) {
+  const ui = useSiteUi();
+  if (ui === "newui") {
+    const tone = ["strong", "P3"].includes(value)
+      ? " is-good"
+      : ["weak", "medium", "P2"].includes(value)
+        ? " is-warn"
+        : ["failing", "high", "critical", "P0", "P1"].includes(value)
+          ? " is-bad"
+          : "";
+    return (
+      <span className={`ni-chip nseo-pill${tone}`}>{children ?? value}</span>
+    );
+  }
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${PILL_TONES[value] || PILL_TONES.low}`}
@@ -107,6 +151,9 @@ const TYPE_LABELS: Record<PageType | "custom", string> = {
 };
 
 export function TypeBadge({ type }: { type: PageType | "custom" }) {
+  const ui = useSiteUi();
+  if (ui === "newui")
+    return <span className="nseo-type">{TYPE_LABELS[type]}</span>;
   return (
     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:bg-white/10 dark:text-white/60">
       {TYPE_LABELS[type]}
@@ -115,17 +162,27 @@ export function TypeBadge({ type }: { type: PageType | "custom" }) {
 }
 
 export function RouteLink({ route }: { route: string }) {
-  if (!route) return <span className="text-xs text-slate-400">—</span>;
+  const ui = useSiteUi();
+  if (!route)
+    return (
+      <span className={ui === "newui" ? "ni-muted" : "text-xs text-slate-400"}>
+        —
+      </span>
+    );
   return (
     <a
       href={`${STOREFRONT_URL}${route === "/" ? "" : route}`}
       target="_blank"
       rel="noreferrer"
       onClick={(event) => event.stopPropagation()}
-      className="inline-flex max-w-[260px] items-center gap-1 truncate text-xs text-blue-600 hover:underline dark:text-blue-300"
+      className={
+        ui === "newui"
+          ? "nseo-route"
+          : "inline-flex max-w-[260px] items-center gap-1 truncate text-xs text-blue-600 hover:underline dark:text-blue-300"
+      }
       title={route}
     >
-      <span className="truncate">
+      <span className={ui === "newui" ? undefined : "truncate"}>
         {(() => {
           try {
             return decodeURIComponent(route);
@@ -134,7 +191,10 @@ export function RouteLink({ route }: { route: string }) {
           }
         })()}
       </span>
-      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <ExternalLink
+        className={ui === "newui" ? undefined : "h-3 w-3 shrink-0"}
+        aria-hidden="true"
+      />
     </a>
   );
 }

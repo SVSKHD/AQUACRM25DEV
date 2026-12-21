@@ -149,7 +149,6 @@ export default function ProductFormPanel({
       initialWidth={560}
       minWidth={420}
       maxWidth={960}
-
       footer={
         <div className="flex flex-wrap gap-3">
           <LiquidButton

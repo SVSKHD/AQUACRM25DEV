@@ -1,0 +1,167 @@
+/* Customers → Customers. Shares the .ni-* layout of the Billing screens
+   (../billing/invoicesScreen.css); these are the cells only Customers has. */
+.nc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: var(--r-pill);
+  color: var(--text);
+  white-space: nowrap;
+}
+.nc-copy:hover {
+  background: var(--control-fill-hover);
+}
+.nc-copy:focus-visible,
+.nc-activity button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nc-copy svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
+.nc-email {
+  white-space: nowrap;
+}
+.nc-address {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 18rem;
+}
+.nc-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+table .nc-activity {
+  min-width: 11rem;
+}
+.nc-activity button {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.nc-activity button:hover {
+  background: var(--control-fill-hover);
+}
+.nc-activity strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Customers → Service reminders */
+.nsr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nsr-link svg {
+  width: 13px;
+  height: 13px;
+}
+.nsr-error {
+  max-width: 180px;
+  color: var(--bad);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.nsr-delivery {
+  align-items: flex-start;
+}
+.nsr-delivery .ni-chip {
+  justify-self: start;
+}
+.nsr-confirm {
+  display: grid;
+  gap: 4px;
+}
+table .nsr-confirm {
+  min-width: 12rem;
+}
+.nsr-confirm .ni-filter {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.nsr-confirm select {
+  flex: 1;
+  min-width: 0;
+}
+.nsr-confirm .ni-muted {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* Phone cards: the confirmation select gets the card's full width. */
+.grid-cols-2 > div:has(.nsr-confirm) {
+  grid-column: 1 / -1;
+}
+
+/* Customers → Broadcasts: message history */
+.nb-history {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nb-history h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.nb-history ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nb-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--control-fill);
+}
+.nb-item-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.nb-item-text .ni-muted {
+  font-size: 0.8125rem;
+}
+.nb-message {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.nb-delete {
+  color: var(--bad);
+}
+.nb-empty {
+  margin: 0;
+  padding: 16px 0;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .nb-item {
+    flex-wrap: wrap;
+  }
+  .nb-item-text {
+    flex-basis: 100%;
+  }
+}

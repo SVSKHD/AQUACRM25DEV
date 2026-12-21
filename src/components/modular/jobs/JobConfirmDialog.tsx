@@ -64,9 +64,7 @@ export default function JobConfirmDialog({
       >
         <AlertTriangle className="w-7 h-7" aria-hidden="true" />
       </div>
-      <p className="text-sm text-black dark:text-white/60 mb-6 leading-relaxed">
-        {message}
-      </p>
+      <p className="text-sm text-white/80 mb-6 leading-relaxed">{message}</p>
     </SidebarDialog>
   );
 }

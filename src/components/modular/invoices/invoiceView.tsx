@@ -71,6 +71,9 @@ const AquaInvoiceViewDialog = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="aqua-invoice-view-title"
             className="glass-card max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border-white/20 dark:border-white/5"
           >
             {/* Sticky Header */}
@@ -78,7 +81,10 @@ const AquaInvoiceViewDialog = ({
               <span className="inline-flex px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 mb-2">
                 Invoice Details
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight">
+              <h2
+                id="aqua-invoice-view-title"
+                className="text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight"
+              >
                 {viewingInvoice.invoice_no}
               </h2>
               <p className="text-sm text-black dark:text-white/60">

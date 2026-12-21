@@ -1,15 +1,10 @@
 import GSTFilingReport from "../modular/reports/GSTFilingReport";
 import { LiquidButton } from "../ui/liquid";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import TabInnerContent from "../Layout/tabInnerlayout";
 
-import {
-  leadsService,
-  customersService,
-  dealsService,
-  activitiesService,
-} from "../../services/apiService";
+import { useSalesStats } from "./useSalesStats";
 import {
   TrendingUp,
   Users,
@@ -20,78 +15,8 @@ import {
   XCircle,
 } from "lucide-react";
 
-interface Stats {
-  totalLeads: number;
-  totalCustomers: number;
-  totalDeals: number;
-  totalRevenue: number;
-  wonDeals: number;
-  lostDeals: number;
-  pendingActivities: number;
-  completedActivities: number;
-}
-
 function SalesAnalytics() {
-  const [stats, setStats] = useState<Stats>({
-    totalLeads: 0,
-    totalCustomers: 0,
-    totalDeals: 0,
-    totalRevenue: 0,
-    wonDeals: 0,
-    lostDeals: 0,
-    pendingActivities: 0,
-    completedActivities: 0,
-  });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const fetchStats = async () => {
-    const [leadsRes, customersRes, dealsRes, activitiesRes] = await Promise.all(
-      [
-        leadsService.getAll(),
-        customersService.getAll(),
-        dealsService.getAll(),
-        activitiesService.getAll(),
-      ],
-    );
-
-    const leads = (leadsRes?.data || []) as any[];
-    const customers = (customersRes?.data || []) as any[];
-    const deals = (dealsRes?.data || []) as any[];
-    const activities = (activitiesRes?.data || []) as any[];
-
-    const totalRevenue =
-      deals.reduce((sum, deal) => {
-        if (deal.stage === "closed_won") {
-          return sum + parseFloat(deal.amount || 0);
-        }
-        return sum;
-      }, 0) || 0;
-
-    const wonDeals = deals.filter((d) => d.stage === "closed_won").length || 0;
-    const lostDeals =
-      deals.filter((d) => d.stage === "closed_lost").length || 0;
-    const pendingActivities =
-      activities.filter((a) => a.status === "pending").length || 0;
-    const completedActivities =
-      activities.filter((a) => a.status === "completed").length || 0;
-
-    setStats({
-      totalLeads: leads.length || 0,
-      totalCustomers: customers.length || 0,
-      totalDeals: deals.length || 0,
-      totalRevenue,
-      wonDeals,
-      lostDeals,
-      pendingActivities,
-      completedActivities,
-    });
-
-    setLoading(false);
-  };
+  const { stats, loading, conversionRate, avgDealValue } = useSalesStats();
 
   const statCards = [
     {
@@ -171,14 +96,6 @@ function SalesAnalytics() {
       </div>
     );
   }
-
-  const conversionRate =
-    stats.totalDeals > 0
-      ? ((stats.wonDeals / stats.totalDeals) * 100).toFixed(1)
-      : 0;
-
-  const avgDealValue =
-    stats.wonDeals > 0 ? (stats.totalRevenue / stats.wonDeals).toFixed(0) : 0;
 
   return (
     <div>

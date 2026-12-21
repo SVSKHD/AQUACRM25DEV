@@ -73,6 +73,8 @@ export interface AquaGenericTableProps<T> {
   headerFilters?: ReactNode;
   /** Second line of the empty state; defaults to a search hint while filtering. */
   emptyHint?: string;
+  /** Optional full-width line under each desktop row (e.g. always-visible actions). */
+  rowFooter?: (row: T) => ReactNode;
 }
 
 const resolveValue = <T,>(row: T, key: AquaTableColumn<T>["key"]) => {
@@ -117,6 +119,7 @@ export function AquaGenericTable<T>({
   headerActions,
   headerFilters,
   emptyHint,
+  rowFooter,
 }: AquaGenericTableProps<T>) {
   const hasActions = Boolean(actions && actions.length > 0);
   const isSelectable = Boolean(selectedRowIds && onSelectionChange);
@@ -125,7 +128,9 @@ export function AquaGenericTable<T>({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(pageSizeOptions[0] || 10);
   const [sort, setSort] = useState<SortState>(null);
-  const hasActionColumn = hasActions && !actionsBelowRow;
+  // With a rowFooter the desktop rows carry their own actions; `actions`
+  // then only feeds the phone cards.
+  const hasActionColumn = hasActions && !actionsBelowRow && !rowFooter;
   const colSpan =
     columns.length + (isSelectable ? 1 : 0) + (hasActionColumn ? 1 : 0);
 
@@ -572,7 +577,12 @@ export function AquaGenericTable<T>({
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                     >
                       {isSelectable && (
-                        <td className="w-12 py-3.5 pl-5 pr-0 align-top">
+                        // The click toggles the box; letting it reach the row
+                        // would toggle the row selection back.
+                        <td
+                          className="w-12 py-3.5 pl-5 pr-0 align-top"
+                          onClick={(event) => event.stopPropagation()}
+                        >
                           <LiquidCheckbox
                             checked={isSelected}
                             onChange={() => toggleSelection(rowKey)}
@@ -621,6 +631,16 @@ export function AquaGenericTable<T>({
                         </td>
                       )}
                     </tr>
+                    {rowFooter && (
+                      <tr
+                        className="aqua-row-footer"
+                        aria-selected={isSelectable ? isSelected : undefined}
+                      >
+                        <td colSpan={colSpan} className="px-5 pb-2.5 pt-0">
+                          {rowFooter(row)}
+                        </td>
+                      </tr>
+                    )}
                     {hasActions && actionsBelowRow && (
                       <tr className="bg-aqua-sunk">
                         <td colSpan={colSpan} className="px-5 py-2">
@@ -694,6 +714,7 @@ export function AquaGenericTable<T>({
             <label className="flex items-center gap-2 font-semibold text-aqua-tx3">
               Rows
               <LiquidSelect
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
                 className="min-w-20 py-1.5"

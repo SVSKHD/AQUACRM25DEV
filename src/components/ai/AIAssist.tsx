@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { aiService } from "../../services/aiService";
 import { useAIConfigured } from "../../hooks/useAIConfigured";
+import { useModalLook } from "../ui/drawerTheme";
 
 type QuickAction = {
   id: string;
@@ -116,6 +117,7 @@ export default function AIAssist({
   options,
 }: AIAssistProps) {
   const configured = useAIConfigured();
+  const look = useModalLook();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<PopoverPosition>({
     top: 0,
@@ -330,7 +332,7 @@ export default function AIAssist({
           ref={popoverRef}
           role="dialog"
           aria-label="AI writing assistant"
-          className="fixed z-[10000] rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xl dark:border-white/10 dark:bg-slate-900"
+          className={`fixed z-[10000] rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xl dark:border-white/10 dark:bg-slate-900${look.popover}`}
           style={{
             top: position.top,
             left: position.left,

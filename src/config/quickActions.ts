@@ -1,4 +1,4 @@
-import { Newspaper, Zap, type LucideIcon } from "lucide-react";
+import { Newspaper, Sparkles, Zap, type LucideIcon } from "lucide-react";
 
 /** One shortcut in the quick navigation (components/QuickNav.tsx). */
 export interface QuickAction {
@@ -29,5 +29,13 @@ export const QUICK_ACTIONS: QuickAction[] = [
     to: "/dashboard?tab=content-automation",
     icon: Newspaper,
     key: "b",
+  },
+  {
+    id: "new-ui",
+    label: "Try the new UI",
+    hint: "Open this CRM in the new design (Classic UI in the profile menu brings you back)",
+    to: "/app",
+    icon: Sparkles,
+    key: "u",
   },
 ];

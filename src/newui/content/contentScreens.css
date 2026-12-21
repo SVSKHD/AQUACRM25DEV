@@ -1,0 +1,518 @@
+/* Content workspace screens (Blogs, …). Builds on invoicesScreen.css (ni-*)
+   and catalogScreens.css (ncat-* grid and cards). */
+
+.ncon-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ncon-chips .ni-chip svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+}
+.ncon-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+}
+
+/* Grid cards */
+.ncon-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 0;
+}
+.ncon-card.is-selected {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--shadow-1);
+}
+.ncon-check,
+.ncon-selectall input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ncon-card .ncat-card-actions {
+  justify-content: flex-start;
+  gap: 2px;
+}
+.ncon-card .ncat-delete {
+  margin-left: auto;
+}
+.ncon-publish {
+  color: var(--good);
+}
+.ncon-unpublish {
+  color: var(--warn);
+}
+
+/* Select all + result line */
+.ncon-selectall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Bulk bar */
+.ncon-bulk {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.ncon-bulk > p {
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+.ncon-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ncon-danger {
+  color: var(--bad);
+}
+.ncon-progress {
+  width: 160px;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+/* Content → Blog automation (slot board) */
+.nslot-date input[type="date"] {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  min-height: 28px;
+}
+.nslot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.nslot-summary strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.nslot-summary .is-bad,
+.nslot-summary .is-bad strong {
+  color: var(--bad);
+}
+.nslot-off {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--r-card);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+}
+.nslot-off p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--text);
+}
+.nslot-off > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.nslot-health,
+.nslot-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+}
+.nslot-health {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.nslot-health-head,
+.nslot-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nslot-health h2,
+.nslot-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nslot-health h2 svg,
+.nslot-section h2 svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text-2);
+}
+.nslot-health-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.nslot-health-lines dt {
+  font-size: 12px;
+}
+.nslot-health-lines dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-health-lines dd.is-bad {
+  color: var(--bad);
+}
+.nslot-findings {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.nslot-findings li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-findings li svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.nslot-findings li.is-bad svg {
+  color: var(--bad);
+}
+.nslot-findings li.is-warn svg {
+  color: var(--warn);
+}
+.nslot-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--good);
+}
+.nslot-ok svg {
+  width: 15px;
+  height: 15px;
+}
+.nslot-storage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nslot-storage label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nslot-storage progress {
+  width: 120px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.nslot-section {
+  margin-bottom: 22px;
+}
+.nslot-section-text {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  max-width: 80ch;
+}
+.nslot-section-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.nslot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.nslot-empty {
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-card);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.nslot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.nslot-card.is-failed {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+.nslot-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.nslot-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.nslot-time,
+.nslot-focus {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.nslot-focus {
+  color: var(--text-2);
+}
+.nslot-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.nslot-status svg {
+  width: 13px;
+  height: 13px;
+}
+.nslot-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.nslot-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nslot-steps li > span[aria-hidden] {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.nslot-steps li.is-done > span[aria-hidden] {
+  background: var(--good);
+}
+.nslot-steps li.is-current {
+  color: var(--text);
+}
+.nslot-steps li.is-current > span[aria-hidden] {
+  background: var(--info);
+}
+.nslot-steps li.is-bad {
+  color: var(--bad);
+}
+.nslot-steps li.is-bad > span[aria-hidden] {
+  background: var(--bad);
+}
+.nslot-describe {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.nslot-body.has-image {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+}
+.nslot-image {
+  display: block;
+  border-radius: var(--r-control);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  aspect-ratio: 1;
+}
+.nslot-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.nslot-facts {
+  min-width: 0;
+}
+.nslot-label {
+  margin: 0;
+  font-size: 11px;
+}
+.nslot-value {
+  margin: 1px 0 4px;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.nslot-meta {
+  margin: 0;
+  font-size: 12px;
+}
+.nslot-warn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+.nslot-warnings {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--warn);
+}
+.nslot-actions {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.ni-row-action.is-primary {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nslot-history {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+.nslot-history li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .nslot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Content → Automation settings (classic form in the new-UI frame) */
+.nset-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.nset-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--control-fill);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+.nset-index a:hover {
+  border-color: var(--accent);
+}
+.nset-index a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nset-body {
+  max-width: 1080px;
+}
+.nset-section {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-fill);
+  box-shadow: var(--shadow-1);
+  scroll-margin-top: 140px;
+  min-width: 0;
+}
+.nset-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nset-section-text {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+  max-width: 85ch;
+}
+.nset-section-body {
+  margin-top: 14px;
+  min-width: 0;
+}
+.nset-savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.nset-savebar.is-dirty {
+  position: sticky;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -58,11 +66,27 @@ export type ContentAutomationViewId =
   | "studio"
   | "settings";
 
+const TITLE = {
+  classic: "Blog Automation settings",
+  newui: "Automation settings",
+} as const;
+
 const IMAGE_PROVIDERS: ImageProvider[] = ["cloudflare", "gemini"];
 const PROVIDER_LABEL: Record<ImageProvider, string> = {
   cloudflare: "Cloudflare Workers AI (Flux)",
   gemini: "Gemini",
 };
+
+/** "newui": the /app frame (left-aligned header, section index, plain cards). */
+export type ContentSettingsLayout = "classic" | "newui";
+const LayoutContext = createContext<ContentSettingsLayout>("classic");
+
+const sectionId = (title: string) =>
+  "nset-" +
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 function Section({
   title,
@@ -73,6 +97,19 @@ function Section({
   description?: string;
   children: ReactNode;
 }) {
+  const layout = useContext(LayoutContext);
+  if (layout === "newui") {
+    const id = sectionId(title);
+    return (
+      <section id={id} className="nset-section" aria-labelledby={`${id}-h`}>
+        <h2 id={`${id}-h`} className="nset-section-title">
+          {title}
+        </h2>
+        {description && <p className="nset-section-text">{description}</p>}
+        <div className="nset-section-body">{children}</div>
+      </section>
+    );
+  }
   return (
     <LiquidPanel className="mb-5 p-4 sm:p-5">
       <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
@@ -85,6 +122,84 @@ function Section({
       )}
       <div className="mt-4 min-w-0">{children}</div>
     </LiquidPanel>
+  );
+}
+
+/** Classic: TabInnerContent. New UI: header, then a jump list of the sections. */
+function Frame({
+  layout,
+  title,
+  description,
+  children,
+}: {
+  layout: ContentSettingsLayout;
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState<{ id: string; title: string }[]>([]);
+  useEffect(() => {
+    if (layout !== "newui" || !bodyRef.current) return;
+    const read = () =>
+      Array.from(
+        bodyRef.current?.querySelectorAll<HTMLElement>(".nset-section") || [],
+      ).map((el) => ({
+        id: el.id,
+        title: el.querySelector(".nset-section-title")?.textContent || el.id,
+      }));
+    setIndex(read());
+    const observer = new MutationObserver(() => {
+      const next = read();
+      setIndex((current) =>
+        current.map((x) => x.id).join() === next.map((x) => x.id).join()
+          ? current
+          : next,
+      );
+    });
+    observer.observe(bodyRef.current, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [layout]);
+  if (layout !== "newui")
+    return (
+      <TabInnerContent title={title} description={description}>
+        {children}
+      </TabInnerContent>
+    );
+  return (
+    <section className="ni nset" aria-labelledby="nset-title">
+      <header className="ni-head">
+        <div className="ni-head-text">
+          <h1 id="nset-title" className="ni-title">
+            {title}
+          </h1>
+          {description && <p className="ni-lede">{description}</p>}
+        </div>
+      </header>
+      {index.length > 1 && (
+        <nav className="nset-index" aria-label="Sections">
+          {index.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={(event) => {
+                event.preventDefault();
+                document
+                  .getElementById(item.id)
+                  ?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {item.title}
+            </a>
+          ))}
+        </nav>
+      )}
+      <div ref={bodyRef} className="nset-body">
+        <LayoutContext.Provider value="newui">
+          {children}
+        </LayoutContext.Provider>
+      </div>
+    </section>
   );
 }
 
@@ -127,8 +242,10 @@ function LogoSwatch({ url, dark }: { url: string; dark: boolean }) {
 export default function ContentAutomationTab({
   view = "settings",
   onViewChange,
+  layout = "classic",
 }: {
   view?: ContentAutomationViewId;
+  layout?: ContentSettingsLayout;
   /** Shows the Slot board | Settings switch at the top. */
   onViewChange?: (view: ContentAutomationViewId) => void;
 }) {
@@ -263,16 +380,13 @@ export default function ContentAutomationTab({
 
   if (loadState === "loading" && !form) {
     return (
-      <TabInnerContent
-        title="Blog Automation settings"
-        description="Loading…"
-      />
+      <Frame layout={layout} title={TITLE[layout]} description="Loading…" />
     );
   }
 
   if (!form || !server) {
     return (
-      <TabInnerContent title="Blog Automation settings">
+      <Frame layout={layout} title={TITLE[layout]}>
         <SidebarRequestBanner
           state="error"
           title="Could not load"
@@ -281,7 +395,7 @@ export default function ContentAutomationTab({
         <LiquidButton type="button" onClick={() => void load()}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" /> Try again
         </LiquidButton>
-      </TabInnerContent>
+      </Frame>
     );
   }
 
@@ -290,11 +404,14 @@ export default function ContentAutomationTab({
     value.trim() === "" ? Number.NaN : Number(value);
 
   return (
-    <TabInnerContent
-      title="Blog Automation settings"
+    <Frame
+      layout={layout}
+      title={TITLE[layout]}
       description="Daily blog drafts with branded banners. Drafts wait in Products → Blogs for you to review and publish; nothing is published automatically."
     >
-      <div className="mx-auto max-w-5xl min-w-0">
+      <div
+        className={layout === "newui" ? "min-w-0" : "mx-auto max-w-5xl min-w-0"}
+      >
         {onViewChange && (
           <ContentViewSwitch view={view} onChange={onViewChange} />
         )}
@@ -998,7 +1115,13 @@ export default function ContentAutomationTab({
         </Section>
 
         {!readOnly && (
-          <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
+          <div
+            className={
+              layout === "newui"
+                ? `nset-savebar${dirty ? " is-dirty" : ""}`
+                : "mb-6 flex flex-wrap items-center justify-end gap-3"
+            }
+          >
             {dirty && (
               <>
                 <span className="text-sm text-neutral-600 dark:text-white/60">
@@ -1169,6 +1292,6 @@ export default function ContentAutomationTab({
           </div>
         </Section>
       </div>
-    </TabInnerContent>
+    </Frame>
   );
 }

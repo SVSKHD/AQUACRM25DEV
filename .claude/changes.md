@@ -1,5 +1,30 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-21 — New UI: page in a centred column
+
+- What: inside `/app`, the header bar, the sub-tab row and the screen now stop at 1440px and sit in the middle of wide windows, instead of stretching across the whole window. Below 1472px nothing changes. The dock was already centred. Drawers still open from the window's right edge.
+- How: `--nui-page-max: 1440px` on `.nui` (the prototype uses 1600px; change this one value to widen or narrow the column). `.nui-bar` gets `max-width` and auto side margins; `.nui-toolbar` and `.nui-main` get the same plus their 16px side padding. Live analytics' two tables now always stack: they need more than 1440px to sit side by side.
+- Files: src/newui/newui.css, src/newui/home/reportScreens.css.
+- Why: user asked for the content to sit in a centred container instead of the whole window.
+- Watch: checked in a browser with fixture data at 1920px (column from 240 to 1680px, same margins both sides), 1280px and a phone (no change, no sideways scrolling) on Invoices, Products and Live analytics. No DOM tests.
+
+### 2026-12-21 — DEV1: merged main (social, calendar, Aureon, products in several categories)
+
+- What: main's 15 newer commits are merged into DEV1, so PR #136 has no conflict. Main's product changes (several categories/subcategories per product, `productRequestBody`, draft taxonomy handling, category filter by every category) now live in `useCatalogScreen.tsx`, where DEV1 had moved that code from ProductsTab. So both the classic Products tab and the new-UI Products screen use them, and the product drawer gets `subcategories` / `categoryTitle` as on main.
+- Files: src/components/tabs/{useCatalogScreen.tsx,ProductsTab.tsx}, .claude/changes.md, .claude/changes-archive.md (both sides' entries kept, newest first).
+- Watch: the Social screens, Calendar and Image Studio from main still show their classic layout inside the new UI. Checked in a browser with fixture data: a product in two categories on /app/catalog/products and its edit drawer. Nothing was saved.
+
+### 2026-12-21 — New UI is the default after sign-in
+
+- What: signing in, `/` and `/dashboard` now open the new UI (`/app`). Classic `?tab=` links open the same screen in the new UI. "Classic UI" in the new profile menu still switches to classic and is remembered in this browser; opening `/app` switches back.
+- How: `getUiPreference()` returns "classic" only when the browser stored "classic"; anything else (nothing stored yet) is "new". Routing in App.tsx is unchanged.
+- Files: src/newui/uiPreference.ts.
+- Why: user ran DEV1 and still landed on the classic UI.
+- Watch:
+  - Everyone who never picked a UI moves to the new UI; anyone who chose "Classic UI" stays on classic.
+  - Social posts / studio / settings still show the classic layout inside the new shell.
+  - Checked in a browser with fixture data: `/`, `/dashboard`, `/dashboard?tab=products`, the Classic UI switch and a later `/dashboard` visit. No DOM tests.
+
 ### 2026-12-20 — Social Posts: cinematic layout setting, new slide transitions, "Needs review" banner
 
 - What: (1) Blog Automation → Settings → Social media → Picture design: "Layout" select (Cinematic: photo card, small text, logo watermark / Editorial: navy band; `social.creative.layout`, shown only when the server sends it) with a short explanation; the Editorial-layout tick text now mentions the topic's subjects. (2) Slide transitions "Rounded reveal" (`mask_reveal`, the server's new default) and "Soft wipe up" (`wipe_up`) in the Reel editor's slide panel and Settings. (3) Review drawer: draft notes starting with "NEEDS REVIEW:" show as an amber "Needs review: the slide Reel wasn't made" panel with the reason (`needsReviewReason`) instead of small grey text. The new composite check rows (text share, watermark, domain, corners) show through the existing checks list.
@@ -43,144 +68,361 @@
 - Why: user's "Dynamic Social Creative Engine V2" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/*`, docs/SOCIAL_CREATIVE.md).
 - Watch: needs the backend branch deployed (older servers: no direction / visualCheck / `social.creative`, so nothing new shows). Each check is one extra Claude call; each extra try one paid picture. Not checked in a browser (no logged-in backend here); no DOM tests.
 
-### 2026-12-16 — Products in several categories/subcategories (merged with main); dropdowns no longer jump
+### 2026-12-17 — New UI: GST filing, Live analytics and Sales report rebuilt in the prototype design; Sales report load fix
 
-- What: product drawer Category/Subcategory single dropdowns → `LiquidMultiSelect`s. Subcategories come from all selected categories (parent named when several); removing a category drops its subcategories. With 2+ selected, a list shows Primary / Make primary / Remove; the first entry is the primary (backend `category` / `subCategory`, used by the storefront breadcrumb, coupons and feeds). Save sends `category_ids` / `subcategory_ids` plus the primary single fields (`taxonomyPayload`). Product list: categories/subcategories shown joined, counts per category include every list entry, the category filter hides a product only when all its categories are hidden. Dropdowns (all `LiquidDropdown` / `LiquidMultiSelect`): direction fixed per open, upward menus pinned by `bottom`, list keeps its opening height while searching, hover no longer scrolls the list, list-only scrolling, no hover lift on triggers/options/inputs. Merge with main (2026-12-16): the product save still leaves out `claudeSeo`; Fill with Claude and Create with GPT Image now get every selected category/subcategory (plain titles, primary first) instead of only the primary. The save body is built by `productRequestBody` (form without `claudeSeo` + `taxonomyPayload` + user id), tested.
-- Files: src/components/modular/products/{ProductFormPanel,SelectedTaxonomyList (new)}.tsx, productForm.ts, productForm.test.ts (new, 12), src/components/tabs/ProductsTab.tsx, src/utils/{productList,catalogRefs}.ts, productList.test.ts, src/components/ui/liquid.tsx, src/styles/liquidControls.css, docs/ELEMENTS.md
-- Why: user wants one product linked to several categories, picked in the CRM product drawer. Backend support is live on main (AQUAKARTBACKEND Catalogue many-to-many C1–C4: `categories` / `subCategories`, `src/utils/productTaxonomy.js`, which accepts `category_ids` / `subcategory_ids`).
-- Watch: existing products have only their primary until the backend C2 migration (`npm run catalog:m2m-migrate`, dry run first) runs on production. The storefront category pages don't use the new collection endpoints yet (Phase D). Coupons scoped to a category still match only the primary. Not checked in a browser: check 320/390 px, tablet, desktop and the upward-opening case.
+- What:
+  - `/app/billing/gst` renders `GstScreen`:
+    - Header "GST filing" with Refresh invoices and Export working paper (same export, same disabled rules).
+    - "Period and settings" card: financial year, period, month or quarter, supplier GSTIN, default rate, price basis, HSN digits, the ledger tick box and the note. Same fields; changing a setting clears the tick as before.
+    - The load error with Retry and the "Check the settings" notice.
+    - 4 summary cards: Reviewed sales (with B2B / B2CL / B2CS counts), Needs invoice review (amber; with the excluded count), Taxable sales, GST on reviewed sales (with cess). The IGST / CGST / SGST / Cess line under them.
+    - Sales register (N) | GSTR-3B reconciliation switch.
+      - Register: search ("/" focuses it; invoice, date, customer or GSTIN) and a Review pill (All / Needs review / Reviewed / Excluded with counts; the classic filter buttons). Table with Invoice, Customer, Recipient GSTIN, Place of supply, Saved value and Review status (Reviewed / Needs review / Excluded chip with the issues or reason). "Review tax details" under each row; a row click opens the same review drawer.
+      - GSTR-3B: the four totals, then each "amounts from your books" row with what was entered ("Blank, counts as zero" when empty) and Enter / Edit (same drawer), the reconciled tick box and the warning.
+    - The draft / reviewed status line and the guidance links.
+  - `/app/home/analytics` renders `AnalyticsScreen`: header with "last updated" and Refresh; 4 cards (Active now, Page views today, Visitors today, Avg engagement); Live visitors and Top pages tables (sortable, paged; side by side from 1600px). Still refreshes every 15 seconds.
+  - `/app/home/sales-report` renders `SalesReportScreen`: header with Refresh (new; reloads with the same four calls); 8 cards (won green, lost red); Deal conversion rate with a meter; Average deal value; Pipeline summary; Deals by stage (new: count and amount per stage as bars, from the same deals). "Open pipeline" (open deal amounts) is new; "Total pipeline value" keeps the classic figure (closed-won amounts).
+- Fix (both UIs): the Sales report read each list as `response.data`, but the API wraps lists (`{ success, data: [...] }`), so `deals.reduce` threw and the report stayed on its spinner. It now reads them with `extractArrayPayload`, like the Leads, Deals and Activities screens; a bare array still works.
+- How:
+  - `modular/reports/useGSTFiling.ts` holds the GST state, invoice load, reviews, GSTR-3B amounts and export, moved unchanged from `GSTFilingReport`; `GSTDialogs` (exported from GSTFilingReport.tsx) holds the review and GSTR-3B drawers.
+  - `tabs/useLiveAnalytics.ts` (from AnalyticsTab) and `tabs/useSalesStats.ts` (from ReportsTab's SalesAnalytics).
+  - ReportsTab is classic only again (its `view` prop is gone). The classic tabs keep their layout.
+  - Styles: `newui/home/reportScreens.css`.
+- Files:
+  - New: src/newui/billing/GstScreen.tsx, src/newui/home/{AnalyticsScreen.tsx,SalesReportScreen.tsx,reportScreens.css}, src/components/modular/reports/useGSTFiling.ts, src/components/tabs/{useLiveAnalytics.ts,useSalesStats.ts}.
+  - Changed: src/components/modular/reports/GSTFilingReport.tsx, src/components/tabs/{AnalyticsTab.tsx,ReportsTab.tsx}, src/newui/WorkspacePanel.tsx.
+- Why: user asked to rebuild GST and the reports.
+- Watch:
+  - Review and GSTR-3B changes still stay on the screen only and never change invoices, as classic.
+  - The prototype's GSTR-1 tab and calendar view aren't built (classic has no GSTR-1 view; the export holds it).
+  - SalesAnalytics' 4 existing `any` lint errors moved into useSalesStats.ts.
+  - Checked in a browser with fixture data only (desktop light and dark, phone; review drawer, GSTR-3B drawer, "/" search; classic Reports and Live Analytics). Nothing was saved or exported. No DOM tests.
 
-### 2026-12-16 — Social Posts: Threads connection, cross-post switch, per-post Threads state
+### 2026-12-16 — New UI: review fixes (contrast, classic content on /app pages, labels)
 
-- What: (1) `ThreadsConnectionPanel` under the Instagram one on Social Posts: status badge (Connected / Check failed / Not checked yet / App removed / …), @username and account id (read by the server from the stored THREADS_ACCESS_TOKEN; no new login), token expiry with days left and the automatic renewal window, last renewal and its error, last check with the token fingerprint, permissions; with settings.manage Test connection, Renew token now (`POST /v1/social/meta/renew`), Connect / Reconnect Threads (threads.net OAuth through the shared `/v1/social/meta/callback`; returns `?meta=…&platform=threads`, which the Instagram panel now ignores). (2) "Also publish to Threads" switch in that panel (`settings.social.threads.crossPost`, saved with the new `contentAutomationService.patchSettings`, off by default). (3) PublishPanel: "Also post it to Threads" tick before publishing (`PUT /:id/threads-option`), then the Threads state (waiting / posting / on Threads with link / failed / uncertain / skipped with reason), "Post to Threads" / "Try Threads again" (`POST /:id/threads/retry`, confirm; uncertain warns about duplicates) and "Skip Threads" (`POST /:id/threads/skip`, lets cleanup run). Cards show a Threads badge; confirm texts say when Threads follows. `useThreadsCrossPost` shares the setting (1-minute cache).
-- Files: src/components/modular/social/ThreadsConnectionPanel.tsx (new), src/hooks/useThreadsCrossPost.ts (new), src/utils/threads.test.ts (new, 8), src/components/modular/social/{PublishPanel,InstagramConnectionPanel}.tsx, src/components/tabs/SocialPostsTab.tsx, src/services/{metaConnectionService,socialPostsService,contentAutomationService}.ts, src/utils/{metaConnection,socialV2,socialPosts}.ts, docs.md
-- Why: user wants Threads connected from the stored token with automatic renewal and approved Instagram pictures/Reels cross-posted to Threads (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69).
-- Watch: needs the backend branch deployed (older servers: 404 → "Threads isn't available on the server yet"; no `social.threads`, so the switch and tick hide). Only Instagram posts published after the switch is on are sent automatically; older ones only with "Post to Threads". Not checked in a browser (no logged-in backend here); no DOM tests.
+- What: a review of every `/app` screen in light, dark and on a phone (41 routes), with fixes for what it found:
+  - Light status colours are darker so chips and red/amber/green text reach 4.5:1 on the wallpaper: `--good` #0a5c1b, `--warn` #7a4100, `--bad` #a31f1f.
+  - Classic content still shown inside /app (GST filing, Live analytics, Sales report, Social screens, Assistant, the SEO views' parts) used classic greys (slate-500, white/40–60, `--aqua-tx3`, Liquid muted text) that were too faint on the wallpaper. They now use the new-UI secondary text colour (`--text-2`) in both themes; rose/red-500 text uses `--bad` in light.
+  - Classic cards (`glass-card`, `liquid-panel`) on /app pages get the new-UI card (surface, hairline, panel radius, no blur), so text on them is measured against a solid surface.
+  - Liquid fields and buttons on /app pages get the same prototype style as inside drawers (previous entry). The Liquid button's white highlight sat behind the label and made light primary buttons unreadable.
+  - Dark: the selected segment of a switch and `kbd` hints get the main text colour.
+  - Both UIs: the table "Rows per page" select (`AquaGenericTable`) had no accessible name; it now has `aria-label="Rows per page"`. No visual change.
+- How it was checked:
+  - axe-core on every route, plus a contrast check on the real composited pixels (axe can't see the wallpaper, which `.nui::before` paints, so its contrast results there are false positives).
+  - Light went from 154 failing text runs to 0, dark from 51 to 0. What's left is text under the dock or the top bar, and a fixture error toast.
+  - Focus is visible on every tabbed element; no horizontal overflow at desktop or phone widths.
+  - Fixture data only; nothing was saved. No DOM tests.
+- Files: src/newui/{newui.css,drawerContents.css}, src/components/modular/invoices/invoiceTable.tsx.
+- Watch:
+  - Not rebuilt yet (still the classic layout under the new shell): GST filing, Live analytics, Sales report, Social posts / studio / settings.
+  - Render errors seen in the crawl (analytics, sales report, orders, service reminders, SEO views, jobs) came from the generic fixture missing fields, not from the app.
 
-### 2026-12-15 — Add/Edit Product: Fill with Claude, Create with GPT Image, upload progress pop-up
+### 2026-12-16 — New UI: closing animations for drawers and dialogs
 
-- What: (1) `ProductClaudeFill` at the top of the product form (enabled once the name has 3+ characters): asks first (lists what it writes, optional note), then a review with ticks for Description (sanitised HTML preview), Keywords and "SEO for the product page"; "Use selected" fills the form. The SEO goes into `form.claudeSeo` (kept in the draft, not sent with the product) and shows as an editable card ("Don't save SEO" removes it); after a successful save `ProductsTab.saveClaudeSeo` calls `POST /admin/seo/claude-apply` with `productPageKey(slug || title)`. (2) `ProductImageCreator` in Photos: "Clean up first photo" (needs a photo) and "Generate from text" (amber warning: may not match the real product, no brand marks). The dialog loads GPT Image status (ready/problems, price of this picture, budget left, pictures today; blocks when over budget/limit), then makes one paid picture (requestId kept after a network failure so Try again can't pay twice), shows it, and offers Add as main photo / Add as extra photo / Discard. (3) Upload progress: product create/update now use `ApiService.sendWithProgress` (XHR, real upload %); `UploadProgressPopup` (bottom-centre, above drawers) shows "Adding <name> · Uploading 3 photos (2 new, 2.4 MB)… 45%", then "Storing photos and saving…", then Done (fades) or the error (stays until closed). GPT Image pictures and the SEO save show there too. Tasks live in `utils/uploadTasks.ts`. `api.ts` error parsing moved into `errorResponse` (shared by fetch and XHR).
-- Files: src/components/modular/products/{ProductClaudeFill,ProductImageCreator}.tsx (new), src/components/ui/UploadProgressPopup.tsx (new), src/utils/{productAi,uploadTasks}.ts (new) + productAi.test.ts (new, 7), src/services/productAiService.ts (new), src/services/api.ts (`sendWithProgress`, `errorResponse`), src/services/apiService.ts (product create/update `onProgress`), src/components/modular/products/{ProductFormPanel.tsx,productForm.ts}, src/components/tabs/ProductsTab.tsx, src/index.css (preview + indeterminate bar)
-- Why: user wants Fill with Claude and Create with GPT Image when adding a product, and a clean upload progress pop-up (backend AQUAKARTBACKEND feat/seo-claude-fill, `/crm/ai/product-fill`, `/crm/ai/product-image`).
-- Watch: needs the backend deployed (404 → "isn't available on the server yet"). GPT Image follows Blog Automation → Settings → Image generation (off by default; budget cap and daily limit apply). Upload % covers the browser → server request; Cloudinary storage afterwards shows as a moving bar. No DOM tests for the dialogs/pop-up.
+- What: inside `/app`, drawers and the new-UI dialogs now animate out instead of vanishing:
+  - Drawers slide back off to the right in 200ms while the dim behind them clears. On phones the sheet slides down.
+  - Dialogs fade and drop slightly in 160ms while the dim clears. On phones the sheet slides down.
+  - The page can be used at once: while a drawer or dialog animates out it takes no clicks, keyboard focus or screen-reader attention, so N (new) or a row click works straight away.
+  - With reduced motion they disappear at once, as before.
+- Classic drawers and dialogs are unchanged (they close at once).
+- How:
+  - New `components/ui/useExitGhost.ts`. When a drawer or dialog leaves the page (closed, or its screen stops rendering it), a static copy of it takes its place for the animation, then is removed. The real drawer and the forms in it unmount at the same moment as before, so no state, effects or saves change. This also works for drawers that screens render as `{open && <Drawer open />}`.
+  - The copy keeps the scroll position and typed field values. It has `inert`, `aria-hidden` and no pointer events. It has no ids, `role` or `aria-modal`, so screens that skip their shortcuts while a dialog is open don't see it as one.
+  - `ResizableFloatingSidebar` (new-UI look only) and `NuiDialog` use it. The keyframes are in `newui/drawers.css` and `newui/dialogs.css`.
+- Files:
+  - New: src/components/ui/useExitGhost.ts.
+  - Changed: src/components/ui/ResizableFloatingSidebar.tsx, src/newui/{NuiDialog.tsx,drawers.css,dialogs.css}.
+- Why: user asked for closing animations.
+- Watch:
+  - Closing during the 420ms opening slide jumps to fully open, then slides out.
+  - Live content (a spinner, a countdown) freezes in the copy for those 200ms.
+  - Checked in a browser with fixture data only:
+    - lead, customer and product drawers: mid-close copy, scroll position and typed values kept, gone afterwards;
+    - desktop and phone; reduced motion and a classic drawer close at once;
+    - reopening with N during the close;
+    - the stock-status dialog: Escape, Tab and focus return.
+  - Nothing was saved. No DOM tests.
 
-### 2026-12-15 — SEO & Indexing Control Center: "Fill with Claude" for incomplete and needs-SEO pages
+### 2026-12-16 — New UI: drawer and dialog contents in the prototype form style
 
-- What: every INCOMPLETE / NEEDS SEO row gets "Fill with Claude"; the header gets "Fill with Claude (N)" for the incomplete and needs-SEO pages in the current filtered list (first 10); the SEO editor gets it next to "Apply recommendation". Each opens `ClaudeFillDialog`, which asks first: the pages (tick/untick when several), "Only fill what's missing" or "Rewrite title, description and keywords too" (shown when an incomplete page is ticked), an optional note for Claude. One page: Claude's suggestion loads into the editor (toast lists the filled fields) and nothing is saved until Approve & Save. Several pages: a review list (title, description, filled fields, "no share image" warning, Open in editor, tick to approve) and "Approve & save selected" (same validation as the editor; saved pages leave the list, failures stay with the reason; their browser drafts are cleared). Errors read in plain words (`claudeFillErrorText`: key not set, bad key, rate limit, timeout, older server 404, no seo.manage).
-- Files: src/components/modular/seo/ClaudeFillDialog.tsx (new), src/utils/seoClaudeFill.ts (new) + seoClaudeFill.test.ts (new, 5), src/services/seoMappingService.ts (`claudeFill`), src/components/tabs/SeoTab.tsx
-- Why: user wants Claude to fill SEO for incomplete / needs-SEO pages, asking before it fills (backend AQUAKARTBACKEND feat/seo-claude-fill, `POST /admin/seo/claude-fill`).
-- Watch: needs the backend deployed (404 → "isn't available on the server yet"). Each Fill is one paid Claude call using the key/model in Blog Automation → Settings. Static pages have no own picture, so they stay INCOMPLETE until an OG image is added. "Fill with Claude" in the editor replaces unsaved edits in the form.
-- Typing fixes (same day): user couldn't type properly in the SEO editor. (1) Keywords box: it re-normalised on every keystroke (trim, drop blank lines, split commas), so spaces, Enter and commas vanished; it now keeps the raw text (`keywordsText`) and only the draft's list is normalised; the text follows the draft when it is replaced from outside. (2) The target effect depended on `schemaText`, so typing in the schema refilled a cleared canonical URL and a cleared schema refilled at once; it now runs once per picked target (`appliedTargetKeyRef`). (3) `ResizableFloatingSidebar` (all drawers) re-ran its open effect on every render because callers pass an inline `onClose`, re-adding listeners and resetting the panel height while typing; `onClose` is now read from a ref. Files: src/components/tabs/SeoTab.tsx, src/components/ui/ResizableFloatingSidebar.tsx. No DOM tests (no DOM environment).
-- Drawer button (same day): the SEO editor drawer now has "Fill with Claude" in the footer (next to Approve & Save) and a bar at the top of the form ("Fill <page> with Claude"; disabled with a hint until a target is picked); the button inside the SEO target panel was removed. Escape while the Claude dialog is open closes only the dialog. The dialog offers keep / rewrite for any page that already has SEO (complete pages too, when asked from the editor) and shows COMPLETE in green.
-- AI Assistant (same day): Site data gets a "Critical only (N)" filter, an Action column with "Fill with Claude" on pages with no SEO record or P0 (critical) readiness, and a toolbar "Fill with Claude (N)" for those pages in the current list (first 10). SEO → Page rankings gets "Fill critical with Claude (N)" in the toolbar and "Fill with Claude" on P0 / no-SEO rows (next to Fix). Both use `useClaudeSeoFill` (ask → review list with keywords → Approve & save selected; saved records go through `replaceSeoRecords`, which re-scores readiness). `ClaudeFillDialog.onOpenInEditor` is optional (without it one page also gets the review list). Shared `saveSeoSuggestions` (services/seoClaudeSave.ts) and `validateSeoPayload` (utils/seoValidation.ts, moved out of SeoTab) are used by SeoTab too. Critical "noindex" and bad-route issues aren't fixed by Claude (robots is never changed; routes are catalog data). Files: src/components/modular/ai/{SiteDataView,SeoView}.tsx, src/components/tabs/AIAssistantTab.tsx, src/components/modular/seo/useClaudeSeoFill.tsx (new), src/services/seoClaudeSave.ts (new), src/utils/seoValidation.ts (new).
+- What: inside `/app`, the forms inside every drawer (product, category, lead, deal, activity, customer, invoice, quotation, pre-invoice, stock, coupon, staff, environment and the rest) and inside the new-UI dialogs now look like the prototype's forms:
+  - Fields, text areas, selects and dropdowns: 10px corners, a solid field colour with a hairline border, and a focus ring in the accent colour. No glass blur, no hover lift.
+  - Labels: 13px, semi-bold, in the main text colour.
+  - Sections (`FormSection` and top-level `LiquidPanel` cards): flat groups split by a hairline, instead of nested rounded cards. Their titles are 16px sentence case, not small uppercase. Cards inside a section stay as quiet boxes.
+  - No uppercase tracked labels anywhere inside drawers and dialogs.
+  - Buttons: primary in the accent colour; secondary white (dark: the control fill) with a border; ghost plain; danger a quiet red (red text on a pale red fill, as in the prototype) instead of solid red.
+  - Tick boxes: square-ish, filled with the accent when ticked.
+  - The violet AI helpers (Fill with Claude, AI title and typo corrections) use the accent blue; the new UI has no purple.
+  - Works in light, dark and on phones.
+- Classic drawers and dialogs are unchanged.
+- How:
+  - New `newui/drawerContents.css`, imported by NewApp. Every rule is under `.nui-drawer` or `.nui-modal`, which only the new UI adds.
+  - `FormSection` gets the hook classes `aqua-form-section`, `aqua-form-section-title` and `aqua-form-section-desc`. The invoice form's `SectionHeader` title gets `aqua-section-title`. These hook classes don't change how classic looks.
+- Files:
+  - New: src/newui/drawerContents.css.
+  - Changed: src/newui/NewApp.tsx, src/components/ui/FormSection.tsx, src/components/modular/invoices/invoiceFormParts.tsx.
+- Why: user asked to restyle what's inside the drawers.
+- Watch:
+  - Only appearance changed. The forms' fields, order, validation, drafts and saves are the classic ones.
+  - "Clear draft" and other danger buttons are now quiet red buttons, not solid red. They still act straight away, as before.
+  - Button corners are 22px, so a label that wraps to two lines (the narrow Add CRM stock drawer) gives a rounded rectangle, not a capsule.
+  - Compact table controls (`aqua-ctl`) keep their look.
+  - Checked in a browser with fixture data only: 12 create drawers in light, dark and on a phone, the four new-UI dialogs, and a classic drawer. Nothing was saved or sent. No DOM tests.
 
-### 2026-12-15 — Image Studio: clear progress, placeholders and plain-language errors; products and people on each card
+### 2026-12-16 — New UI: dialog contents rebuilt in the prototype design
 
-- What: each working studio post shows what is happening now ("Claude is writing the concept…", "GPT Image is making the photo…", "Adding the Aquakart logo…") with a spinner, elapsed time and a typical duration; waiting posts show "Waiting in the queue" or a retry countdown ("Trying again in 1:05 · attempt 2 of 3"). Pulsing placeholders stand in for the concept and the two pictures until they exist, and the queue shows skeleton cards while it first loads. Errors read in plain words with the step ("Stopped at Concept: Claude's concept came back longer than allowed. Press Retry or New concept.") and the server text under "Technical details". New `studioActivity`, `studioErrorText`, `STUDIO_STAGE_LABELS`. Each concept also shows "Must show:" badges for the products the picture must contain (hover for how each looks) and the people in it (`concept.subjects`, `concept.people`; empty on older concepts).
-- Files: src/components/tabs/ImageStudioTab.tsx, src/utils/imageStudio.ts + test (+4)
-- Why: user saw "Failed to parse structured output: scene: Too big…" on every blog image request and found the studio hard to follow with no loader. The failure itself is fixed in the backend (AQUAKARTBACKEND fix/studio-concept-scene: studio scenes up to 1200 characters).
-- Watch: the elapsed time counts from the job start, not the current step. Placeholders show only while the post is active.
+- What: inside `/app`, four dialogs now have new-UI contents, not only the new-UI frame:
+  - Invoice view (Billing → Invoices):
+    - The title is the invoice number, with "Issued on …" under it and Paid / Delivery / GST chips. The delivery chip shows the date and who delivered on hover, as classic.
+    - Customer opened and Invoice enrichment are two status cells.
+    - Customer and GST details are label / value rows.
+    - Products are a table: name and serial, quantity, item total with base and GST under it, and a grand total row. `productPrice` is the line value, as classic.
+    - Payment method and reference.
+    - Footer: Close, Customer view, Admin view.
+  - Send stock status (Catalog → Stock):
+    - Products / Units / Total valuation figures.
+    - A products table that scrolls.
+    - The WhatsApp number (the same saved draft) beside the message preview with Copy.
+    - Footer: Clear draft, Close, Send stock status.
+  - Send WhatsApp message (Broadcasts):
+    - A customer row (initial, name, phone, total spent) and the same template form.
+    - Footer: Cancel, Send WhatsApp.
+  - New broadcast (was "Compose message"):
+    - Message (title and template form).
+    - Recipients: a Selected / High value / All switch with the selected count. High value shows the minimum amount; Selected shows a list of tick boxes with each customer's email, phone and spend; All shows a note.
+    - The failures list.
+    - Footer: Clear draft, Close, Send to N customers.
+- Every one uses the new `NuiDialog`:
+  - Header with a round close button; the body scrolls; buttons sit in a footer bar.
+  - On phones it is a bottom sheet with the buttons stacked.
+  - Escape and a scrim click close it, and Tab stays inside. Focus returns to the button that opened it. An open dropdown inside takes Escape first.
+  - A short rise-in, off with reduced motion.
+- Same state, drafts, validation and send calls as classic. Classic dialogs are unchanged.
+- How:
+  - `newui/NuiDialog.tsx` (with `NuiDialogSection`, `NuiFacts`).
+  - `newui/billing/InvoiceViewDialog.tsx` has the same props as `AquaInvoiceViewDialog`; InvoicesScreen uses it.
+  - `modular/stock/useStockStatusSend.ts` holds the phone draft, totals, message, copy and send, moved unchanged from `StockStatusSendDialog`. `newui/catalog/StockStatusDialog.tsx` uses it, and `StockDialogs` takes an optional `SendDialog`, which StockScreen passes.
+  - `newui/customers/BroadcastsDialogs.tsx` uses the same `useBroadcastsScreen` state as the classic `BroadcastDialogs`; BroadcastsScreen uses it.
+  - The previous entry's frame classes are removed from the classic invoice, stock and broadcast dialogs, which /app no longer renders; `useModalLook` keeps only the AI popover. Their `role="dialog"` and labelled titles stay.
+- Files:
+  - New: src/newui/{NuiDialog.tsx,billing/InvoiceViewDialog.tsx,catalog/StockStatusDialog.tsx,customers/BroadcastsDialogs.tsx}, src/components/modular/stock/useStockStatusSend.ts.
+  - Changed: src/newui/{dialogs.css,billing/InvoicesScreen.tsx,catalog/StockScreen.tsx,customers/BroadcastsScreen.tsx}, src/components/modular/stock/StockStatusSendDialog.tsx, src/components/tabs/{StockTab.tsx,NotificationsTab.tsx}, src/components/modular/invoices/invoiceView.tsx, src/components/ui/drawerTheme.ts.
+- Why: user asked to restyle the dialogs' contents.
+- Watch:
+  - "Clear draft" is now a quiet button, not red; it still clears straight away, as classic.
+  - The recipient list's React key now also uses phone and position, so customers without an email no longer share a key. Ticking still goes by email, as classic, so two such customers still tick together.
+  - Closing is instant.
+  - The template form (`WhatsAppTemplateForm`) keeps its Liquid fields.
+  - Checked in a browser with fixture data only (desktop light and dark, phone, classic stock dialog; Escape, Tab and focus return). Nothing was sent. The invoice view and the single-message dialog weren't opened on a phone. No DOM tests.
 
-### 2026-12-14 — Social V3 M1: audio modes, honest publish states, Reel failures and uncertain outcomes
+### 2026-12-16 — New UI: dialogs, dropdown menus and the field AI popover in the prototype design
 
-- What: (1) Reel editor: "Audio" select — Automatic (default: the server picks a licensed track, else makes a silent Reel; `audioNote` says why), Choose a track, No audio; sent as `config.audioMode`. "Pick audio for me" is folded into Automatic. The save toast follows the returned render status (rendering / ready / waiting for audio / failed). Failed renders list the FFprobe problems; queued renders show the next retry time and profile; the video line shows bitrate, profile and "video only" for MP4s without an audio stream. (2) Publish: `publishState` drives the Publish panel badge, card badges and polling; the panel shows the server's step (sending, Instagram processing, publishing, verifying); Publish now toasts "Queued to post"; the picture publish toast says "Posted" only when verified. (3) Failure panel covers Reels (`publishSchedule.lastError`) as well as pictures, says "video" for Reels, shows Meta details (step, HTTP, code/subcode, container status, trace id) and the fresh-try number; an uncertain outcome gets an amber "Instagram may have posted this" panel and card badge with no repost button. (4) Settings → Social media: new silent-Reel label (on by default), "Silent Reels carry" (silent AAC / no audio stream) and "Video encoding" profile selects (only when the server sends them). New error texts (CONTAINER_FAILED, META_TIMEOUT, PUBLISH_INTERRUPTED, SILENT_REELS_OFF, RENDER_INTERRUPTED, …).
-- Files: src/utils/{socialReels,socialPosts,socialV2}.ts + socialReels.test.ts (+3, 1 extended), socialPosts.test.ts (+4, 1 updated), src/services/socialPostsService.ts (`saveReel` audioMode), src/components/tabs/SocialPostsTab.tsx, src/components/modular/social/{ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
-- Why: V3 audit (backend AQUAKARTBACKEND feat/reels-m1-reliability): no Reel ever reached Meta because audio was mandatory; the CRM also said "Posted" before Instagram confirmed and hid Reel failures.
-- Watch: needs the backend M1 branch deployed (older servers: `audioMode`/`publishState` are null and the UI falls back to the old behaviour). Story status display is unchanged (already from the server).
+- What: inside `/app`, the pop-ups not built on the drawer now match the new-UI drawers and follow the app theme:
+  - Centred dialogs: invoice view (Billing → Invoices), Send CRM stock status (Catalog → Stock), Send WhatsApp message and Compose message (Customers → Broadcasts). Each gets an opaque new-UI surface with the sheet radius, hairline border and shadow over a plain scrim (no blur). The header and footer use new-UI spacing and the title is 20px/650. On phones each is a bottom sheet.
+  - Liquid dropdown menus (LiquidDropdown / LiquidMultiSelect / LiquidCombobox): a light or dark new-UI menu instead of the always-dark glass one, with accent-soft hover and the selected option in the accent colour.
+  - The field AI popover (AIAssist): new-UI surface.
+- Fixes (new UI):
+  - These dialogs and menus render in a portal outside `.nui`, so their `dark:` styles followed the OS setting, not the app theme. They now follow the app theme.
+  - The two Broadcasts dialogs (z-50) sat under the dock; they are now above it.
+  - On phones the stock-status dialog's header was pushed off the top; it now stays on screen and the body scrolls.
+  - Primary and danger buttons in light dialogs get the same readable accent and red as in light drawers.
+- Classic dialogs and menus are unchanged.
+- How:
+  - `useModalLook()` in `components/ui/drawerTheme.ts` returns class names (scrim, panel, head, title, body, foot, popover). They are empty outside /app.
+  - The dialogs append them to their existing classes. Liquid menus add `nui-layer nui-modal nui-menu` when `useDrawerLook()` is "newui".
+  - Styles: `newui/dialogs.css`.
+  - Tailwind `darkMode` gains `&:is(html.dark .nui-modal *)`.
+  - The dialogs also get `role="dialog"`, `aria-modal` and a labelled title (both UIs).
+- Files:
+  - New: src/newui/dialogs.css.
+  - Changed: src/components/ui/{drawerTheme.ts,liquid.tsx}, src/components/modular/invoices/invoiceView.tsx, src/components/modular/stock/StockStatusSendDialog.tsx, src/components/tabs/NotificationsTab.tsx, src/components/ai/AIAssist.tsx, src/newui/{NewApp.tsx,drawers.css}, tailwind.config.js.
+- Why: user asked to rebuild the other dialogs after the drawers.
+- Watch:
+  - The dialogs' contents (cards, uppercase labels, Liquid buttons) keep their classic markup. Only the frame and colours change.
+  - Opening still uses the classic framer-motion scale, which ignores reduced motion (as before). Closing animates as before.
+  - Not changed: the classic-only invoice delete confirm (the new UI has its own), the upload progress pop-up, the lock and re-login screens, and browser confirm / prompt boxes.
+  - Tailwind config changes need a dev-server restart.
+  - Checked in a browser with fixture data only (desktop light and dark, phone, classic stock dialog). Nothing was sent or saved. The invoice view and the single-message dialog weren't opened on a phone. No DOM tests.
 
-### 2026-12-14 — Social Posts: clear message and working retry when Instagram publishing fails
+### 2026-12-16 — New UI: drawers in the prototype design
 
-- What: a failed publish used to show only Instagram's own text ("An unknown error has occurred.") in a banner, with a small red line under the picture, and kept the old revision, so pressing Publish again said "Someone changed this post meanwhile". Now every failed action in the review drawer reloads the post; a failed publish shows a "Not posted to Instagram" panel at the top (what happened in plain words per code: META_UNAVAILABLE, META_RATE_LIMITED, META_REQUEST_REJECTED, META_NOT_FOUND, INSTAGRAM_TOKEN_INVALID, TIMEOUT, NETWORK_ERROR; what Instagram said; time of the last try; "the post is still approved; nothing went live"; Try again → the same publish confirm) plus an error toast, and cards show "Posting failed · open to retry". New `socialErrorText`, `publishFailure`; `lastError.at` is read.
-- Files: src/components/tabs/SocialPostsTab.tsx, src/utils/socialPosts.ts + test (+3), docs.md
-- Why: user found a failed publish (post 6b1f8731, META_UNAVAILABLE) confusing: no clear failure message and retries failing.
-- Watch: no backend change. Reels retry from "Publish now" in the Publish panel. PublishPanel/ReelEditor pick up the new Meta texts through SOCIAL_ERRORS.
+- What: inside `/app`, every drawer (`ResizableFloatingSidebar`, so `SidebarDialog` and the forms, confirms and detail drawers built on it) now looks like the prototype:
+  - A floating panel 12px from the edges with the new-UI surface, border, shadow and corner radius; it follows the app theme (light or dark) instead of being always dark.
+  - Header with the title, subtitle and a round close button; toolbar, body and footer bar in the new-UI spacing; the resize handle is a thin grip line.
+  - The panel slides in and the scrim fades in (no animation with reduced motion). On phones it is a bottom sheet with a grab handle.
+  - In light mode the classic content inside it (white text, white/5 fills, white borders, slate-900 panels, tinted 100–300 text, Liquid fields and buttons) is mapped to the new-UI text, line and fill colours, so it stays readable.
+- Classic drawers are unchanged (always dark).
+- How:
+  - `components/ui/drawerTheme.ts`: `DrawerLookContext` ("classic" by default; NewApp provides "newui") and `useHtmlDark`, which watches html.dark.
+  - `ResizableFloatingSidebar` renders the new-UI classes when the look is "newui". With app dark it adds `dark`, so the existing dark styles apply.
+  - Styles: `newui/drawers.css`. The new-UI tokens also apply to `.nui-layer`, because drawers render in a portal outside `.nui`.
+  - Tailwind `darkMode`: OS dark no longer applies inside `.nui-layer`, and `dark:` applies inside a drawer only when it has the `dark` class.
+- Files:
+  - New: src/components/ui/drawerTheme.ts, src/newui/drawers.css.
+  - Changed: src/components/ui/ResizableFloatingSidebar.tsx, src/newui/{NewApp.tsx,newui.css}, tailwind.config.js.
+- Why: user asked to rebuild the drawers next.
+- Watch:
+  - Closing is instant (no exit animation), as before.
+  - Menus a drawer opens in a portal keep the page theme.
+  - Dialogs not built on the drawer (e.g. the Claude fill dialog and the custom liquid-panel pop-ups) are unchanged.
+  - The fields and buttons inside drawers are still the Liquid controls, recoloured.
+  - Tailwind config changes need a dev-server restart.
+  - Checked in a browser with fixture data only: 12 create drawers in light, dark and on a phone, the Site data detail drawer, and a classic drawer. Nothing was saved. No DOM tests.
 
-### 2026-12-11 — Social Posts: reject asks for a reason; delete rejected posts
+### 2026-12-16 — New UI: SEO → SEO control rebuilt in the prototype design (SEO workspace done)
 
-- What: Reject in the review drawer now opens a "Why are you rejecting this post? (required)" box; "Reject post" stays disabled until a reason is typed (the server already required one). The old optional note is now "Approval note (optional)" and shows only when approving is possible. Rejected posts get "Delete post" (danger, confirm dialog naming the rejection reason; `DELETE /social-posts/:id?expectedRevision=`); the drawer then closes. `socialActions().remove`, `socialPostsService.remove`, `SOCIAL_POST_NOT_DELETABLE` message.
-- Files: src/components/tabs/SocialPostsTab.tsx, src/services/socialPostsService.ts, src/utils/socialPosts.ts + test (+2, 1 updated), docs.md
-- Why: user wants a reason on every rejection and to be able to delete rejected posts (backend AQUAKARTBACKEND feat/picture-without-audio, `deleteSocialPost`).
-- Watch: needs the backend deployed (older servers 404 on DELETE). Only rejected posts can be deleted; nothing on Instagram changes.
+- What: `/app/seo/seo` now renders its own `SeoControlScreen` (it showed the classic control center under the new header):
+  - Header "SEO control" with the recommendations chip, Fill with Claude (N) and Add SEO (N).
+  - 4 summary cards (Total pages, Complete, Incomplete, Needs SEO); a click picks that status filter, as the classic cards did.
+  - Search pill ("/" focuses it; page, page key, route or SEO title, as classic), Status pill, Refresh.
+  - SEO coverage table: Page (and type), Page key, Route, SEO status chip, Missing. Under each row "Edit / review", "Review suggestion" or "Add SEO" (classic's third label is "NEEDS SEO") and Fill with Claude when not complete; a row click opens the editor. Pages of 25/50/100.
+  - Google product readiness table (Product, Merchant status, Identifiers, Google category, Missing; "N/M ready") and the three indexing endpoints.
+  - The same editor drawer (deep links, browser drafts, JSON and bulk import, Claude fill, Approve & Save, Enable / Disable) and Claude dialog.
+- How: `components/tabs/useSeoControl.ts` holds the helpers, state, loaders, deep links, drafts, imports, Claude fill and saves, moved unchanged from `SeoTab`. `SeoControlDialogs` (exported from SeoTab.tsx) holds the editor drawer and Claude dialog. SeoTab is classic only again (its `layout` prop is gone; the classic look is unchanged).
+- Files:
+  - New: src/components/tabs/useSeoControl.ts.
+  - Changed: src/components/tabs/SeoTab.tsx, src/newui/seo/{SeoControlScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - SeoTab's 12 existing lint problems moved with the code into useSeoControl.ts.
+  - The drawer keeps its classic look. Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was saved, the Claude dialog was opened and closed. No DOM tests.
 
-### 2026-12-11 — Social Posts: post as a picture when there is no audio (no video)
+### 2026-12-16 — New UI: SEO → Keywords rebuilt in the prototype design
 
-- What: the Reel editor's "Back to picture post" is now "Post as a picture (no video)" ("No audio? Post as a picture" while waiting for audio) and calls `POST /social-posts/:id/picture`: the Reel settings and video are dropped and 9:16 Reel artwork gets a 4:5 version made on the server (whole artwork, logo kept), with the original kept for a later Reel. Picture posts stuck with 9:16 artwork (`needsFeedPicture`) show "Post as a picture (no video)" next to "Make a Reel" with an explanation; errors show in that panel. New `usePicture` service call, `needsFeedPicture` / `reelArtwork` on posts.
-- Files: src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`usePicture`), src/utils/socialPosts.ts + test (+2), docs.md
-- Why: user wants ready posts without audio to be publishable without generating a video (backend AQUAKARTBACKEND feat/picture-without-audio; automatic posts now become picture posts when no audio is available).
-- Watch: needs the backend deployed (older servers 404 on /picture). Any change needs approval again.
+- What: `/app/seo/keywords` now renders `KeywordsScreen`:
+  - 6 summary cards (Site readiness, Critical pages, Keywords tracked, Strong, Weak, Failing), the on-page-score note, the re-score banner.
+  - "SEO checks: filled vs missing" panel: progress bar, filled / missing / checks, five before/after cards against the baseline, New baseline (same stored baseline as classic).
+  - The unmatched-page-key warning and the SEO load error, as classic.
+  - Filled & missing / Keyword rankings / Page rankings switch:
+    - Filled & missing: "What improved since …" list and the checks table by group (filled, missing, coverage, since baseline). "Where" on a check opens the pages missing it in a drawer (classic expands the row).
+    - Keyword rankings: search ("/"), Status, Page type, Keyword source and Sort pills, Clear filters; table Rank, Keyword, Page, Score, Why it's failing. A row click or Details opens the keyword's checks, readiness issues, keyphrases and suggestions in a drawer.
+    - Page rankings: search, Page type, Priority, Clear filters, Fill critical with Claude (N); table Rank, Page, Score (with the change after a re-score), Priority, Breakdown, Missing keyphrases, Top issue. Fix (or Details) and Fill with Claude under each row; the drawer holds the same keyphrase, fix and keyword panels as classic, with Fill with Claude in its footer.
+  - Pages of 25/50/100 replace "Show 50 more".
+- How: `modular/ai/useSeoKeywords.ts` holds the options and the coverage, keyword-table and page-ranking logic (`useSeoCoverage`, `useKeywordTable`, `usePageRankings`), moved unchanged from `SeoView`. `modular/ai/useCoverage.ts` holds the labels and sums moved from CoverageReport. SeoView exports `KeywordDetail`, `ScoreDelta` and the new `PageRankDetail` (the classic expanded page row). Classic keeps its layout.
+- Also: in the new-UI SEO filter rows, the primary pill no longer wraps (it made the pills tall on phones).
+- Files:
+  - New: src/newui/seo/KeywordsScreen.tsx, src/components/modular/ai/{useSeoKeywords.ts,useCoverage.ts}.
+  - Changed: src/components/modular/ai/{SeoView.tsx,CoverageReport.tsx}, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Competing column and Columns picker aren't built (classic has no competing count).
+  - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved, the Claude dialog wasn't opened. No DOM tests.
 
-### 2026-12-10 — Blog Automation: topic mix (70 % softeners/sand/iron filters, 30 % RO); Story tick for every post
+### 2026-12-16 — New UI: SEO → Autopilot rebuilt in the prototype design
 
-- What: (1) Settings → "Topic mix" (`TopicMixPanel`, `settings.topicMix`): steer blog topics by product on/off, per focus the label, share (with %), what the blogs cover (told to Claude) and keywords; add/remove focus areas (1–6); a preview lists each slot's focus (3 slots at 70/30: morning softeners/filters, afternoon RO, evening softeners/filters). Checks mirror the server's field paths. (2) Slot board: a "Topic mix" line with the shares, and each slot/spare card shows "Focus" (picked) or "Planned focus". (3) Social Posts → Publish panel: "Also post it to the Story when it is published" tick for picture posts and Reels before publishing (`PUT /social-posts/:id/story-option`); untouched follows Settings → Social media (on by default). Publish/schedule confirms say whether a Story follows. The Social media setting's label now says it covers all posts.
-- Files: src/components/modular/content/TopicMixPanel.tsx (new), src/utils/topicMix.ts (new) + topicMix.test.ts (new, 7), src/utils/{contentBoard,contentAutomation,socialPosts}.ts, src/services/socialPostsService.ts (`setStoryOption`), src/components/tabs/{ContentAutomationTab,ContentSlotBoard,SocialPostsTab}.tsx, src/components/modular/social/PublishPanel.tsx, src/components/modular/content/SocialSettingsPanel.tsx, docs.md
-- Why: user wants 3 daily blogs, 2 on softeners/sand/iron filters and 1 on RO, and a tick so a published post also goes to the Story (backend AQUAKARTBACKEND feat/blog-topic-mix).
-- Watch: needs the backend branch deployed (older servers: no `topicMix`, so the section and badges hide; the Story tick call 404s). The tick shows "on" when it follows the setting, even if the setting was switched off; the confirm text still follows the tick only.
+- What: `/app/seo/autopilot` now renders `AutopilotScreen`:
+  - The re-score banner after Apply (same text as classic).
+  - 7 summary cards: Site score now, Projected (green when higher), Pages to improve, Total score gain, Weak copy (amber), AI drafts, Catalog edits (red; manual changes).
+  - Options as three tick cards (Fix SEO records, Rewrite weak copy with AI, Add top keyphrases); AI is disabled when the server has no AI, as classic.
+  - Scope switch (All pages (N) / Top 10 / Critical only), Select all / Select none, Stop drafting, "1. Draft AI copy (N) ~X min" and "Apply N pages" (asks first, as classic); drafting progress and failures.
+  - Pages table: Include tick box, #, Page (type, title, priority, storefront link; dimmed when out of scope), Score (now → projected), Gain, Changes (tags), Copy. "Changes (N)" under each row and a row click open the page's planned changes in a drawer (classic expands the row).
+- How: `modular/ai/useAutopilot.ts` holds the plans, scope, selection, AI drafting and apply, moved unchanged from `AutopilotView`. `PlanDetail` (exported from AutopilotView.tsx) is the expanded panel, used in both. Classic keeps its layout.
+- Files:
+  - New: src/newui/seo/AutopilotScreen.tsx, src/components/modular/ai/useAutopilot.ts.
+  - Changed: src/components/modular/ai/AutopilotView.tsx, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Apply of 3 pages went to a mock that echoes the record. AI drafting wasn't run (no AI in the fixture). No DOM tests.
 
-### 2026-12-10 — Social V2: native audio player, Aureon library, Story/SEO/cleanup, Image Studio campaigns
+### 2026-12-16 — New UI: SEO → Site data rebuilt in the prototype design
 
-- What: (1) Audio playback fix: root cause was the player waiting on WaveSurfer `isReady` (no waveform → no playback). New `AudioPlayer` uses a native `<audio>` (no crossOrigin) with play/pause, seek, volume, mute, time, loading, error text + Retry, "Play segment", "Use N s from here"; one track at a time (`utils/mediaPlayback.ts`). `AudioWaveform` is now a picture only (own muted element; failure shows a note). (2) Audio Library: V2 categories (legacy ones still shown), tags, import from a trusted https link, storage badges and use count, recommended tracks for the post, `AudioStoragePanel` (provider health, Copy to Aureon / Release Cloudinary copies: dry run first, real run confirmed). (3) Reels: defaults 10 s, still, no video fade; default segment skips a 10% intro (repeats short tracks); "Pick audio for me" (`autoAudio`); `waiting_audio` state; peak level shown. (4) `PublishPanel`: suggested slot times, Story state + "Retry the Story only" (uncertain warns about duplicates), cleanup status, link to the Reel. (5) `SeoPanel`: Research hashtags, labelled source/notes, pick hashtags into the caption, suggested caption, reference posts (Instagram links only). (6) Image Studio: "Campaigns in progress" (`CampaignBoard`) lists active posts from every source with per-part chips (artwork, SEO, audio, render, approval, Reel, Story, cleanup) and opens the same review drawer; studio cards' Review opens it in place. Finished campaigns drop out. (7) Blog Automation → Settings → "Social media" (`SocialSettingsPanel`, `settings.social`). Portrait art shows uncropped.
-- Files: src/components/modular/social/{AudioPlayer,AudioStoragePanel,SeoPanel,CampaignBoard}.tsx (new), src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel}.tsx, src/components/modular/content/SocialSettingsPanel.tsx (new), src/utils/{mediaPlayback,socialV2}.ts (new) + socialV2.test.ts (new, 12), src/utils/socialReels.ts (+ test), src/utils/socialPosts.ts, src/utils/contentAutomation.ts, src/services/socialPostsService.ts, src/components/tabs/{SocialPostsTab,ImageStudioTab,ContentAutomationTab}.tsx, docs.md, docs/ELEMENTS.md
-- Why: user's "Social Media Automation V2" + "Audio Source Management" spec (backend AQUAKARTBACKEND feat/social-v2).
-- Watch: needs the backend branch deployed (older servers: V2 fields are null and panels hide; 404s say "isn't available"). Stream links expire after 2 h (player says reload). Suggested times use the server defaults (09:30/13:30/18:30), not the saved settings. Player/drawer behaviour has no DOM tests.
+- What: `/app/seo/site-data` now renders `SiteDataScreen`:
+  - 6 summary cards: Products, Categories, Subcategories, Blogs, SEO records ("N pages without one", amber when above zero), Target keywords.
+  - Search pill ("/" focuses it; title, URL or keyword, as classic), Page type pill, SEO record pill (Any / Missing only; replaces the classic tick box), Critical only (N) toggle, Clear filters, and Fill with Claude (N) (same targets, up to 10, asks first).
+  - Pages table: Page (type, title, storefront link), SEO record (Yes / Missing chip), Readiness (score bar), Words, Keywords, Links in (+ listing), Links out; every column sorts. Details and Fill with Claude under each row (Fill only where classic offers it). Pages of 25/50/100 replace "Show 60 more".
+  - A row click (or Details) opens the page details in a drawer: SEO title, meta description, catalog keywords, readiness issues, linked from, links out (classic expands the row); Fill with Claude in the drawer footer when the page needs it.
+- How: `modular/ai/useSiteDataView.ts` holds the filters, look-ups and Claude fill, moved unchanged from `SiteDataView`, plus `detailFor(page)`. `PageDetail` is exported from SiteDataView.tsx and used in both. The drawer renders the classic parts (it is always dark).
+- Files:
+  - New: src/newui/seo/SiteDataScreen.tsx, src/components/modular/ai/useSiteDataView.ts.
+  - Changed: src/components/modular/ai/SiteDataView.tsx, src/newui/seo/{SiteToolsScreen.tsx,seoScreens.css}.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Columns picker isn't built; it also has no summary cards, kept here because classic has them.
+  - Checked in a browser with fixture data only (desktop, phone, dark); the Claude dialog was opened, not run. No DOM tests.
 
-### 2026-12-10 — Social Posts: Instagram Reels (audio, rendered MP4 preview, Publish now / Schedule)
+### 2026-12-16 — New UI: SEO → Interlinking rebuilt; SEO parts in the new-UI style
 
-- What: the Review drawer gets "Make a Reel" (`ReelEditor`): audio from the new Audio Library (`AudioLibraryDrawer`: upload MP3/WAV/AAC/M4A straight to Cloudinary with a server-signed ticket, licence tick required, category filter, search, WaveSurfer preview, edit, remove; AUDIO_IN_USE lists the posts), a WaveSurfer v7 Regions trim (`AudioWaveform`: drag/resize the selection, Play selection, loops when Repeat is on), start/end, volume 0–200 %, repeat, fade in/out, length 5–90 s, motion (slow zoom in/out, still), background (blurred picture, dark, light), video fade. "Generate video" saves (`PUT /:id/reel`); changed settings drop the old video, the approval and any schedule (confirm first). Render status badge, Render again after a failure, Undo changes, Back to picture post. When ready, `ReelVideoPlayer` plays the rendered MP4 (play/pause, replay, mute, volume, seek, time, fullscreen, download, 9:16) with its FFprobe details. Approve is disabled until the video is ready; the footer "Publish to Instagram" is hidden for Reels. `PublishPanel`: Publish now (Reels), Schedule / Reschedule (datetime in India time → UTC), Cancel schedule, state, attempts, last error, and the server's blockers. Cards show "Reel · status" and the schedule. The open post refreshes every 4 s (list every 10 s) while a video renders or a post publishes; the caption box keeps unsaved edits across those refreshes. New `LiquidRange`.
-- Files: src/components/modular/social/{AudioWaveform,AudioLibraryDrawer,ReelEditor,PublishPanel,ReelVideoPlayer}.tsx (new), src/utils/socialReels.ts (new) + socialReels.test.ts (new, 9), src/utils/socialPosts.ts (+ test transport), src/services/socialPostsService.ts (Reel, schedule, audio calls, `uploadToStorage`), src/components/tabs/SocialPostsTab.tsx, src/components/ui/liquid.tsx (`LiquidRange`), src/styles/liquidControls.css, package.json (wavesurfer.js, @wavesurfer/react), docs.md, docs/ELEMENTS.md
-- Why: user wants Reels made from a post's picture plus licensed audio, previewed as the real MP4 in the drawer, approved, then published now or at a chosen time (backend AQUAKARTBACKEND feat/social-reels).
-- Watch: needs the backend branch deployed with FFmpeg in the image (404 → "isn't available on the server yet"). A scheduled post is published by the server only because a person scheduled it here; any edit cancels it. Audio upload goes browser → Cloudinary directly (CSP must allow api.cloudinary.com if one is added). Player/waveform behaviour has no DOM tests.
+- What:
+  - `/app/seo/interlinking` now renders `InterlinkingScreen` (prototype layout): 6 summary cards (Contextual links, Orphan pages and Taxonomy gaps amber when above zero, Broken links red, Unlinked mentions, No contextual links); search pill ("/" focuses it; page or target, as classic), Issue pill (each kind with its count, replaces the classic chip row), Severity pill, Clear filters; a Findings table with Severity, Page (type, title, storefront link), Issue (kind, message, suggestion) and Link to (target and anchor). Copy link HTML under rows that have a link to add (same text and "Copied" as classic). Pages of 20/50/100 replace "Show 60 more".
+  - Inside /app, the shared SEO parts (`StatCard`, `Pill`, `TypeBadge`, `RouteLink`, `ScoreBar` in SiteParts) use the new-UI cards, chips and colours, on every SEO screen. Classic is unchanged.
+- How: `modular/ai/useInterlinking.ts` holds the filters, counts and copy, moved unchanged from `InterlinkingView` (plus `linkSnippet`). `modular/ai/siteUi.ts` holds `SiteUiContext`, set to "newui" by `AIAssistantTab layout="newui"`. `AIAssistantTab` takes `views` (replacement components with the classic views' props); `SiteToolsScreen` passes the rebuilt ones. Styles in `newui/seo/seoScreens.css`; "/" in `newui/seo/useSlashFocus.ts`.
+- Files:
+  - New: src/newui/seo/{InterlinkingScreen.tsx,seoScreens.css,useSlashFocus.ts}, src/components/modular/ai/{useInterlinking.ts,siteUi.ts}.
+  - Changed: src/components/modular/ai/{InterlinkingView.tsx,SiteParts.tsx}, src/components/tabs/AIAssistantTab.tsx, src/newui/seo/SiteToolsScreen.tsx.
+- Why: user asked to rebuild the SEO screens' insides.
+- Watch:
+  - The prototype's Columns picker and "…" row menu aren't built.
+  - Checked in a browser with fixture data only (desktop, phone, dark); the classic view wasn't opened (classic picks it from the sidebar), its code only moved into the hook. No DOM tests.
 
-### 2026-12-09 — Image studio: "From a blog" now lists the blog titles
+### 2026-12-16 — New UI: SEO → SEO control under the new-UI header (Content and SEO workspaces done)
 
-- What: the blog picker was always empty because GET /all-blogs answers `{ success, data: [...] }` and the tab only read a bare list or `blogs`. New `normalizeStudioBlogs` reads all three shapes (same as Products → Blogs via `extractArrayPayload`); type to search, pick a blog, Generate.
-- Files: src/utils/imageStudio.ts (`normalizeStudioBlogs`, `StudioBlogOption`) + test (+1), src/components/tabs/ImageStudioTab.tsx
-- Why: user reported that choosing "From a blog" showed no blog titles.
+- What: `/app/seo/seo` renders `SeoControlScreen`: the new-UI header "SEO control" with the classic description as the lede; below it the classic SEO & Indexing Control Center (coverage, filters, editor drawer, Fill with Claude, Google product readiness, indexing endpoints), unchanged.
+- Fix (both UIs): the "Storefront recommendations connected / unavailable" chip had pale text made for dark panels, so it was unreadable in light mode; it now has dark green / amber text in light mode.
+- How: `SeoTab` takes `layout` ("classic" | "newui"); `SeoFrame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SeoControlScreen.tsx` renders it with `layout="newui"`.
+- Files:
+  - New: src/newui/seo/SeoControlScreen.tsx.
+  - Changed: src/components/tabs/SeoTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - Only the header is new; the panels keep their classic look. SeoTab's 12 existing lint problems are unchanged.
+  - Checked in a browser with empty fixture data only (desktop, phone, dark, classic); nothing was saved. No DOM tests.
 
-### 2026-12-09 — Blog Automation: Image studio (Generate → Claude concept → GPT Image → logo → draft), queue and requeue
+### 2026-12-16 — New UI: Content → Assistant and SEO → Keywords, Autopilot, Interlinking, Site data under the new-UI header
 
-- What: new third view "Image studio" (Slot board | Image studio | Settings, also in the sidebar). Status line (GPT Image ready or the server's problems, model, cost per picture, budget left, pictures used today). With settings.manage: "New post" with A topic / From a blog (searchable blog list) and an optional note for Claude; Generate opens a confirm with the estimate and budget, then `POST /content-automation/studio` with one requestId per press (kept after a network failure so a resend can't queue twice). Queue (newest first, refreshes every 8 s while something runs, else 30 s): status, 6-step bar (Queued → Concept → GPT photo → Logo → Checked → Draft), error, Claude's concept (eyebrow, headline, subline, the scene sent to GPT Image, caption), GPT photo and the final post with logo, model and cost, Review in Social Posts, Details (job drawer), Retry / Run now / Cancel (existing job actions), and Requeue: "New photo, same concept" or "New concept" (each confirmed with the cost).
-- Files: src/components/tabs/ImageStudioTab.tsx (new), src/utils/imageStudio.ts (new) + imageStudio.test.ts (new, 3), src/services/contentAutomationService.ts (`getStudio`, `generateStudio`, `requeueStudio`), src/components/modular/content/ContentViewSwitch.tsx, src/components/tabs/ContentAutomationTab.tsx (view id), src/pages/Dashboard.tsx
-- Why: user wants to press Generate, have Claude make the concept and GPT Image make the picture from the same concept with the Aquakart logo, plus a queue and requeue (backend AQUAKARTBACKEND feat/image-studio).
-- Watch: needs the backend deployed (404 → "isn't available on the server yet"). Generate is disabled while GPT Image isn't ready or today's limit is used. Each Generate/Requeue is one paid picture; Retry reuses a picture already paid for. Posts are never published from here.
+- What: `/app/content/assistant` and `/app/seo/{keywords,autopilot,interlinking,site-data}` render `SiteToolsScreen`: the new-UI header (left-aligned sentence-case title: AI assistant, SEO & keywords, SEO autopilot, Interlinking, Site data; the classic description as the lede) with "Data from … · loaded …" and a Refresh data pill beside it (not on the Assistant). The chat and the four views below are the classic ones (same site data, services, Claude fill and drawers); with the dark-mode fix of the previous entry they are readable in app dark mode.
+- How: `AIAssistantTab` takes `layout` ("classic" | "newui"); its `Frame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SiteToolsScreen.tsx` renders it with `layout="newui"` (keyed by view).
+- Files:
+  - New: src/newui/seo/SiteToolsScreen.tsx.
+  - Changed: src/components/tabs/AIAssistantTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - Only the header is new: the views keep their classic stat cards, tables and controls (the prototype shows them much like classic).
+  - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved. No DOM tests.
 
-### 2026-12-09 — Blog Automation: OpenAI image generation (GPT Image 2.6) settings, budget and requests
+### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
 
-- What: new "Image generation" section in Blog Automation → Settings (`ImageGenerationPanel`): status (Ready / Pending configuration + the server's list of problems), provider (OpenAI GPT Image 2.6 / Gemini legacy), OpenAI images on/off, model (Flare; Sunburst premium only when allowed and asked for), quality with a per-picture cost estimate, complexity, output format, max KB, use for (blog banners / Instagram / festivals), Gemini images on/off; budget bar and fields (credit set aside, cap, warn below, requests per day) labelled as Aquakart's estimate, not the OpenAI balance; Reconcile (enter what OpenAI's usage page shows); latest picture requests with thumbnail, status, cost (from usage or estimate) and "Mark resolved" for unknown (maybe billed) requests. Providers & keys gets an "OpenAI (images)" row (write-only key + Test that makes no image). Instagram "Picture" option becomes "Photo (made by the image provider)"; the Gemini model field shows only when Gemini is the provider. Social Posts shows "Image by OpenAI GPT Image 2.6".
-- Files: src/utils/imageGeneration.ts (new) + test (new, 3), src/components/modular/content/ImageGenerationPanel.tsx (new), src/utils/contentAutomation.ts (`imageGeneration`, `openai` provider, `photo` source, checks), src/services/contentAutomationService.ts (`getImages`, `estimateImage`, `resolveImage`, `reconcileImages`), src/components/tabs/ContentAutomationTab.tsx, src/utils/socialPosts.ts
-- Why: user moves paid image generation from Gemini to OpenAI GPT Image 2.6 Flare with a $50 prepaid credit ($48 cap), approval before any post (backend AQUAKARTBACKEND feat/openai-images).
-- Watch: the section only shows when the server sends `imageGeneration` (older servers: hidden). OpenAI images stay off until switched on here; turn them on only after the key's Test and `npm run images:smoke -- --confirm` on the server.
+- What:
+  - `/app/content/automation-settings` renders `AutomationSettingsScreen`: header "Automation settings" with the lede, a row of section links (Schedule, Topic mix, Instagram, …, Providers and keys; only the sections the server sends) that jump to each section, the sections as plain cards, and the Save bar sticking above the dock while there are unsaved changes. The form itself is the classic one: same fields, validation, Save / Discard, keys and tests.
+  - Fix (new UI): Tailwind `dark:` styles inside `/app` now follow the app theme (html.dark), not the OS setting. Classic screens shown in the new UI (this form, Assistant, the SEO screens) had dark text on dark cards in app dark mode, and light text on light cards with app light + OS dark. The classic shell still follows the OS, as before.
+  - Fix (both UIs): `SidebarRequestBanner` (e.g. "Changes saved", "Could not load") had light text made for the dark drawers, so on light pages it was unreadable; it now has dark text in light mode. Drawers are unchanged.
+- How: `ContentAutomationTab` takes `layout` ("classic" | "newui"). With "newui", `Frame` swaps TabInnerContent for the new-UI header and section links (read from the rendered sections), and `Section` renders a plain card with an id. tailwind.config `darkMode`: `@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }`, `&:is(html.dark .nui *)`, `&:is(.aquacrm-dialog-shell *)` (`:is(…)` so it can sit before pseudo-elements; a bare `:not(…)` broke the build).
+- Files:
+  - New: src/newui/content/AutomationSettingsScreen.tsx.
+  - Changed: src/components/tabs/ContentAutomationTab.tsx, src/components/ui/liquid.tsx, tailwind.config.js, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next; the dark text showed up while checking this screen.
+- Watch:
+  - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
+  - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
+  - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.
 
-### 2026-12-08 — Blog Automation: Gemini photo Instagram posts and festival greetings
+### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
 
-- What: Settings → Instagram gets "Picture" (Photo by Gemini (Nano Banana) / Reuse the blog illustration) and "Gemini photo model" (default gemini-2.5-flash-image). New "Festival greetings" section: on/off, days before, post time, and the festival list (name, date, optional hint for Claude, On, remove, Add festival) with checks mirroring the backend (real date, one greeting per festival and date, 1–7 days, HH:MM). The Instagram switch now keeps the other Instagram fields. Slot board: festival jobs show as "Festival greeting · Diwali (date)"; the section text explains photos and greetings. Social Posts: festival posts get the badge "Festival greeting · Diwali", Gemini images read "Gemini (Nano Banana)". Gemini's provider row mentions Instagram photos.
-- Files: src/utils/contentAutomation.ts (`Festival`, `FestivalSettings`, `InstagramImageSource`, `festivalKey`, `MAX_FESTIVALS`, checks) + test (+2), src/components/tabs/ContentAutomationTab.tsx, src/utils/contentBoard.ts (`festival`), src/components/tabs/ContentSlotBoard.tsx, src/utils/socialPosts.ts (`origin.festival`) + test, src/components/tabs/SocialPostsTab.tsx
-- Why: user wants photo-realistic Instagram pictures like ChatGPT / Gemini Nano Banana with Claude choosing the scene, a greeting post per festival, and no duplicates (backend AQUAKARTBACKEND feat/instagram-photos-festivals).
-- Watch: the new controls only show when the server sends `instagram.imageSource` / `festivals` (older servers: hidden). Lunar festival dates must be checked each year.
+- What: `/app/content/slots` now renders `SlotBoardScreen`:
+  - Header "Blog automation" with the Day picker and Refresh; a summary line (slots drafted, jobs needing attention in red, spare posts ready, last update).
+  - The load error and the "Automation is off" notice with Open settings (opens Content → Automation settings in the new UI).
+  - Health and watchdog card: blog job and watchdog lines (failed in red), findings, Cloudinary / disk use; Check now and Run blog job now with settings.manage, as classic.
+  - Slots: topic mix line, one card per slot (status chip, 6-step bar with failed / current steps, what is happening, banner or illustration, title / topic, words, attempts, last error, warnings), and the planned slots that have no job.
+  - Card actions as classic: Open draft / Open in Social Posts, Details (job drawer), Retry or Resume, Run now, Skip (asks first), History.
+  - Sections for Instagram posts (Open Social Posts), Images for existing blogs (Add images to blogs with settings.manage) and Spare posts.
+- How: `components/tabs/useSlotBoardScreen.ts` holds the loader, 30-second refresh, actions and confirm, moved unchanged from `ContentSlotBoard`. `SlotBoardDialogs` (exported from ContentSlotBoard.tsx) holds the job drawer, banner drawer and skip confirm. `modular/content/contentHealth.ts` holds `jobLineState` and `useHealthRun`, moved from ContentHealthPanel. The classic board keeps its layout.
+- Files:
+  - New: src/newui/content/SlotBoardScreen.tsx, src/components/tabs/useSlotBoardScreen.ts, src/components/modular/content/contentHealth.ts.
+  - Changed: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentHealthPanel.tsx, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The drawers keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one Retry went to a mock, the skip confirm was cancelled. No DOM tests.
 
-### 2026-12-07 — Social Posts: each card shows where the post and its image came from
+### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
 
-- What: cards show a source badge (Blog Automation / Uploaded via ChatGPT or another connector client / Google Drive folder / Made in the CRM) and who made the image ("Image by Claude (drawn as SVG)", "Cloudflare Flux", "Gemini", or "Poster uploaded as is"). The Review drawer lists source, image, image model, caption model and the blog slot. Older servers send no origin and nothing is shown.
-- Files: src/utils/socialPosts.ts (`SocialOrigin`, `originSummary`, normaliser) + test (+2), src/components/tabs/SocialPostsTab.tsx (`OriginLine`, `OriginDetails`)
-- Why: user wants to see on the cards waiting for approval which AI made the post.
-- Watch: needs backend AQUAKARTBACKEND feat/social-post-origin (`origin` on post views; older automated posts are filled from the content job outputs).
-
-### 2026-12-07 — Social Posts: Instagram connection (Connect / Reconnect / Test via Meta OAuth)
-
-- What: an "Instagram connection" panel at the top of Social Posts: status badge (Connected / Check failed / Not checked yet / Not connected / Setup needed), account @username and id, token type, token expiry ("Never" when Meta reports none), data access expiry, granted permissions (missing publish scopes flagged), last successful API connection, last check with the token fingerprint, last error / last connect attempt. With settings.manage: Connect / Reconnect Instagram (gets Meta's URL from GET /v1/social/meta/authorize?format=json and navigates there) and Test connection (POST /v1/social/meta/test). Coming back from Meta, ?meta=connected|error&reason= shows a toast and is removed from the URL. Restart note when the saved token isn't used by publishing yet. Hidden without settings.read (403).
-- Files: src/components/modular/social/InstagramConnectionPanel.tsx (new), src/services/metaConnectionService.ts (new) + test (new, 4), src/utils/metaConnection.ts (new), src/components/tabs/SocialPostsTab.tsx
-- Why: user asked for Meta OAuth (backend AQUAKARTBACKEND feat/meta-oauth) with connect/reconnect/test/status in the CRM. No token ever reaches the browser.
-- Watch: uses ecomApi (base /v1/) because the routes are /v1/social/meta, not /v1/crm. The panel shows only to logins that can read settings.
-
-### 2026-12-07 — Settings → Environment: import key/value pairs from JSON
-
-- What: the "Import .env" drawer (now "Import .env / JSON") also takes a JSON object of key/value pairs, pasted or as a .json file. Text starting with `{` is read as JSON (`parseEnvJson`): text values kept, numbers/booleans become text, null is empty (skipped), nested objects/lists are stored as JSON text, key names are not changed (invalid ones show as skipped). Then the same review table, Secret guess, Replace option, one-by-one save, Stop and Retry as a .env. A Firebase service-account JSON is refused with a pointer to the Firebase button. Invalid JSON or an array shows a message.
-- Files: src/utils/envImport.ts (`parseEnvJson`, `looksLikeJson`, `EnvJsonError`) + test (+3), src/components/modular/settings/EnvImportDialog.tsx, src/components/tabs/SettingsTab.tsx (button label), docs/ELEMENTS.md
-- Why: user wants to import keys from a JSON file as well as .env and the Firebase file.
-- Watch: JSON can't report repeated keys (JSON.parse keeps the last). Nothing is sent before Import, like the .env path.
-
-### 2026-12-07 — Instagram square posts: Social Posts screen, slot board section, Settings switch
-
-- What: new **Social Posts** tab (after Blog Automation, icon Camera): lists social post drafts from GET /crm/social-posts with status filters and a Review drawer to edit the caption/alt text, approve or reject (optional note) and, for approved posts, publish to Instagram after a confirm dialog. Every write sends the revision shown; a conflict reloads the post. The Slot board gets an "Instagram posts" section (the day's square Instagram jobs, "Ready for approval" when done, Open in Social Posts) and Settings an "Instagram" section with "Instagram post for each blog" (instagram.squareDrafts). Also fixed the docs.md content-automation row, which pipes in the text had split into extra table columns.
-- Files: src/components/tabs/SocialPostsTab.tsx (new), src/services/socialPostsService.ts (new), src/utils/socialPosts.ts (new) + socialPosts.test.ts (new, 3), src/components/tabs/ContentSlotBoard.tsx, src/components/tabs/ContentAutomationTab.tsx, src/utils/contentAutomation.ts, src/utils/contentBoard.ts + test (+1), src/pages/Dashboard.tsx, docs.md
-- Why: user wants the blog banner as a daily 1000×1000 Instagram post at the blog times, approved in the CRM before posting (backend AQUAKARTBACKEND feat/content-instagram-square). The CRM had no screen for the existing social-posts API.
-- Watch: publishing needs INSTAGRAM_ACCESS_TOKEN / INSTAGRAM_USER_ID working on the server (503 INSTAGRAM_NOT_CONFIGURED otherwise). Permission gating uses the login's role; when unknown the tab shows and the API decides (403 message).
+- What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
+  - Header "Page SEO" with Create page SEO (N).
+  - Search pill ("/" focuses it): searches on the server as classic does (page 1, every keystroke). Status pill (Active / Disabled, narrows the loaded page), Refresh.
+  - Table: Page (page key, route), Search preview (title, canonical URL or route, description or "No description provided"), Social (Configured / Default), Status chip. Edit and Disable / Enable under each row (same update call and toast as classic); a row click edits. Server pages with Previous / Next.
+  - The create/edit form opens in a drawer (classic shows it under the list).
+- How: `CommerceAdminScreen` gets the `seo` view (copy, columns, actions, status from `active`); its search box uses the hook's server search for this view only. The form is the shared `CommerceAdminForm` SEO form. The classic Commerce Admin tab is unchanged.
+- Files: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.
