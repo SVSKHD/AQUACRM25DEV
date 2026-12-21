@@ -13,7 +13,12 @@ export type ContentSlot = { name: string; prepareAt: string; draftBy: string };
 
 export type ImageProvider = "cloudflare" | "gemini";
 export type ProviderName =
-  "anthropic" | "cloudflare" | "gemini" | "openai" | "discord";
+  | "anthropic"
+  | "cloudflare"
+  | "gemini"
+  | "openai"
+  | "aureon"
+  | "discord";
 
 export type ContentSettings = {
   enabled: boolean;
@@ -59,13 +64,23 @@ export type ContentSettings = {
 
 /** "gemini_photo" is what servers before the OpenAI switch send. */
 export type InstagramImageSource =
-  "photo" | "gemini_photo" | "blog_illustration";
+  | "photo"
+  | "gemini_photo"
+  | "blog_illustration";
 
 export type Festival = {
   name: string;
   date: string;
   enabled: boolean;
   note?: string;
+  /** Optional per-festival fields (Content Calendar); older servers drop them. */
+  category?: string;
+  /** "fixed": same day every year (Gregorian). "once": only the stored date (lunar festivals). */
+  recurrence?: "once" | "fixed";
+  leadDays?: number;
+  postAt?: string;
+  style?: string;
+  dateSource?: string;
 };
 
 export type FestivalSettings = {
@@ -143,11 +158,27 @@ export const PROVIDERS: { id: ProviderName; label: string; usedFor: string }[] =
         "Image generation is off unless switched on under Image generation (uses the existing GEMINI_KEY; Gemini text features are not affected)",
     },
     {
+      id: "aureon",
+      label: "Aureon Music",
+      usedFor:
+        "Licensed music mixed into Reels (base URL, application key, optional Cloudflare Access token, timeout). The key stays on the server. The Test checks health and counts tracks; it renders nothing.",
+    },
+    {
       id: "discord",
       label: "Discord alerts",
       usedFor: "Draft-ready, failure and daily summary alerts",
     },
   ];
+
+/** Providers that only show when the server knows them (older servers send no keys for them). */
+const OPTIONAL_PROVIDERS: ProviderName[] = ["aureon"];
+
+export const visibleProviders = (secrets: SecretStatus[]) =>
+  PROVIDERS.filter(
+    (provider) =>
+      !OPTIONAL_PROVIDERS.includes(provider.id) ||
+      secrets.some((secret) => secret.provider === provider.id),
+  );
 
 export const MAX_SLOTS = 6;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -310,6 +341,19 @@ export const validateContentSettings = (
       keys.add(key);
       if ((festival.note || "").length > 200)
         errors[`festivals.list.${index}.note`] = "At most 200 characters";
+      if (
+        festival.leadDays !== undefined &&
+        (!Number.isInteger(festival.leadDays) ||
+          festival.leadDays < 1 ||
+          festival.leadDays > 7)
+      )
+        errors[`festivals.list.${index}.leadDays`] = "Whole days, 1–7";
+      if (festival.postAt !== undefined && !TIME.test(festival.postAt))
+        errors[`festivals.list.${index}.postAt`] = "Use HH:MM";
+      if ((festival.style || "").trim().length > 120)
+        errors[`festivals.list.${index}.style`] = "At most 120 characters";
+      if ((festival.dateSource || "").trim().length > 200)
+        errors[`festivals.list.${index}.dateSource`] = "At most 200 characters";
     });
   }
   if (settings.imageGeneration)

@@ -1,5 +1,11 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-21 — DEV1: merged main (social, calendar, Aureon, products in several categories)
+
+- What: main's 15 newer commits are merged into DEV1, so PR #136 has no conflict. Main's product changes (several categories/subcategories per product, `productRequestBody`, draft taxonomy handling, category filter by every category) now live in `useCatalogScreen.tsx`, where DEV1 had moved that code from ProductsTab. So both the classic Products tab and the new-UI Products screen use them, and the product drawer gets `subcategories` / `categoryTitle` as on main.
+- Files: src/components/tabs/{useCatalogScreen.tsx,ProductsTab.tsx}, .claude/changes.md, .claude/changes-archive.md (both sides' entries kept, newest first).
+- Watch: the Social screens, Calendar and Image Studio from main still show their classic layout inside the new UI. Checked in a browser with fixture data: a product in two categories on /app/catalog/products and its edit drawer. Nothing was saved.
+
 ### 2026-12-21 — New UI is the default after sign-in
 
 - What: signing in, `/` and `/dashboard` now open the new UI (`/app`). Classic `?tab=` links open the same screen in the new UI. "Classic UI" in the new profile menu still switches to classic and is remembered in this browser; opening `/app` switches back.
@@ -10,6 +16,49 @@
   - Everyone who never picked a UI moves to the new UI; anyone who chose "Classic UI" stays on classic.
   - Social posts / studio / settings still show the classic layout inside the new shell.
   - Checked in a browser with fixture data: `/`, `/dashboard`, `/dashboard?tab=products`, the Classic UI switch and a later `/dashboard` visit. No DOM tests.
+
+### 2026-12-20 — Social Posts: cinematic layout setting, new slide transitions, "Needs review" banner
+
+- What: (1) Blog Automation → Settings → Social media → Picture design: "Layout" select (Cinematic: photo card, small text, logo watermark / Editorial: navy band; `social.creative.layout`, shown only when the server sends it) with a short explanation; the Editorial-layout tick text now mentions the topic's subjects. (2) Slide transitions "Rounded reveal" (`mask_reveal`, the server's new default) and "Soft wipe up" (`wipe_up`) in the Reel editor's slide panel and Settings. (3) Review drawer: draft notes starting with "NEEDS REVIEW:" show as an amber "Needs review: the slide Reel wasn't made" panel with the reason (`needsReviewReason`) instead of small grey text. The new composite check rows (text share, watermark, domain, corners) show through the existing checks list.
+- Files: src/utils/{reelSlides,socialV2,socialPosts}.ts, src/utils/socialPosts.test.ts (+1), src/components/modular/content/SocialSettingsPanel.tsx, src/components/tabs/SocialPostsTab.tsx
+- Why: user's "Premium Cinematic Social Creatives V3" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/{topics,cinematic}.js`, docs/SOCIAL_CREATIVE.md, docs/SOCIAL_SLIDES.md). The server no longer swaps a failed slide Reel for a single picture; it flags the draft.
+- Watch: needs the backend branch deployed (older servers: no `layout`, so the select hides; old transitions only). Not checked in a browser; no DOM tests.
+
+### 2026-12-19 — Social Posts: Aureon Music (browse, preview, pick, mixed/silent result, settings, Test)
+
+- What: (1) Audio Library gets an "Aureon Music | Uploaded audio" switch (shown only when the server has the Aureon routes; opens on Aureon when it is set up). `AureonMusicPanel`: connection badge (Connected / Degraded / Problem / Not set up), commercial track count, service and job queue, Cloudflare Access, whether Aureon picks music for Reels, plain-language errors, Check again; search (debounced), category, instrumental only, paging; each track shows artist, length, genre, bpm, moods and licence (commercial use, credit), Preview (signed link on our API, played by the existing `AudioPlayer`) and, from the Reel editor, "Use this track" (disabled for uncleared tracks or when Settings use the Audio Library). "Suggest for this post" asks Aureon's recommender (topic, caption, video length) and offers each track from its best part. (2) Reel editor: "Choose a track" can be an Aureon track (`config.music`, sent as `audioMode: manual`; slide Reels too via `saveSlideReel`), with start in the track (empty = Aureon picks) and music volume; the saved pick's details and preview are fetched from Aureon. Under the video: "Music from Aureon: title — artist (from 12.5 s)" plus the licence credit, or "Silent Reel: <reason>" (e.g. Aureon not allowed to fetch the video, key refused). (3) Blog Automation → Settings: Providers and keys has an "Aureon Music" row (base URL, write-only key, Cloudflare Access id/secret, timeout; Test checks health and counts tracks) shown only when the server sends those keys (`visibleProviders`); Social media → "Music for Reels" (`social.music`: source Aureon/Audio Library, pick automatically, keep the silent Reel when music fails, wait time, volume, brand tone) shown only when the server sends it.
+- Files: src/utils/aureonMusic.ts (new) + aureonMusic.test.ts (new, 12), src/components/modular/social/AureonMusicPanel.tsx (new), src/components/modular/social/{AudioLibraryDrawer,ReelEditor}.tsx, src/services/socialPostsService.ts (`aureonStatus`, `aureonCategories`, `aureonTracks`, `aureonTrack`, `aureonRecommend`; `saveSlideReel` music), src/utils/socialReels.ts (`config.music`, `render.music`), src/utils/socialV2.ts (`MusicSettings`, checks), src/utils/contentAutomation.ts (`aureon` provider, `visibleProviders`), src/components/modular/content/SocialSettingsPanel.tsx, src/components/tabs/ContentAutomationTab.tsx
+- Why: user's "Integrate the Aureon Music REST API directly" request (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/social/audio/aureonMusic.js`, `src/social/reels/music.js`, docs/SOCIAL_MUSIC.md). The API key never reaches the browser.
+- Watch: needs the backend branch deployed (older servers: no Aureon tab, row or section; editor unchanged). Aureon needs `res.cloudinary.com` in its `MUSIC_FETCH_HOSTS` or every mix stays silent. Checked in a browser with a throwaway harness and mocked API answers at 390 px and 1280 px (no overflow, no console errors); not against a live Aureon.
+
+### 2026-12-19 — Blog Automation: Content Calendar (8 views, forecast, budget, festivals, occurrence actions)
+
+- What: (1) New fourth Blog Automation view "Calendar" (switch, sidebar). It is one read model from the server (`GET /content-automation/calendar*`) of real jobs, social posts, manual blogs and projections from the schedule. Views: Overview, Month, Week, Day, Agenda, Pipeline, Budget and History. They share the filters (type, platform, status, actual/projected, festival, campaign, provider, approval, search) and keep them in localStorage (not the search text). Projected entries are dashed and marked as estimates; costs are "billed / estimated / not recorded" and never shown as $0 when unknown. (2) Item drawer:
+  - details, cost lines, history
+  - Review (existing `ReviewDrawer`) or Job details (`ContentJobDrawer`)
+  - Retry and Run now (existing job actions)
+  - "Skip this one" / "Restore" (`POST /calendar/occurrences/skip|restore`)
+  - "Times for this day only" for blog slots (`/occurrences/move`) vs "Change every day (Settings)"
+  - publish-time change for scheduled posts (existing schedule call)
+  - every change is confirmed first. Week view: drag a scheduled post or blog slot (confirmed; the drawer is the keyboard alternative).
+    (3) Budget: alerts (80 %, 95 %, projected over a limit, may-have-been-billed), today/week/month spend, limit meters with projections, daily spend and projected-cost charts (SVG), breakdowns by type/model/provider, a list of what isn't tracked (Claude, Gemini, rendering), USD only. (4) Pause/Resume automation; Resume first shows the 30-day estimate (`forecast?assumeEnabled=1`). (5) Settings: per festival "Calendar details" (kind, repeats once/every year, days before, post time, creative style, date source; `FestivalExtras`); Image generation: optional Weekly and Monthly limits (`budget.weeklyUsd` / `monthlyUsd`, empty = none). (6) `LiquidPlainButton` (unstyled button primitive for chips/cells).
+- Files: src/components/tabs/ContentCalendarTab.tsx (new), src/components/modular/calendar/{CalendarItemChip,CalendarGrids,CalendarLists,CalendarBudget,CalendarOverview,CalendarItemDrawer,CalendarFilterBar}.tsx (new), src/components/modular/content/FestivalExtras.tsx (new), src/utils/contentCalendar.ts (new) + contentCalendar.test.ts (new, 17), src/services/contentCalendarService.ts (new), src/utils/{contentAutomation,imageGeneration}.ts + contentAutomation.test.ts (+1), src/components/modular/content/{ContentViewSwitch,ImageGenerationPanel}.tsx, src/components/tabs/ContentAutomationTab.tsx, src/pages/Dashboard.tsx, src/components/ui/liquid.tsx, docs/ELEMENTS.md, docs.md
+- Why: user's "Unified Content Calendar & Automation Control Center" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/calendar/*`, docs/CONTENT_CALENDAR.md).
+- Watch: needs the backend branch deployed (older servers: 404 → "isn't available on the server yet"; no festival extras / weekly-monthly fields). Moving a single day's time covers blog slots only; Instagram/festival times follow Settings. Checked in a browser with a throwaway harness and fixtures produced by the real backend calendar service on in-memory records, 390 px and 1280 px, dark and light (no overflow, no console errors); not against a live backend.
+
+### 2026-12-19 — Social Posts: multi-slide Reels (edit slides, previews, new picture per slide, single ⇄ slides)
+
+- What: (1) Reel editor: for slide Reels a "Single picture | Slides" switch (confirm; each mode keeps its settings on the server) and `SlideReelPanel` instead of length/motion/background: transition and its length, total Reel length (12–15 s hint), per slide the picture (or the finished preview), small heading, headline, the answer (slide 1) or 2–3 points and a closing line (value slides), seconds on screen, picture motion, move up/down for value slides (slide 1 stays first), character counters and the server's limits checked before saving. "Preview slides" shows the finished slides from the server (nothing saved) with failed checks listed. "New picture": Close-up / Wider crop (free crops of slide 1's photo, value slides only) or "New photo (paid)" with a description (confirm; requestId kept after a network failure so a resend can't pay twice; a photo rejected by the check isn't used); saved at once, unsaved words kept. Words, order and transition are saved with the audio by "Generate video" (`saveSlideReel`), so changing audio never turns a slide Reel back into a single picture. (2) Settings → Social media → "Slide Reels (blog posts)": on/off, slides per Reel, seconds per slide, transition and length, own photo for a takeaway slide (`social.reels.slides`; shown only when the server sends it).
+- Files: src/utils/reelSlides.ts (new) + reelSlides.test.ts (new, 7), src/components/modular/social/SlideReelPanel.tsx (new), src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`saveSlideReel`, `previewSlides`, `setSlideArt`, `setReelMode`), src/utils/socialReels.ts (`reel.slides`), src/utils/socialV2.ts (`ReelSlideSettings`, checks) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
+- Why: user's "Multi-slide educational Reel engine" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/slides.js`, `src/social/reels/slideEditor.js`, docs/SOCIAL_SLIDES.md).
+- Watch: needs the backend branch deployed (older servers: no `slides`, so the editor is unchanged). Only Reels made by Blog Automation have slides. Each new photo is one paid picture plus one Claude check. Checked in a browser with a throwaway harness and fake post data at 390 px and 1280 px (no overflow, no console errors); not against a live backend.
+
+### 2026-12-19 — Image Studio and Settings: creative system v2 (style, people, close-up, picture check)
+
+- What: (1) Image Studio cards show Claude's creative direction for v2 concepts: style (one of eight: product showcase, technical spotlight, problem and solution, comparison, installation, human interaction, maintenance and education, seasonal and festival) with the reason, the message, People (Yes/None with the reason), the close-up and why, the Reel motion ("title and logo stay still"), and which real catalogue photos GPT Image was given. (2) Under the pictures: "Picture check passed / failed / off · score/10", Claude's summary, and "Check details" listing warnings and earlier pictures it turned down (reasons, link). (3) Blog Automation → Settings → Social media → "Picture design": Editorial layout, Give GPT Image the real catalogue photo, Check each picture with Claude, Pictures to try (1–3); shown only when the server sends `social.creative`. New `StudioDirection`, `StudioVisualCheck`, `compositionLabel`, `COMPOSITION_LABELS`, `MOTION_LABELS`.
+- Files: src/utils/imageStudio.ts + test (+1), src/components/tabs/ImageStudioTab.tsx (`DirectionSummary`, `VisualCheckLine`), src/utils/socialV2.ts (`creative`, check) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
+- Why: user's "Dynamic Social Creative Engine V2" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/*`, docs/SOCIAL_CREATIVE.md).
+- Watch: needs the backend branch deployed (older servers: no direction / visualCheck / `social.creative`, so nothing new shows). Each check is one extra Claude call; each extra try one paid picture. Not checked in a browser (no logged-in backend here); no DOM tests.
 
 ### 2026-12-17 — New UI: GST filing, Live analytics and Sales report rebuilt in the prototype design; Sales report load fix
 
@@ -387,107 +436,3 @@
 - Watch:
   - The dialogs keep their classic look. Delete asks first, as classic; bulk actions don't.
   - Checked in a browser with fixture data only (desktop, phone, dark, classic); one bulk publish went to a mock. No DOM tests.
-
-### 2026-12-16 — Drawers: readable text in light mode (both UIs)
-
-- What: every drawer (`ResizableFloatingSidebar`, so `SidebarDialog` and the forms, confirms and detail drawers built on it) has an always-dark surface, but in light mode its content used the light theme: dark text on the dark surface (e.g. the Environment drawer's current value and the Multi-line / Secret labels, "GST bill", "Email verified"), bright grey inputs, and light panels such as the product drawer's "AI title and typo corrections", Stock valuation and the Quotation / Pre-invoice product sections. Drawers now look the same in light and dark mode: the dark look they already had in dark mode.
-- How: the drawer shell gets the `dark` class, so the `.dark` theme tokens (`--aqua-*`, `--liquid-control-*`) and the existing `.dark …` rules apply inside it. Tailwind `dark:` variants still follow the OS setting everywhere, and now also apply inside the drawer shell (`darkMode` variant in tailwind.config.js). Nothing outside drawers changes.
-- Files: src/components/ui/ResizableFloatingSidebar.tsx, tailwind.config.js.
-- Why: user asked to fix the drawer text after the Environment screen showed dark text on the dark drawer.
-- Watch:
-  - Changing tailwind.config needs a dev-server restart to show.
-  - Menus a drawer opens in a portal (dropdown lists) keep the page theme.
-  - Checked in a browser with fixture data only: 12 create drawers in light mode against dark mode, plus the Environment edit drawer; nothing was saved. No DOM tests.
-
-### 2026-12-16 — New UI: Admin → Environment rebuilt in the prototype design (Admin workspace done)
-
-- What: `/app/admin/environment` now renders `EnvironmentScreen`:
-  - Header "Environment" with Import .env / JSON, Firebase service account and New variable (N); only with settings.manage, disabled as in classic (no encryption key, or while loading).
-  - The same alerts as classic: encryption key missing, variables that failed to load at the last start, load error with Try again, and the dismissible restart note. The restart / settings.manage note below them.
-  - Search pill ("/" focuses it; by key only, never values, as classic) and Kind pill (All / Secret / Plain / Needs attention, new; narrows the loaded list), Refresh.
-  - Table: Key (and description), Value (masked as classic; "Not readable" in red), Type (Secret / Plain chip), Updated (time and by whom), Status (Not readable / Not in effect chips, or "In effect").
-  - Edit / Delete under each row with settings.manage; a row click edits. Without settings.read: the same no-access message.
-- How: `EnvironmentSettings` (SettingsTab.tsx) is exported and takes an optional `View` component with the same props as `EnvironmentView`; loading, saves, imports and every dialog stay there. The classic tab is unchanged.
-- Files:
-  - New: src/newui/admin/EnvironmentScreen.tsx.
-  - Changed: src/components/tabs/SettingsTab.tsx, src/newui/admin/adminScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Admin screens next.
-- Watch:
-  - The dialogs keep their classic look. Pre-existing (all drawers): the drawer surface is always dark but uses the app theme's text colours, so in light mode some text in it (here the current value and the Multi-line / Secret tick labels) is dark on dark.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); placeholder values, nothing was saved, imported or deleted. No DOM tests.
-
-### 2026-12-16 — New UI: Admin → Scheduled jobs rebuilt in the prototype design; readable run/delete confirm
-
-- What: `/app/admin/jobs` now renders `JobsScreen`:
-  - Header "Scheduled jobs" with New job (N; needs jobs.manage, disabled until the actions load).
-  - Search pill ("/" focuses it; same debounced server search by name) and Enabled, Status, Action and Type pills (the same server filters), Refresh.
-  - Table: Name (Built-in chip, description), Action, Schedule, Enabled (switch; same pause/resume call, disabled without jobs.manage or while saving), Next run (Paused / Running now / Due / "in 5 h" with the time in the job's zone), Last status (Success / Failed / Running chip, error on hover, "18 h ago"), Runs ("N failed" in red).
-  - Under each row: Run now (disabled while running; messaging jobs ask first, as classic), Edit, History, Delete (custom jobs only, same confirm). A row click opens the job detail page (classic layout).
-  - Server pages with Previous / Next; the same "no jobs.read" message.
-- Fix (both UIs): the run/delete confirm showed its message in black on the always-dark dialog, so "This job sends real messages…" was unreadable in light mode; it is now light text.
-- How: `components/tabs/useJobsScreen.ts` holds the filters, loader, auto refresh, enable switch, run / delete / save handlers, moved unchanged from `JobsTab`. `JobsDialogs` (exported from JobsTab.tsx) holds the form drawer and the confirm. The classic tab keeps its layout.
-- Files:
-  - New: src/newui/admin/JobsScreen.tsx, src/components/tabs/useJobsScreen.ts.
-  - Changed: src/components/tabs/JobsTab.tsx, src/components/modular/jobs/JobConfirmDialog.tsx, src/newui/admin/adminScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Admin screens next.
-- Watch:
-  - The job detail page, form drawer and confirm keep their classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); the resume switch went to a mock, no job was run or deleted. No DOM tests.
-
-### 2026-12-16 — New UI: Admin → Coupons, Payments, Referrals, Staff, Roles, Audit log rebuilt in the prototype design
-
-- What: `/app/admin/{coupons,payments,referrals,staff,roles,audit}` now render `CommerceAdminScreen`:
-  - Header with the title and, where classic has one, Create coupon / campaign / staff / role (N).
-  - Search pill ("/" focuses it) and pills: Status (Coupons, Payments, Staff, Roles), Role (Staff), Resource (Audit log); Refresh. New: these narrow the loaded records only; the server calls are the classic ones.
-  - Tables: Coupons (code, discount with max and minimum order, valid dates, used / limit, status), Payments (transaction and order, gateway, amount, status, created), Staff (name, email, role or "Legacy admin", status), Roles (name with System chip, description, permission count, status), Audit log (date and time, actor or "System", action, resource and id). Status chips are coloured.
-  - Under each row: Edit / Archive (coupons; Archive disabled when archived), Reconcile (payments), Edit / Disable or Enable (staff), Edit / Archive (roles; both disabled for system roles), Edit (campaigns). A row click opens the edit form. Coupons and Payments keep the server pages (Previous / Next).
-  - Payments: the gateway list with an Enabled switch (same update as the classic button).
-  - Referrals: 3 summary cards (Active campaigns, Referrals, Rewards pending), a Campaigns / Referrals / Rewards switch; Referrals and Rewards list everything loaded (classic shows the first 5), rewards keep Approve / Reject.
-  - The create/edit form opens in a drawer (classic shows it under the list).
-- How: `components/tabs/useCommerceAdminScreen.ts` holds the helpers, loader, saves and every action, moved unchanged from `CommerceAdminTab`, plus `commerceFormTitle`. `components/tabs/CommerceAdminForms.tsx` (`CommerceAdminForm`) holds the role, staff, coupon, campaign and page SEO forms, moved unchanged. The classic tab (also SEO → Page SEO in the new UI) keeps its layout and shows the same form inline. The UI audit baseline moves the forms' raw controls to the new file.
-- Files:
-  - New: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/components/tabs/{useCommerceAdminScreen.ts,CommerceAdminForms.tsx}.
-  - Changed: src/components/tabs/CommerceAdminTab.tsx, src/newui/WorkspacePanel.tsx, scripts/ui-consistency-baseline.json.
-- Why: user asked for the Admin screens next.
-- Watch:
-  - The form keeps its classic look inside the drawer. Archive and reconcile still run without a confirm (same as classic).
-  - Pre-existing: classic Commerce Admin picks its section from the sidebar, not `?sub=` in the address.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); writes went to a mock. No DOM tests. Jobs and Environment are still the classic tabs.
-
-### 2026-12-16 — New UI: Catalog → Stock rebuilt in the prototype design (Catalog workspace done)
-
-- What: `/app/catalog/stock` now renders `StockScreen`:
-  - Header "CRM stock" with Send stock status and Add stock (N); same dialogs as classic.
-  - 4 summary cards: Items ("N products to choose from"), Units, Stock value ("Quantity × distributor price"), Out of stock (amber). Same sums as classic.
-  - Search pill ("/" focuses it; new: narrows the loaded list by product, stock ID, price, quantity or value) and Level pill (All / In stock / Out of stock, new), Refresh.
-  - Table with Product (and stock ID), Quantity (amber chip at 0 or below), Distributor price, Value, Updated and Recent history (last 2 changes). Edit / Delete under each row; a row click edits.
-- How: `components/tabs/useStockScreen.ts` holds the types, helpers, loaders, save, send and delete, moved unchanged from `StockTab`. `StockDialogs` (exported from StockTab.tsx) holds the form, send-status and delete dialogs. The classic tab keeps its layout.
-- Files:
-  - New: src/newui/catalog/StockScreen.tsx, src/components/tabs/useStockScreen.ts.
-  - Changed: src/components/tabs/StockTab.tsx, src/newui/catalog/catalogScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Catalog screens next.
-- Watch:
-  - The dialogs keep their classic look. Five existing type errors moved with the code into useStockScreen.ts; the typecheck baseline stays 30.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); nothing was saved, sent or deleted. No DOM tests.
-
-### 2026-12-16 — New UI: Catalog → Products, Categories, Subcategories rebuilt in the prototype design
-
-- What:
-  - `/app/catalog/products` renders `ProductsScreen`:
-    - Header with Add product (N).
-    - 4 summary cards: Products ("N inactive"), Active, Low stock ("5 or fewer"), Out of stock. Low and Out of stock toggle the stock filter, as the classic chips did.
-    - Products (N) | Drafts (N) switch (classic also listed Categories / Subcategories there; they are their own sub-tabs here).
-    - Search pill ("/" focuses it), Category (one category or all; classic multi-select still works in classic), Status, Stock and Sort pills, Grid | Table switch (remembered in this browser), Refresh. "Showing X of Y products" with Clear filters.
-    - Grid: cards with first photo, title, brand · subcategory, price (struck price and "% off" when discounted), stock chip, Inactive chip, Edit and Delete. Table: Product (photo, title, brand · SKU), Category / Subcategory, Price, Stock, Status, with Edit / Delete under each row. A card or row click opens the editor.
-    - Drafts: the same list (Resume, Delete draft, "Original product is no longer available").
-    - The load error line with Retry.
-  - `/app/catalog/categories` and `/app/catalog/subcategories` render `TaxonomyScreen`: header with Add category / Add subcategory (N), search, (Category pill for subcategories), Sort pill, Refresh; table with Title (photo, first line of the description), Category (subcategories), Products, Keywords (first 4); Edit / Delete under each row, row click edits.
-- How: `components/tabs/useCatalogScreen.tsx` holds the types, options, helpers, loaders, filters, drafts, saves and deletes, moved unchanged from `ProductsTab`. `CatalogDialogs` (exported from ProductsTab.tsx) holds the product and taxonomy drawers, the upload pop-up and the delete confirm. The classic tab (also used for Content → Blogs) keeps its layout on top of them.
-- Files:
-  - New: src/newui/catalog/{ProductsScreen.tsx,TaxonomyScreen.tsx,catalogScreens.css}, src/components/tabs/useCatalogScreen.tsx.
-  - Changed: src/components/tabs/ProductsTab.tsx, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Catalog screens next.
-- Watch:
-  - The drawers and delete confirm keep their classic look. The prototype's Columns picker and "…" row menu aren't built.
-  - The Category pill picks one category; a several-category pick made otherwise shows as "Several".
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic, Blogs); nothing was saved or deleted. No DOM tests.

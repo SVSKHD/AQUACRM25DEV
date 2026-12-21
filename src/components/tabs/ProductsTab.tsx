@@ -698,6 +698,7 @@ export default function ProductsTab({ viewMode }: ProductsTabProps) {
 export function CatalogDialogs({ s }: { s: CatalogScreenState }) {
   const {
     subcategories,
+    categoryTitle,
     showProductModal,
     setShowProductModal,
     showCategoryModal,
@@ -738,16 +739,8 @@ export function CatalogDialogs({ s }: { s: CatalogScreenState }) {
             form={productForm}
             savedAt={productDraft.savedAt}
             categoryOptions={categoryOptions}
-            subcategoryOptions={subcategories
-              .filter(
-                (subcategory) =>
-                  subcategory.category_id === productForm.category_id,
-              )
-              .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
-              .map((subcategory) => ({
-                value: subcategory.id,
-                label: subcategory.title,
-              }))}
+            subcategories={subcategories}
+            categoryTitle={categoryTitle}
             onChange={(patch) =>
               setProductForm((current) => ({ ...current, ...patch }))
             }

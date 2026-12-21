@@ -34,11 +34,12 @@ import ContentViewSwitch from "../modular/content/ContentViewSwitch";
 import ImageGenerationPanel from "../modular/content/ImageGenerationPanel";
 import SocialSettingsPanel from "../modular/content/SocialSettingsPanel";
 import TopicMixPanel from "../modular/content/TopicMixPanel";
+import FestivalExtras from "../modular/content/FestivalExtras";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import {
   MAX_FESTIVALS,
   MAX_SLOTS,
-  PROVIDERS,
+  visibleProviders,
   describeSecret,
   moveProvider,
   secretsFor,
@@ -59,7 +60,11 @@ import {
 // publishes. Credentials are write-only: typed values are sent once and
 // cleared, never kept in state after saving or stored in the browser.
 
-export type ContentAutomationViewId = "slots" | "studio" | "settings";
+export type ContentAutomationViewId =
+  | "slots"
+  | "calendar"
+  | "studio"
+  | "settings";
 
 const TITLE = {
   classic: "Blog Automation settings",
@@ -811,6 +816,18 @@ export default function ContentAutomationTab({
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </LiquidIconButton>
                   )}
+                  <FestivalExtras
+                    festival={festival}
+                    index={index}
+                    readOnly={readOnly}
+                    err={err}
+                    onChange={(edit) =>
+                      update((draft) => {
+                        const row = draft.festivals?.list[index];
+                        if (row) edit(row);
+                      })
+                    }
+                  />
                 </div>
               ))}
               <FieldError message={err("festivals.list")} />
@@ -1141,7 +1158,7 @@ export default function ContentAutomationTab({
           description="Keys are stored encrypted on the server and never shown again; only the last four characters are displayed. Test makes one tiny real call (the Discord test posts a message)."
         >
           <div className="space-y-4">
-            {PROVIDERS.map((provider) => {
+            {visibleProviders(server.secrets).map((provider) => {
               const test = tests[provider.id];
               return (
                 <div

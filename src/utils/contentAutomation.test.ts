@@ -184,6 +184,36 @@ describe("festival and Instagram photo settings", () => {
     expect(errors["festivals.postAt"]).toBeTruthy();
   });
 
+  it("checks the optional per-festival calendar fields", () => {
+    const errors = validateContentSettings(
+      withFestivals([
+        {
+          name: "Diwali",
+          date: "2027-10-29",
+          enabled: true,
+          leadDays: 9,
+          postAt: "25:00",
+          style: "x".repeat(121),
+        },
+        {
+          name: "Sankranti",
+          date: "2027-01-14",
+          enabled: true,
+          leadDays: 3,
+          postAt: "07:30",
+          recurrence: "fixed",
+          category: "telangana",
+        },
+      ]),
+    );
+    expect(errors["festivals.list.0.leadDays"]).toBeTruthy();
+    expect(errors["festivals.list.0.postAt"]).toBeTruthy();
+    expect(errors["festivals.list.0.style"]).toBeTruthy();
+    expect(
+      Object.keys(errors).some((k) => k.startsWith("festivals.list.1")),
+    ).toBe(false);
+  });
+
   it("matches the backend's one-greeting-per-festival-and-date key", () => {
     expect(festivalKey({ name: "Makar Sankranti", date: "2027-01-14" })).toBe(
       "2027-01-14:makar-sankranti",

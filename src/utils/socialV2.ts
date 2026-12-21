@@ -26,7 +26,12 @@ const errorOf = (raw: unknown) =>
 // --- Story ------------------------------------------------------------------
 
 export type StoryState =
-  "pending" | "publishing" | "verified" | "failed" | "uncertain" | "skipped";
+  | "pending"
+  | "publishing"
+  | "verified"
+  | "failed"
+  | "uncertain"
+  | "skipped";
 
 export type SocialStory = {
   state: StoryState | string;
@@ -62,6 +67,106 @@ export const normalizeStory = (raw: unknown): SocialStory | null => {
     lastError: errorOf(raw.lastError),
   };
 };
+
+// --- Threads cross-post (AQUAKARTBACKEND src/social/threadsPublisher.js) -----
+
+export type ThreadsState =
+  | "pending"
+  | "publishing"
+  | "published"
+  | "failed"
+  | "uncertain"
+  | "skipped";
+
+export type SocialThreads = {
+  state: ThreadsState | string;
+  skippedReason: string | null;
+  attempts: number;
+  nextAttemptAt: string | null;
+  mediaType: string | null;
+  /** The text sent (the caption within Threads' 500 characters). */
+  text: string | null;
+  textShortened: boolean;
+  mediaId: string | null;
+  permalink: string | null;
+  publishedAt: string | null;
+  lastError: { code: string; message: string } | null;
+};
+
+export const THREADS_LABELS: Record<string, string> = {
+  pending: "Threads waiting",
+  publishing: "Posting to Threads…",
+  published: "On Threads",
+  failed: "Threads failed",
+  uncertain: "Threads uncertain: check Threads",
+  skipped: "Not on Threads",
+};
+
+export const THREADS_SKIP_REASONS: Record<string, string> = {
+  cross_post_off: "Cross-posting to Threads was off",
+  post_tick_off: "Unticked for this post",
+  skipped_by_staff: "Skipped by staff",
+};
+
+// Threads cross-post failures in plain words.
+export const THREADS_ERRORS: Record<string, string> = {
+  THREADS_NOT_CONNECTED: "No Threads account is connected.",
+  THREADS_NOT_VERIFIED:
+    "The Threads token hasn't passed Test connection yet. Test it under Threads connection.",
+  THREADS_DEAUTHORIZED:
+    "The Threads account removed the Aquakart app. Reconnect Threads.",
+  THREADS_DISABLED: "Threads publishing is switched off on the server.",
+  THREADS_TOKEN_INVALID:
+    "The Threads token is invalid or expired. Reconnect Threads.",
+  THREADS_PERMISSION_DENIED:
+    "The Threads token lacks publishing permission. Reconnect Threads.",
+  THREADS_MEDIA_MISSING:
+    "The picture or video is no longer stored, so it can't go to Threads.",
+  THREADS_CONTAINER_FAILED: "Threads couldn't process the picture or video.",
+  THREADS_UNCERTAIN:
+    "Threads may have posted this. Check the Threads profile before trying again.",
+  THREADS_UNVERIFIED:
+    "Posted, but Threads hasn't confirmed it. Check the Threads profile before trying again.",
+  META_RATE_LIMITED: "Threads' rate limit was reached.",
+  META_UNAVAILABLE: "Threads was unavailable.",
+  META_TIMEOUT: "Threads didn't answer in time.",
+};
+
+export const normalizeThreads = (raw: unknown): SocialThreads | null => {
+  if (!isObject(raw) || !str(raw.state)) return null;
+  return {
+    state: str(raw.state)!,
+    skippedReason: str(raw.skippedReason),
+    attempts: num(raw.attempts) ?? 0,
+    nextAttemptAt: str(raw.nextAttemptAt),
+    mediaType: str(raw.mediaType),
+    text: str(raw.text),
+    textShortened: raw.textShortened === true,
+    mediaId: str(raw.mediaId),
+    permalink: str(raw.permalink),
+    publishedAt: str(raw.publishedAt),
+    lastError: errorOf(raw.lastError),
+  };
+};
+
+// "Post to Threads" / "Try again": a published post that isn't on Threads.
+export const threadsRetryable = (
+  status: string,
+  threads: SocialThreads | null,
+) =>
+  status === "published" &&
+  (!threads || ["failed", "uncertain", "skipped"].includes(threads.state));
+
+export const threadsSkippable = (threads: SocialThreads | null) =>
+  Boolean(
+    threads && ["pending", "failed", "uncertain"].includes(threads.state),
+  );
+
+// Same rule as the server: the post's tick, else the setting (off).
+export const threadsFollowsSetting = (
+  tick: boolean | null,
+  crossPost: boolean | undefined,
+) => (typeof tick === "boolean" ? tick : crossPost === true);
 
 // --- SEO --------------------------------------------------------------------
 
@@ -499,6 +604,8 @@ export type SocialSettings = {
     profile?: "standard" | "compatibility" | "fallback";
     publishStory: boolean;
     shareToFeed: boolean;
+    /** Multi-slide educational Reels (absent on older servers). */
+    slides?: ReelSlideSettings;
   };
   publishTimes: Record<string, string>;
   audio: { providerOrder: string[]; importHosts: string[] };
@@ -509,6 +616,52 @@ export type SocialSettings = {
     location: string;
     competitors: { name: string; username: string }[];
   };
+  /** Threads cross-posting (absent on older servers). */
+  threads?: { crossPost: boolean };
+  /** Creative system v2 (AQUAKARTBACKEND docs/SOCIAL_CREATIVE.md); absent on
+   *  older servers. */
+  creative?: {
+    editorial: boolean;
+    /** "cinematic" (V3: rounded photo card, text ≤ 15 %, 10 % watermark) or
+     *  "editorial" (the earlier navy band); absent on older servers. */
+    layout?: "cinematic" | "editorial";
+    productReferences: boolean;
+    visualCheck: boolean;
+    maxImageTries: number;
+  };
+  /** Aureon Music for Reels (AQUAKARTBACKEND docs/SOCIAL_MUSIC.md); absent on
+   *  older servers. */
+  music?: MusicSettings;
+};
+
+export type MusicSettings = {
+  /** "aureon": the direct Aureon Music API; "library": the older Audio Library. */
+  provider: "aureon" | "library";
+  autoSelect: boolean;
+  silentFallback: boolean;
+  /** Seconds one render waits for Aureon (60–600). */
+  renderWaitSec: number;
+  /** 0.1–2 */
+  volume: number;
+  brandTone: string;
+};
+
+export type ReelSlideSettings = {
+  enabled: boolean;
+  /** 2 or 3 slides. */
+  count: number;
+  /** Seconds per slide; null: 7 for 2 slides, 5.5 for 3. */
+  slideSec: number | null;
+  transition:
+    | "mask_reveal"
+    | "wipe_up"
+    | "crossfade"
+    | "fade_navy"
+    | "slide"
+    | "cut";
+  transitionSec: number;
+  /** A value slide may get its own paid photo when Claude asks for one. */
+  extraPictures: boolean;
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -537,6 +690,29 @@ export const validateSocialSettings = (
       "Host names only, like cdn.example.com (one per line)";
   if (!wholeIn(social.cleanup.graceDays, 1, 90))
     errors["social.cleanup.graceDays"] = "Whole days, 1–90";
+  const slides = social.reels.slides;
+  if (slides) {
+    if (!wholeIn(slides.count, 2, 3))
+      errors["social.reels.slides.count"] = "2 or 3 slides";
+    if (
+      slides.slideSec !== null &&
+      !(slides.slideSec >= 3 && slides.slideSec <= 10)
+    )
+      errors["social.reels.slides.slideSec"] = "3–10 seconds, or automatic";
+    if (!(slides.transitionSec >= 0.3 && slides.transitionSec <= 1.2))
+      errors["social.reels.slides.transitionSec"] = "0.3–1.2 seconds";
+  }
+  if (social.creative && !wholeIn(social.creative.maxImageTries, 1, 3))
+    errors["social.creative.maxImageTries"] = "1, 2 or 3 pictures";
+  const music = social.music;
+  if (music) {
+    if (!wholeIn(music.renderWaitSec, 60, 600))
+      errors["social.music.renderWaitSec"] = "Whole seconds, 60–600";
+    if (!(music.volume >= 0.1 && music.volume <= 2))
+      errors["social.music.volume"] = "0.1–2 (1 is unchanged)";
+    if (music.brandTone.length > 200)
+      errors["social.music.brandTone"] = "At most 200 characters";
+  }
   if (!wholeIn(social.seo.maxHashtags, 3, 30))
     errors["social.seo.maxHashtags"] = "3–30";
   if (social.seo.location.trim().length > 60)

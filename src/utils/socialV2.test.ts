@@ -156,33 +156,29 @@ describe("Social V2 views", () => {
 describe("V2 requests", () => {
   const transport = () => ({
     get: vi.fn().mockResolvedValue({ data: { recommendations: [] } }),
-    post: vi
-      .fn()
-      .mockResolvedValue({
-        data: {
-          post: {
-            postId: "p",
-            title: "t",
-            platforms: [],
-            status: "draft",
-            revision: "r",
-          },
+    post: vi.fn().mockResolvedValue({
+      data: {
+        post: {
+          postId: "p",
+          title: "t",
+          platforms: [],
+          status: "draft",
+          revision: "r",
         },
-      }),
+      },
+    }),
     patch: vi.fn(),
-    put: vi
-      .fn()
-      .mockResolvedValue({
-        data: {
-          post: {
-            postId: "p",
-            title: "t",
-            platforms: [],
-            status: "draft",
-            revision: "r",
-          },
+    put: vi.fn().mockResolvedValue({
+      data: {
+        post: {
+          postId: "p",
+          title: "t",
+          platforms: [],
+          status: "draft",
+          revision: "r",
         },
-      }),
+      },
+    }),
     delete: vi.fn(),
   });
 
@@ -373,6 +369,46 @@ describe("Social settings checks", () => {
       "social.cleanup.graceDays",
       "social.publishTimes.morning",
       "social.seo.competitors.0.username",
+    ]);
+  });
+
+  it("checks the picture tries only when the server sends creative settings", () => {
+    const withCreative = structuredClone(ok);
+    withCreative.creative = {
+      editorial: true,
+      productReferences: true,
+      visualCheck: true,
+      maxImageTries: 2,
+    };
+    expect(validateSocialSettings(withCreative)).toEqual({});
+    withCreative.creative.maxImageTries = 4;
+    expect(Object.keys(validateSocialSettings(withCreative))).toEqual([
+      "social.creative.maxImageTries",
+    ]);
+    withCreative.creative.maxImageTries = 1.5;
+    expect(validateSocialSettings(withCreative)).toHaveProperty(
+      "social.creative.maxImageTries",
+    );
+  });
+
+  it("checks slide Reel settings only when the server sends them", () => {
+    const withSlides = structuredClone(ok);
+    withSlides.reels.slides = {
+      enabled: true,
+      count: 2,
+      slideSec: null,
+      transition: "crossfade",
+      transitionSec: 0.8,
+      extraPictures: true,
+    };
+    expect(validateSocialSettings(withSlides)).toEqual({});
+    withSlides.reels.slides.count = 4;
+    withSlides.reels.slides.slideSec = 12;
+    withSlides.reels.slides.transitionSec = 2;
+    expect(Object.keys(validateSocialSettings(withSlides)).sort()).toEqual([
+      "social.reels.slides.count",
+      "social.reels.slides.slideSec",
+      "social.reels.slides.transitionSec",
     ]);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Clapperboard,
+  GalleryHorizontal,
   ImageIcon,
   Library,
   Music,
@@ -20,11 +21,26 @@ import JobConfirmDialog from "../jobs/JobConfirmDialog";
 import AudioPlayer from "./AudioPlayer";
 import AudioLibraryDrawer from "./AudioLibraryDrawer";
 import ReelVideoPlayer from "./ReelVideoPlayer";
+import SlideReelPanel from "./SlideReelPanel";
+import {
+  SLIDE_ERRORS,
+  checkSlides,
+  sameSlides,
+  slidesLength,
+  type SlidesDraft,
+} from "../../../utils/reelSlides";
 import {
   socialPostsService,
   type Result,
 } from "../../../services/socialPostsService";
 import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
+import {
+  AUREON_ERRORS,
+  licenceLine,
+  manualMusic,
+  musicResultLine,
+  type AureonTrack,
+} from "../../../utils/aureonMusic";
 import {
   AUDIO_MODES,
   DEFAULT_REEL_CONFIG,
@@ -84,7 +100,11 @@ const slug = (text: string) =>
     .slice(0, 60) || "aquakart-reel";
 
 const errorText = (result: { error?: string; code?: string }) =>
-  (result.code && (REEL_ERRORS[result.code] || SOCIAL_ERRORS[result.code])) ||
+  (result.code &&
+    (REEL_ERRORS[result.code] ||
+      SLIDE_ERRORS[result.code] ||
+      AUREON_ERRORS[result.code] ||
+      SOCIAL_ERRORS[result.code])) ||
   result.error ||
   "That didn't work.";
 
@@ -109,12 +129,23 @@ export default function ReelEditor({
     post.reel?.audio || null,
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // The Aureon Music track picked for this Reel (details and preview link;
+  // fetched from Aureon through our API when the saved Reel has one).
+  const [aureonTrack, setAureonTrack] = useState<AureonTrack | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"generate" | "remove" | null>(null);
   const savedMode = savedAudioMode(isReel ? post.reel : null);
   const [mode, setMode] = useState<AudioMode>(savedMode);
+  // Multi-slide Reel: the slides' words, order and transition (saved with
+  // the audio by "Generate video").
+  const slideInfo = isReel ? post.reel!.slides : null;
+  const savedSlides = slideInfo?.draft || null;
+  const [slides, setSlides] = useState<SlidesDraft | null>(savedSlides);
+  const slideMode = savedSlides !== null && slides !== null;
+  const [slidesBusy, setSlidesBusy] = useState(false);
+  const [switchTo, setSwitchTo] = useState<"single" | "slides" | null>(null);
 
   // Adopt settings saved elsewhere (another reviewer, a reload) unless the
   // form holds unsaved changes.
@@ -133,22 +164,70 @@ export default function ReelEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.reel?.configHash]);
 
+  // The same for the slides (a new picture saved from the slide panel
+  // already merged the local words, so it is adopted as it comes).
+  const savedSlidesRef = useRef<SlidesDraft | null>(savedSlides);
+  useEffect(() => {
+    const previous = savedSlidesRef.current;
+    savedSlidesRef.current = savedSlides;
+    if (sameSlides(previous, savedSlides)) return;
+    setSlides((current) =>
+      !savedSlides || !previous || !current || sameSlides(current, previous)
+        ? savedSlides
+        : current,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.reel?.configHash]);
+
   useEffect(() => {
     if (!audio && post.reel?.audio) setAudio(post.reel.audio);
   }, [audio, post.reel?.audio]);
 
   useEffect(() => {
-    onBusyChange?.(busy !== null);
-  }, [busy, onBusyChange]);
+    onBusyChange?.(busy !== null || slidesBusy);
+  }, [busy, slidesBusy, onBusyChange]);
 
   const clip = form.audio;
+  const music = form.music || null;
+  const aureonPick =
+    mode === "manual" && !clip && music?.selection === "manual" ? music : null;
+  const aureonPickId = aureonPick?.trackId || null;
+  useEffect(() => {
+    if (!aureonPickId || aureonTrack?.trackId === aureonPickId) return;
+    let cancelled = false;
+    void socialPostsService.aureonTrack(aureonPickId).then((result) => {
+      if (!cancelled && result.data) setAureonTrack(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [aureonPickId, aureonTrack?.trackId]);
   const localErrors = useMemo(
-    () => checkReelConfig(form, clip ? audio : null),
-    [form, clip, audio],
+    () =>
+      slideMode && slides
+        ? {
+            // Slide Reels: the slides set the length; only audio checks
+            // from the single-picture settings apply.
+            ...Object.fromEntries(
+              Object.entries(checkReelConfig(form, clip ? audio : null)).filter(
+                ([key]) => key.startsWith("audio"),
+              ),
+            ),
+            ...checkSlides(slides),
+          }
+        : checkReelConfig(form, clip ? audio : null),
+    [form, clip, audio, slideMode, slides],
   );
   const errors = { ...serverErrors, ...localErrors };
-  const dirty = !saved || !sameReelConfig(form, saved) || mode !== savedMode;
-  const needsTrack = mode === "manual" && !clip;
+  const dirty = slideMode
+    ? !sameSlides(slides, savedSlides) ||
+      mode !== savedMode ||
+      !sameReelConfig(
+        { ...form, durationSec: 0 },
+        { ...saved!, durationSec: 0 },
+      )
+    : !saved || !sameReelConfig(form, saved) || mode !== savedMode;
+  const needsTrack = mode === "manual" && !clip && !aureonPick;
   const render = post.reel?.render;
   const video = post.reel?.video || null;
   const approvedOrScheduled =
@@ -159,11 +238,35 @@ export default function ReelEditor({
 
   const pickAudio = (picked: SocialAudio) => {
     setAudio(picked);
-    setForm((f) => ({ ...f, audio: defaultClip(picked, f.durationSec) }));
+    setForm((f) => ({
+      ...f,
+      music: null,
+      audio: defaultClip(
+        picked,
+        slideMode && slides ? Math.ceil(slidesLength(slides)) : f.durationSec,
+      ),
+    }));
     setMode("manual");
     setServerErrors({});
     setLibraryOpen(false);
   };
+
+  // An Aureon Music track: Aureon mixes it into the silent video when the
+  // video is made (the visuals don't change).
+  const pickAureon = (track: AureonTrack, startSec: number | null) => {
+    setAureonTrack(track);
+    setAudio(null);
+    setForm((f) => ({
+      ...f,
+      audio: null,
+      music: manualMusic(track, startSec),
+    }));
+    setMode("manual");
+    setServerErrors({});
+    setLibraryOpen(false);
+  };
+  const setMusic = (changes: { startSec?: number | null; volume?: number }) =>
+    setForm((f) => (f.music ? { ...f, music: { ...f.music, ...changes } } : f));
 
   const run = async (
     name: string,
@@ -196,17 +299,24 @@ export default function ReelEditor({
     setServerErrors({});
     // No audio and Automatic start without a track (Automatic: the server
     // picks one); Choose a track keeps the current one.
-    if (next !== "manual") setForm((f) => ({ ...f, audio: null }));
-    if (next === "manual" && !clip) setLibraryOpen(true);
+    if (next !== "manual") setForm((f) => ({ ...f, audio: null, music: null }));
+    if (next === "manual" && !clip && !aureonPick) setLibraryOpen(true);
   };
 
   const generate = async () => {
     setBusy("generate");
     setMessage(null);
     setServerErrors({});
-    const result = await socialPostsService.saveReel(post, form, {
-      audioMode: mode,
-    });
+    const result =
+      slideMode && slides
+        ? await socialPostsService.saveSlideReel(post, slides, {
+            audioMode: mode,
+            audio: form.audio,
+            music: form.music || null,
+          })
+        : await socialPostsService.saveReel(post, form, {
+            audioMode: mode,
+          });
     setBusy(null);
     if (result.error || !result.data) {
       const field =
@@ -226,6 +336,8 @@ export default function ReelEditor({
       setForm(reel.config);
       setAudio(reel.audio);
       setMode(savedAudioMode(reel));
+      savedSlidesRef.current = reel.slides.draft;
+      setSlides(reel.slides.draft);
     }
     const [text, tone] = reelSaveMessage(reel, {
       reapprove: approvedOrScheduled,
@@ -248,6 +360,18 @@ export default function ReelEditor({
       setAudio(null);
       setOpen(false);
     }
+  };
+
+  // Single picture ⇄ slides (each keeps its settings for the way back).
+  const switchMode = async (target: "single" | "slides") => {
+    const ok = await run(
+      "switch",
+      () => socialPostsService.setReelMode(post, target),
+      target === "slides"
+        ? "Back to slides. The video is being made again."
+        : "Now a single-picture Reel. The video is being made again.",
+    );
+    if (ok) setServerErrors({});
   };
 
   if (!open) {
@@ -294,7 +418,7 @@ export default function ReelEditor({
   const audioLength = audio?.durationSec ?? 0;
   const selection = clip ? { start: clip.startSec, end: clip.endSec } : null;
   const clipLength = clip ? round2(clip.endSec - clip.startSec) : 0;
-  const readOnly = !canEdit || busy !== null;
+  const readOnly = !canEdit || busy !== null || slidesBusy;
 
   return (
     <LiquidPanel className="mt-4 space-y-4 p-3">
@@ -302,6 +426,7 @@ export default function ReelEditor({
         <h3 className="flex items-center gap-2 text-sm font-bold text-white">
           <Clapperboard className="h-4 w-4" aria-hidden="true" />
           Instagram Reel
+          {slideMode && slides ? ` · ${slides.slides.length} slides` : ""}
         </h3>
         {status && (
           <LiquidBadge className={RENDER_CLASSES[status] || ""}>
@@ -309,6 +434,38 @@ export default function ReelEditor({
           </LiquidBadge>
         )}
       </div>
+      {canEdit && slideInfo?.available && (
+        <div
+          role="group"
+          aria-label="Reel type"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <LiquidButton
+            type="button"
+            variant={slideMode ? "ghost" : "primary"}
+            aria-pressed={!slideMode}
+            disabled={readOnly || !slideMode}
+            requestState={busy === "switch" && slideMode ? "loading" : "idle"}
+            loadingLabel="Switching…"
+            onClick={() => setSwitchTo("single")}
+          >
+            <ImageIcon className="h-4 w-4" aria-hidden="true" />
+            Single picture
+          </LiquidButton>
+          <LiquidButton
+            type="button"
+            variant={slideMode ? "primary" : "ghost"}
+            aria-pressed={slideMode}
+            disabled={readOnly || slideMode}
+            requestState={busy === "switch" && !slideMode ? "loading" : "idle"}
+            loadingLabel="Switching…"
+            onClick={() => setSwitchTo("slides")}
+          >
+            <GalleryHorizontal className="h-4 w-4" aria-hidden="true" />
+            Slides
+          </LiquidButton>
+        </div>
+      )}
 
       {/* --- the rendered video --- */}
       {isReel && status === "waiting_audio" && (
@@ -413,6 +570,25 @@ export default function ReelEditor({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {render?.music && (
+            <p
+              className={`break-words text-xs ${
+                render.music.state === "mixed"
+                  ? "text-emerald-200"
+                  : "text-amber-200"
+              }`}
+            >
+              {musicResultLine(render.music)}
+              {render.music.state === "mixed" &&
+              render.music.track?.licence?.attributionRequired
+                ? ` · Credit: ${render.music.track.licence.attributionText || "required by the licence"}`
+                : ""}
+              {render.music.state === "silent" &&
+              render.music.problems.length > 0
+                ? ` (${render.music.problems.join("; ")})`
+                : ""}
+            </p>
+          )}
         </div>
       )}
 
@@ -442,6 +618,16 @@ export default function ReelEditor({
                 {audio.missing ? " (removed from the library)" : ""}
                 {audioLength ? ` · ${clockTime(audioLength)}` : ""}
               </span>
+            ) : aureonPick ? (
+              <span className="min-w-0 break-words">
+                {[
+                  aureonPick.title || aureonTrack?.title || "Aureon track",
+                  aureonPick.artist || aureonTrack?.artist,
+                ]
+                  .filter(Boolean)
+                  .join(" — ")}
+                {" · Aureon Music"}
+              </span>
             ) : (
               <span>
                 {mode === "none"
@@ -460,9 +646,9 @@ export default function ReelEditor({
               onClick={() => setLibraryOpen(true)}
             >
               <Library className="h-4 w-4" aria-hidden="true" />
-              {clip ? "Change audio" : "Add audio"}
+              {clip || aureonPick ? "Change audio" : "Add audio"}
             </LiquidButton>
-            {clip && canEdit && (
+            {(clip || aureonPick) && canEdit && (
               <LiquidButton
                 type="button"
                 variant="ghost"
@@ -490,6 +676,62 @@ export default function ReelEditor({
         )}
         {errors["audio.audioId"] && (
           <p className="text-xs text-rose-300">{errors["audio.audioId"]}</p>
+        )}
+
+        {aureonPick && (
+          <div className="space-y-3">
+            {aureonTrack?.trackId === aureonPick.trackId && (
+              <p className="break-words text-xs text-white/50">
+                {licenceLine(aureonTrack.licence)}
+                {aureonTrack.durationSec !== null
+                  ? ` · ${clockTime(aureonTrack.durationSec)}`
+                  : ""}
+              </p>
+            )}
+            {aureonTrack?.trackId === aureonPick.trackId &&
+              aureonTrack.previewUrl && (
+                <AudioPlayer
+                  url={aureonTrack.previewUrl}
+                  title={aureonTrack.title}
+                  compact
+                />
+              )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <LiquidInput
+                label="Start in the track (seconds, empty = Aureon picks)"
+                type="number"
+                min={0}
+                step={0.5}
+                value={aureonPick.startSec ?? ""}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setMusic({
+                    startSec:
+                      e.target.value.trim() === ""
+                        ? null
+                        : round2(Math.max(0, numberOf(e.target.value, 0))),
+                  })
+                }
+              />
+              <LiquidRange
+                label="Music volume"
+                valueLabel={`${Math.round(aureonPick.volume * 100)}%`}
+                min={10}
+                max={200}
+                step={5}
+                value={Math.round(aureonPick.volume * 100)}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setMusic({ volume: round2(Number(e.target.value) / 100) })
+                }
+              />
+            </div>
+            <p className="text-xs text-white/50">
+              The video is made silent first; Aureon then adds this track to the
+              same video (it repeats to fill the Reel and fades out at the end).
+              If that fails, the silent video is kept.
+            </p>
+          </div>
         )}
 
         {clip && audio && !audio.missing && audio.playbackUrl && (
@@ -595,70 +837,104 @@ export default function ReelEditor({
         )}
       </section>
 
-      {/* --- video settings --- */}
-      <section className="grid gap-3 sm:grid-cols-2">
-        <LiquidRange
-          label={errors.durationSec || "Length"}
-          valueLabel={`${form.durationSec} s`}
-          min={MIN_DURATION}
-          max={MAX_DURATION}
-          step={1}
-          value={form.durationSec}
-          disabled={readOnly}
-          wrapperClassName="sm:col-span-2"
-          onChange={(e) =>
-            setForm((f) => ({ ...f, durationSec: Number(e.target.value) }))
-          }
-        />
-        <LiquidSelect
-          label="Motion"
-          value={form.effect}
-          disabled={readOnly}
-          onChange={(e) =>
-            setForm((f) => ({
-              ...f,
-              effect: e.target.value as ReelConfig["effect"],
-            }))
-          }
-        >
-          {REEL_EFFECTS.map((effect) => (
-            <option key={effect.id} value={effect.id}>
-              {effect.label}
-            </option>
-          ))}
-        </LiquidSelect>
-        <LiquidSelect
-          label="Background around the picture"
-          value={form.background}
-          disabled={readOnly}
-          onChange={(e) =>
-            setForm((f) => ({
-              ...f,
-              background: e.target.value as ReelConfig["background"],
-            }))
-          }
-        >
-          {REEL_BACKGROUNDS.map((bg) => (
-            <option key={bg.id} value={bg.id}>
-              {bg.label}
-            </option>
-          ))}
-        </LiquidSelect>
-        <LiquidCheckbox
-          checked={form.fadeVideo}
-          disabled={readOnly}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, fadeVideo: e.target.checked }))
-          }
-          label="Fade in from black and out at the end"
-        />
-      </section>
-      <p className="text-xs text-white/50">
-        1080×1920 at 30 fps, H.264 (Instagram's Reel spec); sound is AAC 48 kHz
-        when there is audio. A silent Reel carries a silent track or no audio
-        stream (Blog Automation → Settings). The whole picture is kept; the
-        background fills the rest of the 9:16 frame.
-      </p>
+      {/* --- slides (multi-slide Reel) --- */}
+      {slideMode && slides ? (
+        <>
+          <SlideReelPanel
+            post={post}
+            draft={slides}
+            onDraftChange={(next) => {
+              setSlides(next);
+              setServerErrors({});
+            }}
+            errors={errors}
+            readOnly={readOnly}
+            canEdit={canEdit}
+            photos={slideInfo?.photos === true}
+            onBusyChange={setSlidesBusy}
+            onPostChanged={(fresh, keep) => {
+              const freshSlides = fresh.reel?.slides.draft || null;
+              savedSlidesRef.current = freshSlides;
+              setSlides(keep);
+              onChanged(fresh);
+            }}
+          />
+          <p className="text-xs text-white/50">
+            1080×1920 at 30 fps, H.264. The app draws every word in the brand
+            fonts and places the real Aquakart logo in the same spot on every
+            slide; the pictures are photographs only. Audio is optional: without
+            it the Reel is silent. Instagram&apos;s cover is the first slide
+            once its text has appeared.
+          </p>
+        </>
+      ) : (
+        <>
+          {/* --- video settings --- */}
+          <section className="grid gap-3 sm:grid-cols-2">
+            <LiquidRange
+              label={errors.durationSec || "Length"}
+              valueLabel={`${form.durationSec} s`}
+              min={MIN_DURATION}
+              max={MAX_DURATION}
+              step={1}
+              value={form.durationSec}
+              disabled={readOnly}
+              wrapperClassName="sm:col-span-2"
+              onChange={(e) =>
+                setForm((f) => ({ ...f, durationSec: Number(e.target.value) }))
+              }
+            />
+            <LiquidSelect
+              label="Motion"
+              value={form.effect}
+              disabled={readOnly}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  effect: e.target.value as ReelConfig["effect"],
+                }))
+              }
+            >
+              {REEL_EFFECTS.map((effect) => (
+                <option key={effect.id} value={effect.id}>
+                  {effect.label}
+                </option>
+              ))}
+            </LiquidSelect>
+            <LiquidSelect
+              label="Background around the picture"
+              value={form.background}
+              disabled={readOnly}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  background: e.target.value as ReelConfig["background"],
+                }))
+              }
+            >
+              {REEL_BACKGROUNDS.map((bg) => (
+                <option key={bg.id} value={bg.id}>
+                  {bg.label}
+                </option>
+              ))}
+            </LiquidSelect>
+            <LiquidCheckbox
+              checked={form.fadeVideo}
+              disabled={readOnly}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, fadeVideo: e.target.checked }))
+              }
+              label="Fade in from black and out at the end"
+            />
+          </section>
+          <p className="text-xs text-white/50">
+            1080×1920 at 30 fps, H.264 (Instagram's Reel spec); sound is AAC 48
+            kHz when there is audio. A silent Reel carries a silent track or no
+            audio stream (Blog Automation → Settings). The whole picture is
+            kept; the background fills the rest of the 9:16 frame.
+          </p>
+        </>
+      )}
 
       {message && <p className="text-sm text-rose-300">{message}</p>}
 
@@ -693,6 +969,7 @@ export default function ReelEditor({
                 setForm(saved);
                 setAudio(post.reel?.audio || null);
                 setMode(savedMode);
+                setSlides(savedSlides);
                 setServerErrors({});
               }}
             >
@@ -736,6 +1013,14 @@ export default function ReelEditor({
         selectedId={clip?.audioId || null}
         onPick={canEdit ? pickAudio : undefined}
         topic={post.campaign?.topic || post.title}
+        onPickAureon={canEdit ? pickAureon : undefined}
+        selectedTrackId={aureonPick?.trackId || null}
+        postId={post.postId}
+        durationSec={
+          slideMode && slides
+            ? Math.ceil(slidesLength(slides))
+            : form.durationSec
+        }
       />
 
       <JobConfirmDialog
@@ -753,6 +1038,35 @@ export default function ReelEditor({
           void generate();
         }}
         onCancel={() => setConfirm(null)}
+      />
+      <JobConfirmDialog
+        open={switchTo !== null}
+        title={
+          switchTo === "slides"
+            ? "Use the slides again?"
+            : "Use a single picture instead of slides?"
+        }
+        message={[
+          switchTo === "slides"
+            ? "The Reel goes back to its slides (as last saved) and the video is made again."
+            : "The Reel shows the single 9:16 picture and the video is made again. The slides are kept; you can switch back.",
+          dirty ? "Unsaved changes here are dropped." : "",
+          approvedOrScheduled
+            ? "The approval (and any schedule) is removed; approve it again once the new video is ready."
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        confirmLabel={
+          switchTo === "slides" ? "Use slides" : "Use a single picture"
+        }
+        tone="warning"
+        onConfirm={() => {
+          const target = switchTo;
+          setSwitchTo(null);
+          if (target) void switchMode(target);
+        }}
+        onCancel={() => setSwitchTo(null)}
       />
       <JobConfirmDialog
         open={confirm === "remove"}

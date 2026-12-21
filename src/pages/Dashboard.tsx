@@ -42,6 +42,7 @@ import {
   SlidersHorizontal,
   LayoutGrid,
   Wand2,
+  CalendarDays,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import CrmShell from "../components/Layout/CrmShell";
@@ -80,6 +81,7 @@ import { useJobsAccess } from "../hooks/useJobsAccess";
 import SettingsTab, { type SettingsView } from "../components/tabs/SettingsTab";
 import ContentSlotBoard from "../components/tabs/ContentSlotBoard";
 import ImageStudioTab from "../components/tabs/ImageStudioTab";
+import ContentCalendarTab from "../components/tabs/ContentCalendarTab";
 import SocialPostsTab from "../components/tabs/SocialPostsTab";
 import ContentAutomationTab, {
   type ContentAutomationViewId,
@@ -165,6 +167,7 @@ const SETTINGS_ITEMS = [
 
 const CONTENT_AUTOMATION_ITEMS: CrmNavigationItem[] = [
   { id: "slots", label: "Slot board", icon: LayoutGrid },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "studio", label: "Image studio", icon: Wand2 },
   { id: "settings", label: "Settings", icon: SlidersHorizontal },
 ];
@@ -486,6 +489,8 @@ export default function Dashboard() {
       {activeTab === "content-automation" &&
         (contentView === "slots" ? (
           <ContentSlotBoard onViewChange={setContentView} />
+        ) : contentView === "calendar" ? (
+          <ContentCalendarTab onViewChange={setContentView} />
         ) : contentView === "studio" ? (
           <ImageStudioTab onViewChange={setContentView} />
         ) : (

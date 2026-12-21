@@ -26,6 +26,7 @@ import {
   ACTIVE_PUBLISH_STATES,
   PUBLISH_STATE_LABELS,
   originSummary,
+  needsReviewReason,
   publishFailure,
   publishOutcomeToast,
   socialActions,
@@ -36,10 +37,17 @@ import {
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
+import ThreadsConnectionPanel from "../modular/social/ThreadsConnectionPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
 import SeoPanel from "../modular/social/SeoPanel";
-import { SLOT_LABELS, STORY_LABELS } from "../../utils/socialV2";
+import {
+  SLOT_LABELS,
+  STORY_LABELS,
+  THREADS_LABELS,
+  threadsFollowsSetting,
+} from "../../utils/socialV2";
+import { useThreadsCrossPost } from "../../hooks/useThreadsCrossPost";
 import {
   RENDER_LABELS,
   SCHEDULE_LABELS,
@@ -60,7 +68,8 @@ export const isWorking = (post: SocialPost) =>
   post.reel?.render.status === "rendering" ||
   post.publishSchedule?.state === "publishing" ||
   post.status === "publishing" ||
-  post.story?.state === "publishing";
+  post.story?.state === "publishing" ||
+  post.threads?.state === "publishing";
 const POLL_OPEN_MS = 4000;
 const POLL_LIST_MS = 10000;
 
@@ -163,6 +172,7 @@ export function ReviewDrawer({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const threadsCrossPost = useThreadsCrossPost();
   // Rejecting asks for a reason first (the server requires one).
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -557,11 +567,24 @@ export function ReviewDrawer({
               onChange={(event) => setNote(event.target.value)}
             />
           )}
-          {post.notes && (
-            <p className="text-xs text-neutral-600 dark:text-white/60">
-              {post.notes}
-            </p>
-          )}
+          {post.notes &&
+            (needsReviewReason(post.notes) ? (
+              <LiquidPanel className="space-y-1 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                <p role="alert" className="flex items-center gap-2 font-bold">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  Needs review: the slide Reel wasn't made
+                </p>
+                <p>{needsReviewReason(post.notes)}</p>
+                <p className="text-xs">
+                  Nothing was posted. It is a picture post for now: make a Reel
+                  with the Reel editor, or approve it as a picture.
+                </p>
+              </LiquidPanel>
+            ) : (
+              <p className="text-xs text-neutral-600 dark:text-white/60">
+                {post.notes}
+              </p>
+            ))}
           {post.checks.length > 0 && (
             <ul className="list-disc pl-5 text-xs text-amber-700 dark:text-amber-200">
               {post.checks.map((c) => (
@@ -591,7 +614,7 @@ export function ReviewDrawer({
       <JobConfirmDialog
         open={confirmPublish}
         title="Post this to Instagram now?"
-        message={`"${post.title}" goes live on @aquakart.co.in straight away with the caption shown.${post.storyOnPublish === false ? "" : " The picture then also goes to the account's Story."} Instagram posts can't be edited after posting.`}
+        message={`"${post.title}" goes live on @aquakart.co.in straight away with the caption shown.${post.storyOnPublish === false ? "" : " The picture then also goes to the account's Story."}${threadsFollowsSetting(post.threadsOnPublish, threadsCrossPost ?? undefined) ? " It is also posted to Threads with the same caption." : ""} Instagram posts can't be edited after posting.`}
         confirmLabel="Publish to Instagram"
         tone="warning"
         onConfirm={() => {
@@ -701,6 +724,7 @@ export default function SocialPostsTab() {
     >
       <div className="mx-auto max-w-5xl min-w-0">
         <InstagramConnectionPanel />
+        <ThreadsConnectionPanel />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <LiquidButton
@@ -774,6 +798,7 @@ export default function SocialPostsTab() {
                 post.publishSchedule ||
                 post.campaign?.slot ||
                 post.story ||
+                (post.threads && post.threads.state !== "skipped") ||
                 publishFailure(post)) && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                   {publishFailure(post) &&
@@ -830,6 +855,20 @@ export default function SocialPostsTab() {
                       }
                     >
                       {STORY_LABELS[post.story.state] || post.story.state}
+                    </LiquidBadge>
+                  )}
+                  {post.threads && post.threads.state !== "skipped" && (
+                    <LiquidBadge
+                      className={
+                        post.threads.state === "published"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+                          : post.threads.state === "failed" ||
+                              post.threads.state === "uncertain"
+                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
+                            : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
+                      }
+                    >
+                      {THREADS_LABELS[post.threads.state] || post.threads.state}
                     </LiquidBadge>
                   )}
                 </p>
