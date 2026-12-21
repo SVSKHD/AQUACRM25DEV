@@ -337,6 +337,8 @@ html.dark .nui .nui-glass-strong {
 }
 
 .nui-bar {
+  max-width: var(--nui-page-max);
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -650,6 +652,22 @@ html.dark .nui .nui-brand img {
 }
 
 /* ---------- Content ---------- */
+
+/*
+ * The page is a centred column, as in the prototype: on wide screens the
+ * header bar, sub-tabs and screen stop at --nui-page-max and sit in the middle.
+ * max-width includes the side padding, so the content itself is 1440px wide (the prototype uses 1600px).
+ */
+.nui {
+  --nui-page-max: 1440px;
+}
+.nui-toolbar,
+.nui-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nui-page-max) + 32px);
+  margin-inline: auto;
+}
 
 .nui-main {
   padding: 8px max(16px, env(safe-area-inset-right))

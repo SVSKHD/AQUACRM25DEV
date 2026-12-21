@@ -1,5 +1,23 @@
 # Change log archive
 
+### 2026-12-16 — New UI: Content → Blogs rebuilt in the prototype design
+
+- What: `/app/content/blogs` now renders `BlogsScreen`:
+  - Header "Blogs" with Blog automation (opens Content → Blog automation in the new UI) and New blog (N).
+  - 4 summary cards: Total, Published (green), Drafts, AI drafts to review (amber when above zero). Published and Drafts toggle the status filter, as the classic buttons did.
+  - Search pill ("/" focuses it), Status, Category (one category or all; classic multi-select still works in classic) and Sort pills, Grid | List switch (same remembered choice as classic), Refresh. "Showing X of Y blogs" with Select all and Clear filters.
+  - Grid: cards with tick box, Draft / Published and AI chips, cover, title, category · date, first 3 tags; Preview, Publish or To drafts, Delete. A card click edits.
+  - List: table with Blog (cover, title, excerpt), Category, Status, Created, Tags and tick boxes; Preview / Edit / Publish or To drafts / Delete under each row; a row click edits.
+  - The bulk bar (Select all N, Deselect all, Publish N, To drafts N, Delete N, progress while it runs) and the load error with Retry.
+- How: `modular/products/tabInnerContent/useBlogsScreen.ts` holds the options, loader, filters, selection, status changes, bulk runs and saves, moved unchanged from `ProductInnerBlog` (it now also returns `setSelectedIds` for the table's tick boxes). `BlogDialogs` (exported from ProductInnerBlog.tsx) holds the editor, preview and delete dialogs. The classic screen keeps its layout.
+- Files:
+  - New: src/newui/content/{BlogsScreen.tsx,contentScreens.css}, src/components/modular/products/tabInnerContent/useBlogsScreen.ts.
+  - Changed: src/components/modular/products/tabInnerContent/ProductInnerBlog.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The dialogs keep their classic look. Delete asks first, as classic; bulk actions don't.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one bulk publish went to a mock. No DOM tests.
+
 ### 2026-12-16 — Drawers: readable text in light mode (both UIs)
 
 - What: every drawer (`ResizableFloatingSidebar`, so `SidebarDialog` and the forms, confirms and detail drawers built on it) has an always-dark surface, but in light mode its content used the light theme: dark text on the dark surface (e.g. the Environment drawer's current value and the Multi-line / Secret labels, "GST bill", "Email verified"), bright grey inputs, and light panels such as the product drawer's "AI title and typo corrections", Stock valuation and the Quotation / Pre-invoice product sections. Drawers now look the same in light and dark mode: the dark look they already had in dark mode.

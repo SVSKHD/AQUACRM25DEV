@@ -302,11 +302,9 @@
 .ni-cell-stack > .ni-chip {
   align-self: flex-start;
 }
-/* The analytics tables need the full width below very wide screens. */
-@media (max-width: 1599px) {
-  .nrep-pair.is-tables {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* The analytics tables need the full page width (the column is 1440px). */
+.nrep-pair.is-tables {
+  grid-template-columns: minmax(0, 1fr);
 }
 /* Review status lists wrap, also in the table's phone cards (truncated). */
 .nrep-wrap {

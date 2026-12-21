@@ -1,5 +1,13 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-21 — New UI: page in a centred column
+
+- What: inside `/app`, the header bar, the sub-tab row and the screen now stop at 1440px and sit in the middle of wide windows, instead of stretching across the whole window. Below 1472px nothing changes. The dock was already centred. Drawers still open from the window's right edge.
+- How: `--nui-page-max: 1440px` on `.nui` (the prototype uses 1600px; change this one value to widen or narrow the column). `.nui-bar` gets `max-width` and auto side margins; `.nui-toolbar` and `.nui-main` get the same plus their 16px side padding. Live analytics' two tables now always stack: they need more than 1440px to sit side by side.
+- Files: src/newui/newui.css, src/newui/home/reportScreens.css.
+- Why: user asked for the content to sit in a centred container instead of the whole window.
+- Watch: checked in a browser with fixture data at 1920px (column from 240 to 1680px, same margins both sides), 1280px and a phone (no change, no sideways scrolling) on Invoices, Products and Live analytics. No DOM tests.
+
 ### 2026-12-21 — DEV1: merged main (social, calendar, Aureon, products in several categories)
 
 - What: main's 15 newer commits are merged into DEV1, so PR #136 has no conflict. Main's product changes (several categories/subcategories per product, `productRequestBody`, draft taxonomy handling, category filter by every category) now live in `useCatalogScreen.tsx`, where DEV1 had moved that code from ProductsTab. So both the classic Products tab and the new-UI Products screen use them, and the product drawer gets `subcategories` / `categoryTitle` as on main.
@@ -418,21 +426,3 @@
 - Watch:
   - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
   - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Blogs rebuilt in the prototype design
-
-- What: `/app/content/blogs` now renders `BlogsScreen`:
-  - Header "Blogs" with Blog automation (opens Content → Blog automation in the new UI) and New blog (N).
-  - 4 summary cards: Total, Published (green), Drafts, AI drafts to review (amber when above zero). Published and Drafts toggle the status filter, as the classic buttons did.
-  - Search pill ("/" focuses it), Status, Category (one category or all; classic multi-select still works in classic) and Sort pills, Grid | List switch (same remembered choice as classic), Refresh. "Showing X of Y blogs" with Select all and Clear filters.
-  - Grid: cards with tick box, Draft / Published and AI chips, cover, title, category · date, first 3 tags; Preview, Publish or To drafts, Delete. A card click edits.
-  - List: table with Blog (cover, title, excerpt), Category, Status, Created, Tags and tick boxes; Preview / Edit / Publish or To drafts / Delete under each row; a row click edits.
-  - The bulk bar (Select all N, Deselect all, Publish N, To drafts N, Delete N, progress while it runs) and the load error with Retry.
-- How: `modular/products/tabInnerContent/useBlogsScreen.ts` holds the options, loader, filters, selection, status changes, bulk runs and saves, moved unchanged from `ProductInnerBlog` (it now also returns `setSelectedIds` for the table's tick boxes). `BlogDialogs` (exported from ProductInnerBlog.tsx) holds the editor, preview and delete dialogs. The classic screen keeps its layout.
-- Files:
-  - New: src/newui/content/{BlogsScreen.tsx,contentScreens.css}, src/components/modular/products/tabInnerContent/useBlogsScreen.ts.
-  - Changed: src/components/modular/products/tabInnerContent/ProductInnerBlog.tsx, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - The dialogs keep their classic look. Delete asks first, as classic; bulk actions don't.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one bulk publish went to a mock. No DOM tests.
