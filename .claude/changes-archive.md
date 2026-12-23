@@ -1,5 +1,21 @@
 # Change log archive
 
+### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
+
+- What:
+  - `/app/content/automation-settings` renders `AutomationSettingsScreen`: header "Automation settings" with the lede, a row of section links (Schedule, Topic mix, Instagram, …, Providers and keys; only the sections the server sends) that jump to each section, the sections as plain cards, and the Save bar sticking above the dock while there are unsaved changes. The form itself is the classic one: same fields, validation, Save / Discard, keys and tests.
+  - Fix (new UI): Tailwind `dark:` styles inside `/app` now follow the app theme (html.dark), not the OS setting. Classic screens shown in the new UI (this form, Assistant, the SEO screens) had dark text on dark cards in app dark mode, and light text on light cards with app light + OS dark. The classic shell still follows the OS, as before.
+  - Fix (both UIs): `SidebarRequestBanner` (e.g. "Changes saved", "Could not load") had light text made for the dark drawers, so on light pages it was unreadable; it now has dark text in light mode. Drawers are unchanged.
+- How: `ContentAutomationTab` takes `layout` ("classic" | "newui"). With "newui", `Frame` swaps TabInnerContent for the new-UI header and section links (read from the rendered sections), and `Section` renders a plain card with an id. tailwind.config `darkMode`: `@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }`, `&:is(html.dark .nui *)`, `&:is(.aquacrm-dialog-shell *)` (`:is(…)` so it can sit before pseudo-elements; a bare `:not(…)` broke the build).
+- Files:
+  - New: src/newui/content/AutomationSettingsScreen.tsx.
+  - Changed: src/components/tabs/ContentAutomationTab.tsx, src/components/ui/liquid.tsx, tailwind.config.js, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next; the dark text showed up while checking this screen.
+- Watch:
+  - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
+  - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
+  - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
 
 - What: `/app/content/slots` now renders `SlotBoardScreen`:

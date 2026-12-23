@@ -55,10 +55,13 @@ export const postBadges = (post: SocialPost): CardBadge[] => {
   if (post.format === "reel")
     badges.push({
       key: "reel",
+      // An imported (MCP) video is never rendered here: say where it came from.
       label: `Reel${
-        post.reel?.render.status
-          ? ` · ${RENDER_LABELS[post.reel.render.status]}`
-          : ""
+        post.reel?.external
+          ? " · Imported video"
+          : post.reel?.render.status
+            ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+            : ""
       }`,
       tone: "accent",
     });

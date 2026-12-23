@@ -751,9 +751,11 @@ export default function SocialPostsTab() {
                   {post.format === "reel" && (
                     <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
                       Reel
-                      {post.reel?.render.status
-                        ? ` · ${RENDER_LABELS[post.reel.render.status]}`
-                        : ""}
+                      {post.reel?.external
+                        ? " · Imported video"
+                        : post.reel?.render.status
+                          ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+                          : ""}
                     </LiquidBadge>
                   )}
                   {post.publishSchedule &&

@@ -112,7 +112,7 @@ function PostCard({
   const badges = postBadges(post).flatMap((badge) =>
     badge.key !== "reel"
       ? [badge]
-      : post.reel?.render.status
+      : post.reel?.render.status || post.reel?.external
         ? [{ ...badge, label: badge.label.replace(/^Reel · /, "") }]
         : [],
   );

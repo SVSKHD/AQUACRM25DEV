@@ -1,5 +1,16 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-24 — Social posts: Reels imported through MCP (finished videos from Claude Code)
+
+- What:
+  - A Reel whose video was sent in through MCP (`reel.external` from the backend) shows an "Imported video · <client>" badge in the review drawer and "Reel · Imported video" on the post cards (new UI `postBadges`) and the classic list.
+  - Its drawer panel plays the branded video (audio included) with the FFprobe line, and lists category, language, audio (kept / converted to AAC / silent) and branding. A replaced video shows "needs approval again".
+  - Reel settings, audio, Generate video, Render again and Post as a picture aren't shown for it: the server never renders it again and refuses those calls (`REEL_EXTERNAL`). Caption editing, approval, Instagram/Threads choice, Publish now and Schedule are unchanged.
+- How: `ExternalReel` + `normalizeExternalReel` in `utils/socialReels.ts`; early return in `ReelEditor` (the FFprobe line moved into `videoSpecs`, shared by both panels); badge text in `SocialPostsTab`.
+- Files: src/utils/socialReels.ts, src/utils/socialReels.test.ts, src/utils/socialPostCard.ts, src/utils/socialPostCard.test.ts, src/newui/social/SocialPostsScreen.tsx, src/components/modular/social/ReelEditor.tsx, src/components/tabs/SocialPostsTab.tsx.
+- Why: user's MCP external reel ingestion task (backend branch `feat/mcp-external-reels`).
+- Watch: needs the backend with `reel.external`; older servers send none and nothing changes. Typecheck count unchanged (30, all pre-existing).
+
 ### 2026-12-21 — New UI: Cards | Table on every list; bigger pictures that enlarge
 
 - What:
@@ -409,19 +420,3 @@
 - Watch:
   - Only the header is new: the views keep their classic stat cards, tables and controls (the prototype shows them much like classic).
   - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
-
-- What:
-  - `/app/content/automation-settings` renders `AutomationSettingsScreen`: header "Automation settings" with the lede, a row of section links (Schedule, Topic mix, Instagram, …, Providers and keys; only the sections the server sends) that jump to each section, the sections as plain cards, and the Save bar sticking above the dock while there are unsaved changes. The form itself is the classic one: same fields, validation, Save / Discard, keys and tests.
-  - Fix (new UI): Tailwind `dark:` styles inside `/app` now follow the app theme (html.dark), not the OS setting. Classic screens shown in the new UI (this form, Assistant, the SEO screens) had dark text on dark cards in app dark mode, and light text on light cards with app light + OS dark. The classic shell still follows the OS, as before.
-  - Fix (both UIs): `SidebarRequestBanner` (e.g. "Changes saved", "Could not load") had light text made for the dark drawers, so on light pages it was unreadable; it now has dark text in light mode. Drawers are unchanged.
-- How: `ContentAutomationTab` takes `layout` ("classic" | "newui"). With "newui", `Frame` swaps TabInnerContent for the new-UI header and section links (read from the rendered sections), and `Section` renders a plain card with an id. tailwind.config `darkMode`: `@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }`, `&:is(html.dark .nui *)`, `&:is(.aquacrm-dialog-shell *)` (`:is(…)` so it can sit before pseudo-elements; a bare `:not(…)` broke the build).
-- Files:
-  - New: src/newui/content/AutomationSettingsScreen.tsx.
-  - Changed: src/components/tabs/ContentAutomationTab.tsx, src/components/ui/liquid.tsx, tailwind.config.js, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next; the dark text showed up while checking this screen.
-- Watch:
-  - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
-  - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
-  - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.

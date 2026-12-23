@@ -81,4 +81,25 @@ describe("social post card", () => {
     );
     expect(postBadges(post).map((badge) => badge.key)).toEqual(["reel"]);
   });
+
+  it("labels a Reel imported through MCP and counts its video as done (approval is next)", () => {
+    const post = make({
+      format: "reel",
+      reel: {
+        ready: true,
+        render: { status: "ready" },
+        video: { url: "https://example.test/reel.mp4" },
+        external: { sourceSha256: "a".repeat(64), client: "Claude Code" },
+      },
+    });
+    expect(postBadges(post).find((b) => b.key === "reel")?.label).toBe(
+      "Reel · Imported video",
+    );
+    expect(states(post)).toEqual([
+      "drafted:done",
+      "video:done",
+      "approved:current",
+      "posted:todo",
+    ]);
+  });
 });
