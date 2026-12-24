@@ -378,6 +378,34 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // --- YouTube Shorts ------------------------------------------------------
+  // The tick (true / false / null = the platforms list) and the metadata,
+  // before the upload starts.
+  async setYoutubeOptions(
+    post: Pick<SocialPost, "postId" | "revision">,
+    changes: { enabled?: boolean | null; youtube?: Record<string, unknown> },
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(post.postId, "/youtube"), {
+        expectedRevision: post.revision,
+        ...changes,
+      }),
+    );
+  },
+
+  // Try the YouTube upload again (never Instagram or Threads).
+  async retryYoutube(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/youtube/retry"), {}),
+    );
+  },
+
+  async skipYoutube(postId: string): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(postPath(postId, "/youtube/skip"), {}),
+    );
+  },
+
   // --- Publish now / Schedule --------------------------------------------------
 
   // at: UTC ISO time, or null for Publish now. Again on a scheduled post =

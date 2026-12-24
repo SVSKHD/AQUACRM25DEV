@@ -1,4 +1,10 @@
 import {
+  normalizeYoutube,
+  normalizeYoutubeMeta,
+  type YoutubeMeta,
+  type YoutubePublish,
+} from "./youtube";
+import {
   metaDetails,
   normalizeBlockers,
   normalizeErrorView,
@@ -183,6 +189,12 @@ export type SocialPost = {
   /** The post's own "also post to Threads" tick: true/false, or null to
    *  follow settings.social.threads.crossPost (off unless switched on). */
   threadsOnPublish: boolean | null;
+  /** YouTube Shorts: the upload's own state and link (null: never sent),
+   *  the "also upload to YouTube" tick (null: the platforms list) and the
+   *  metadata it is (or will be) uploaded with (Reels only). */
+  youtube: YoutubePublish | null;
+  youtubeOnPublish: boolean | null;
+  youtubeMeta: YoutubeMeta | null;
   /** Picture post whose poster is 9:16 Reel artwork: needs a Reel or "Post
    *  as a picture" (the server makes a 4:5 version) before approval. */
   needsFeedPicture: boolean;
@@ -310,6 +322,10 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
     threads: normalizeThreads(raw.threads),
     threadsOnPublish:
       typeof raw.threadsOnPublish === "boolean" ? raw.threadsOnPublish : null,
+    youtube: normalizeYoutube(raw.youtube),
+    youtubeOnPublish:
+      typeof raw.youtubeOnPublish === "boolean" ? raw.youtubeOnPublish : null,
+    youtubeMeta: normalizeYoutubeMeta(raw.youtubeMeta),
     needsFeedPicture: raw.needsFeedPicture === true,
     reelArtwork:
       raw.reelArtwork &&
