@@ -16,8 +16,8 @@ import CustomersScreen from "./customers/CustomersScreen";
 import WhatsAppScreen from "./customers/WhatsAppScreen";
 import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
-import SocialPostsTab from "../components/tabs/SocialPostsTab";
-import ImageStudioTab from "../components/tabs/ImageStudioTab";
+import SocialPostsScreen from "./social/SocialPostsScreen";
+import ImageStudioScreen from "./social/ImageStudioScreen";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
 import CommerceAdminScreen, {
@@ -164,12 +164,14 @@ export default function WorkspacePanel({
       panel = <ServiceRemindersScreen />;
       break;
     case "social/posts":
-      panel = <SocialPostsTab />;
+      panel = <SocialPostsScreen />;
       break;
     case "social/studio":
-      panel = <ImageStudioTab />;
+      panel = <ImageStudioScreen />;
       break;
     case "social/settings":
+      panel = <AutomationSettingsScreen focus="social" />;
+      break;
     case "content/automation-settings":
       panel = <AutomationSettingsScreen />;
       break;

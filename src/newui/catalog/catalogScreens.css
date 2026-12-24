@@ -277,3 +277,15 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+/* Categories / Subcategories cards */
+.ncat-card-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ncat-card.is-skeleton.is-short {
+  min-height: 280px;
+}

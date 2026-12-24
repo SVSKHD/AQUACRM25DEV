@@ -196,6 +196,51 @@ const RENDER_STATUSES = [
   "failed",
 ];
 
+/** A finished video sent in through MCP (e.g. by Claude Code). The server
+ * checked it and added the real logo + aquakart.co.in; it is never rendered
+ * again, so Reel settings and Generate video don't apply. */
+export type ExternalReel = {
+  uploadId: string | null;
+  sourceSha256: string;
+  category: string | null;
+  language: string | null;
+  /** The MCP client that sent it (e.g. "Claude Code"). */
+  client: string | null;
+  importedAt: string | null;
+  /** Set when the video was replaced (the approval was removed then). */
+  replacedAt: string | null;
+  /** copy (kept as sent) | transcode (re-encoded) | none (silent). */
+  audio: "copy" | "transcode" | "none" | null;
+  brandingApplied: boolean;
+};
+
+const EXTERNAL_AUDIO = ["copy", "transcode", "none"] as const;
+
+export const normalizeExternalReel = (raw: unknown): ExternalReel | null => {
+  if (!isObject(raw) || !str(raw.sourceSha256)) return null;
+  const audio = str(raw.audio);
+  return {
+    uploadId: str(raw.uploadId),
+    sourceSha256: str(raw.sourceSha256)!,
+    category: str(raw.category),
+    language: str(raw.language),
+    client: str(raw.client),
+    importedAt: str(raw.importedAt),
+    replacedAt: str(raw.replacedAt),
+    audio: (EXTERNAL_AUDIO as readonly string[]).includes(audio || "")
+      ? (audio as ExternalReel["audio"])
+      : null,
+    brandingApplied:
+      isObject(raw.branding) && Boolean(str(raw.branding.appliedAt)),
+  };
+};
+
+export const EXTERNAL_AUDIO_LABELS: Record<string, string> = {
+  copy: "audio kept as sent",
+  transcode: "audio converted to AAC 48 kHz",
+  none: "silent",
+};
+
 export type SocialReel = {
   config: ReelConfig;
   configHash: string | null;
@@ -222,6 +267,8 @@ export type SocialReel = {
     music: ReelMusicResult | null;
   };
   video: ReelVideo | null;
+  /** null unless the video was imported (never rendered here). */
+  external: ExternalReel | null;
   ready: boolean;
   /** Multi-slide Reels (older servers: single, none available). */
   slides: ReelSlidesInfo;
@@ -446,6 +493,7 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
             renderedAt: str(video.renderedAt),
           }
         : null,
+    external: normalizeExternalReel(raw.external),
     ready: raw.ready === true,
     slides: normalizeReelSlides(raw),
   };

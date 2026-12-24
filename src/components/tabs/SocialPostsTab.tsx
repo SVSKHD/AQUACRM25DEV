@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  SOCIAL_FILTERS as FILTERS,
+  useSocialPostsScreen,
+} from "./useSocialPostsScreen";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -23,7 +27,6 @@ import { useAuth } from "../../contexts/AuthContext";
 import { resolveStaffPermission } from "../../utils/permissions";
 import { socialPostsService } from "../../services/socialPostsService";
 import {
-  ACTIVE_PUBLISH_STATES,
   PUBLISH_STATE_LABELS,
   originSummary,
   needsReviewReason,
@@ -60,26 +63,7 @@ import {
 // publish an approved one now or at a time staff pick. Nothing is posted
 // without a staff click here.
 
-// Something is happening on the server: refresh until it settles.
-export const isWorking = (post: SocialPost) =>
-  (post.publishState !== null &&
-    ACTIVE_PUBLISH_STATES.includes(post.publishState)) ||
-  post.reel?.render.status === "queued" ||
-  post.reel?.render.status === "rendering" ||
-  post.publishSchedule?.state === "publishing" ||
-  post.status === "publishing" ||
-  post.story?.state === "publishing" ||
-  post.threads?.state === "publishing";
-const POLL_OPEN_MS = 4000;
-const POLL_LIST_MS = 10000;
-
-const FILTERS = [
-  { id: "draft", label: "Waiting for approval" },
-  { id: "approved", label: "Approved" },
-  { id: "published", label: "Posted" },
-  { id: "rejected", label: "Rejected" },
-  { id: "", label: "All" },
-] as const;
+export { isWorking } from "./useSocialPostsScreen";
 
 const STATUS_CLASSES: Record<string, string> = {
   draft: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
@@ -644,78 +628,21 @@ export function ReviewDrawer({
 }
 
 export default function SocialPostsTab() {
-  const [filter, setFilter] = useState<string>("draft");
-  const [page, setPage] = useState(1);
-  const [posts, setPosts] = useState<SocialPost[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<SocialPost | null>(null);
-  const requestId = useRef(0);
-  const LIMIT = 20;
-
-  const load = useCallback(async () => {
-    const id = ++requestId.current;
-    setLoading(true);
-    const result = await socialPostsService.list({
-      status: filter || undefined,
-      page,
-      limit: LIMIT,
-    });
-    if (id !== requestId.current) return;
-    setLoading(false);
-    if (result.error || !result.data) {
-      setError(
-        result.status === 403
-          ? "You need the social.read permission to see social posts."
-          : result.error || "Couldn't load the posts.",
-      );
-      return;
-    }
-    setError(null);
-    setPosts(result.data.posts);
-    setTotal(result.data.total);
-  }, [filter, page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // While a video renders or a post publishes: refresh the open post (or
-  // the list) until it settles. Paused while the browser tab is hidden.
-  const openWorking = open ? isWorking(open) : false;
-  const listWorking = posts.some(isWorking);
-  const openId = open?.postId || null;
-  useEffect(() => {
-    if (!openId || !openWorking) return undefined;
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
-      const fresh = await socialPostsService.get(openId);
-      if (fresh.data) changedRef.current(fresh.data);
-    }, POLL_OPEN_MS);
-    return () => window.clearInterval(timer);
-  }, [openId, openWorking]);
-  useEffect(() => {
-    if (openId || !listWorking) return undefined;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void load();
-    }, POLL_LIST_MS);
-    return () => window.clearInterval(timer);
-  }, [openId, listWorking, load]);
-
-  const changed = (post: SocialPost) => {
-    // Ignore a late refresh for a drawer that was closed or switched.
-    setOpen((current) =>
-      current && current.postId === post.postId ? post : current,
-    );
-    setPosts((current) =>
-      current.map((p) => (p.postId === post.postId ? post : p)),
-    );
-  };
-  const changedRef = useRef(changed);
-  changedRef.current = changed;
-
-  const pages = Math.max(1, Math.ceil(total / LIMIT));
+  const {
+    filter,
+    pickFilter,
+    page,
+    setPage,
+    pages,
+    posts,
+    loading,
+    error,
+    open,
+    setOpen,
+    load,
+    changed,
+    closeDrawer,
+  } = useSocialPostsScreen();
 
   return (
     <TabInnerContent
@@ -732,10 +659,7 @@ export default function SocialPostsTab() {
               type="button"
               variant={filter === item.id ? "primary" : "soft"}
               aria-pressed={filter === item.id}
-              onClick={() => {
-                setFilter(item.id);
-                setPage(1);
-              }}
+              onClick={() => pickFilter(item.id)}
             >
               {item.label}
             </LiquidButton>
@@ -827,9 +751,11 @@ export default function SocialPostsTab() {
                   {post.format === "reel" && (
                     <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
                       Reel
-                      {post.reel?.render.status
-                        ? ` · ${RENDER_LABELS[post.reel.render.status]}`
-                        : ""}
+                      {post.reel?.external
+                        ? " · Imported video"
+                        : post.reel?.render.status
+                          ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+                          : ""}
                     </LiquidBadge>
                   )}
                   {post.publishSchedule &&
@@ -915,14 +841,7 @@ export default function SocialPostsTab() {
         )}
       </div>
 
-      <ReviewDrawer
-        post={open}
-        onClose={() => {
-          setOpen(null);
-          void load();
-        }}
-        onChanged={changed}
-      />
+      <ReviewDrawer post={open} onClose={closeDrawer} onChanged={changed} />
     </TabInnerContent>
   );
 }

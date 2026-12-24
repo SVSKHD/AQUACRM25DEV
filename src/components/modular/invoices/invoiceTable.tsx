@@ -8,6 +8,8 @@ import {
   ChevronRight,
   ChevronUp,
   Inbox,
+  LayoutGrid,
+  List,
   Search,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,8 +18,10 @@ import {
   LiquidCheckbox,
   LiquidIconButton,
   LiquidInput,
+  LiquidPlainButton,
   LiquidSelect,
 } from "../../ui/liquid";
+import { useDrawerLook } from "../../ui/drawerTheme";
 
 type CellRenderer<T> = (row: T, index: number) => ReactNode;
 
@@ -75,7 +79,23 @@ export interface AquaGenericTableProps<T> {
   emptyHint?: string;
   /** Optional full-width line under each desktop row (e.g. always-visible actions). */
   rowFooter?: (row: T) => ReactNode;
+  /**
+   * New UI only: offer a Cards | Table switch (default on). Turn it off where
+   * the screen has its own cards. Classic always shows the table.
+   */
+  cardView?: boolean;
+  /** Where the chosen view is remembered (default: the heading). */
+  viewKey?: string;
 }
+
+type ListView = "table" | "cards";
+const readView = (key: string): ListView => {
+  try {
+    return localStorage.getItem(key) === "cards" ? "cards" : "table";
+  } catch {
+    return "table";
+  }
+};
 
 const resolveValue = <T,>(row: T, key: AquaTableColumn<T>["key"]) => {
   if (!key) return undefined;
@@ -120,7 +140,23 @@ export function AquaGenericTable<T>({
   headerFilters,
   emptyHint,
   rowFooter,
+  cardView = true,
+  viewKey,
 }: AquaGenericTableProps<T>) {
+  const canCards = useDrawerLook() === "newui" && cardView;
+  const storageKey = `aquacrm:list-view:${viewKey || heading}`;
+  const [listView, setListView] = useState<ListView>(() =>
+    readView(storageKey),
+  );
+  const showCards = canCards && listView === "cards";
+  const chooseView = (next: ListView) => {
+    setListView(next);
+    try {
+      localStorage.setItem(storageKey, next);
+    } catch {
+      /* private mode: keep it for this visit only */
+    }
+  };
   const hasActions = Boolean(actions && actions.length > 0);
   const isSelectable = Boolean(selectedRowIds && onSelectionChange);
   const [expandedRow, setExpandedRow] = useState<string | number | null>(null);
@@ -411,6 +447,76 @@ export function AquaGenericTable<T>({
     );
   };
 
+  // New UI desktop cards: the first column is the title, the others are
+  // label / value pairs, then the row footer (or the actions).
+  const renderDesktopCards = () => {
+    if (isLoading) {
+      return (
+        <ul className="aqua-gcards" aria-busy="true" aria-label={heading}>
+          {[0, 1, 2, 3, 4, 5].map((item) => (
+            <li key={item} className="aqua-gcard is-skeleton">
+              <span className="aqua-skeleton h-3 w-2/3" />
+              <span className="aqua-skeleton h-2.5 w-1/2" />
+              <span className="aqua-skeleton h-2.5 w-3/4" />
+              <span className="aqua-skeleton h-2.5 w-2/5" />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    if (filteredData.length === 0) return renderEmpty(true);
+    const [primary, ...rest] = columns;
+    return (
+      <ul className="aqua-gcards" aria-label={heading}>
+        {paginatedData.map((row, rowIndex) => {
+          const rowKey = getRowKey(row, rowIndex);
+          const isSelected = Boolean(selectedRowIds?.has(rowKey));
+          return (
+            <li
+              key={rowKey}
+              aria-selected={isSelectable ? isSelected : undefined}
+              className={`aqua-gcard${onRowClick ? " is-clickable" : ""}${
+                isSelected ? " is-selected" : ""
+              }`}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+            >
+              <div className="aqua-gcard-head">
+                {isSelectable && (
+                  <span onClick={(event) => event.stopPropagation()}>
+                    <LiquidCheckbox
+                      checked={isSelected}
+                      onChange={() => toggleSelection(rowKey)}
+                      onClick={(event) => event.stopPropagation()}
+                      ariaLabel={`Select row ${rowIndex + 1}`}
+                    />
+                  </span>
+                )}
+                <div className="aqua-gcard-title">
+                  {renderCellValue(row, primary, rowIndex)}
+                </div>
+              </div>
+              {rest.length > 0 && (
+                <dl className="aqua-gcard-fields">
+                  {rest.map((col) => (
+                    <div key={String(col.key)}>
+                      <dt>{col.header}</dt>
+                      <dd>{renderCellValue(row, col, rowIndex)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {rowFooter ? (
+                <div className="aqua-gcard-foot">{rowFooter(row)}</div>
+              ) : hasActions ? (
+                <div className="aqua-gcard-foot">{renderActions(row)}</div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
   const headerCell =
     "px-4 py-2.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-aqua-tx3";
 
@@ -453,6 +559,29 @@ export function AquaGenericTable<T>({
             <span className="ml-auto whitespace-nowrap rounded-full bg-aqua-accsoft px-3 py-1.5 text-xs font-semibold tabular-nums text-aqua-acctx">
               {filteredData.length.toLocaleString("en-IN")} records
             </span>
+            {canCards && (
+              <div
+                className="nui-segmented aqua-view-switch hidden md:inline-flex"
+                role="group"
+                aria-label={`${heading} view`}
+              >
+                {(
+                  [
+                    { value: "cards", label: "Cards", icon: LayoutGrid },
+                    { value: "table", label: "Table", icon: List },
+                  ] as const
+                ).map(({ value, label, icon: Icon }) => (
+                  <LiquidPlainButton
+                    key={value}
+                    aria-pressed={listView === value}
+                    onClick={() => chooseView(value)}
+                  >
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </LiquidPlainButton>
+                ))}
+              </div>
+            )}
             {headerActions}
           </div>
         </div>
@@ -460,7 +589,11 @@ export function AquaGenericTable<T>({
 
       <div className="block p-3 md:hidden">{renderMobileCards()}</div>
 
-      <div className="hidden overflow-x-auto md:block">
+      {showCards && (
+        <div className="hidden p-3 md:block">{renderDesktopCards()}</div>
+      )}
+
+      <div className={showCards ? "hidden" : "hidden overflow-x-auto md:block"}>
         <table className="w-full min-w-[900px] table-auto border-collapse">
           <thead className="border-b border-aqua-line bg-aqua-sunk">
             <tr>

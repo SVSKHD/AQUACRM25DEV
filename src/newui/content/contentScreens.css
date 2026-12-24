@@ -516,3 +516,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-1);
 }
+/* Enlarge button sits on the picture, below the card's top row. */
+.ncon-card .nlb-zoom {
+  top: 58px;
+}

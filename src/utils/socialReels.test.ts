@@ -157,6 +157,37 @@ describe("Reel settings", () => {
     ).toBe("waiting_audio");
   });
 
+  it("reads an imported (MCP) video and leaves rendered Reels without one", () => {
+    const reel = normalizeReel({
+      render: { status: "ready" },
+      external: {
+        uploadId: "u1",
+        sourceSha256: "a".repeat(64),
+        category: "softeners",
+        language: "te",
+        client: "Claude Code",
+        importedAt: "2026-12-24T05:00:00.000Z",
+        replacedAt: null,
+        audio: "transcode",
+        branding: { appliedAt: "2026-12-24T05:00:00.000Z" },
+      },
+    })!;
+    expect(reel.external).toMatchObject({
+      client: "Claude Code",
+      category: "softeners",
+      language: "te",
+      audio: "transcode",
+      brandingApplied: true,
+    });
+    expect(normalizeReel({ render: { status: "ready" } })!.external).toBeNull();
+    // Unknown audio values are dropped, a missing hash means no import.
+    expect(
+      normalizeReel({ external: { sourceSha256: "b", audio: "mp3" } })!
+        .external!.audio,
+    ).toBeNull();
+    expect(normalizeReel({ external: { client: "x" } })!.external).toBeNull();
+  });
+
   it("picks a clip as long as the video and checks it like the server", () => {
     const clip = defaultClip(AUDIO, 15);
     // 40 s track: skips the first 10% (4 s intro)

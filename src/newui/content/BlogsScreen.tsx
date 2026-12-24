@@ -38,6 +38,8 @@ import {
   type BlogStatusFilter,
   type CrmBlog,
 } from "../../utils/blogList";
+import { ZoomButton, ZoomThumb } from "../ImageLightbox";
+import { useImageLightbox } from "../useImageLightbox";
 import "../billing/invoicesScreen.css";
 import "../catalog/catalogScreens.css";
 import "./contentScreens.css";
@@ -287,6 +289,8 @@ export default function BlogsScreen() {
     );
   };
 
+  const { show: showImages, lightbox } = useImageLightbox();
+
   const columns: AquaTableColumn<CrmBlog>[] = [
     {
       key: "title",
@@ -295,7 +299,12 @@ export default function BlogsScreen() {
       headerClassName: "min-w-[18rem]",
       render: (blog) => (
         <span className="ncat-product">
-          <BlogThumb blog={blog} />
+          <ZoomThumb
+            images={[blogCoverUrl(blog) || ""]}
+            title={blog.title || "Blog"}
+            onOpen={showImages}
+            fallback={<BookOpen aria-hidden="true" />}
+          />
           <span className="ni-cell-stack">
             <strong>{blog.title || "Untitled blog"}</strong>
             <span className="ni-muted ncon-excerpt">
@@ -475,8 +484,8 @@ export default function BlogsScreen() {
           <div className="nui-segmented" role="group" aria-label="Blog view">
             {(
               [
-                { value: "grid", label: "Grid", icon: LayoutGrid },
-                { value: "list", label: "List", icon: List },
+                { value: "grid", label: "Cards", icon: LayoutGrid },
+                { value: "list", label: "Table", icon: List },
               ] as const
             ).map(({ value, label, icon: Icon }) => (
               <button
@@ -614,6 +623,7 @@ export default function BlogsScreen() {
 
       {view === "list" ? (
         <AquaGenericTable
+          cardView={false}
           heading="Blogs"
           subHeading="Select a row to edit it"
           columns={columns}
@@ -724,6 +734,11 @@ export default function BlogsScreen() {
                     </span>
                   )}
                 </button>
+                <ZoomButton
+                  images={[blogCoverUrl(blog) || ""]}
+                  title={blog.title || "Blog"}
+                  onOpen={showImages}
+                />
                 <div className="ncat-card-actions">
                   <button
                     type="button"
@@ -770,6 +785,7 @@ export default function BlogsScreen() {
       )}
 
       <BlogDialogs s={s} />
+      {lightbox}
     </section>
   );
 }

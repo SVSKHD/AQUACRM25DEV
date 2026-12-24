@@ -1,5 +1,53 @@
 # Change log archive
 
+### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
+
+- What:
+  - `/app/content/automation-settings` renders `AutomationSettingsScreen`: header "Automation settings" with the lede, a row of section links (Schedule, Topic mix, Instagram, …, Providers and keys; only the sections the server sends) that jump to each section, the sections as plain cards, and the Save bar sticking above the dock while there are unsaved changes. The form itself is the classic one: same fields, validation, Save / Discard, keys and tests.
+  - Fix (new UI): Tailwind `dark:` styles inside `/app` now follow the app theme (html.dark), not the OS setting. Classic screens shown in the new UI (this form, Assistant, the SEO screens) had dark text on dark cards in app dark mode, and light text on light cards with app light + OS dark. The classic shell still follows the OS, as before.
+  - Fix (both UIs): `SidebarRequestBanner` (e.g. "Changes saved", "Could not load") had light text made for the dark drawers, so on light pages it was unreadable; it now has dark text in light mode. Drawers are unchanged.
+- How: `ContentAutomationTab` takes `layout` ("classic" | "newui"). With "newui", `Frame` swaps TabInnerContent for the new-UI header and section links (read from the rendered sections), and `Section` renders a plain card with an id. tailwind.config `darkMode`: `@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }`, `&:is(html.dark .nui *)`, `&:is(.aquacrm-dialog-shell *)` (`:is(…)` so it can sit before pseudo-elements; a bare `:not(…)` broke the build).
+- Files:
+  - New: src/newui/content/AutomationSettingsScreen.tsx.
+  - Changed: src/components/tabs/ContentAutomationTab.tsx, src/components/ui/liquid.tsx, tailwind.config.js, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next; the dark text showed up while checking this screen.
+- Watch:
+  - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
+  - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
+  - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.
+
+### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
+
+- What: `/app/content/slots` now renders `SlotBoardScreen`:
+  - Header "Blog automation" with the Day picker and Refresh; a summary line (slots drafted, jobs needing attention in red, spare posts ready, last update).
+  - The load error and the "Automation is off" notice with Open settings (opens Content → Automation settings in the new UI).
+  - Health and watchdog card: blog job and watchdog lines (failed in red), findings, Cloudinary / disk use; Check now and Run blog job now with settings.manage, as classic.
+  - Slots: topic mix line, one card per slot (status chip, 6-step bar with failed / current steps, what is happening, banner or illustration, title / topic, words, attempts, last error, warnings), and the planned slots that have no job.
+  - Card actions as classic: Open draft / Open in Social Posts, Details (job drawer), Retry or Resume, Run now, Skip (asks first), History.
+  - Sections for Instagram posts (Open Social Posts), Images for existing blogs (Add images to blogs with settings.manage) and Spare posts.
+- How: `components/tabs/useSlotBoardScreen.ts` holds the loader, 30-second refresh, actions and confirm, moved unchanged from `ContentSlotBoard`. `SlotBoardDialogs` (exported from ContentSlotBoard.tsx) holds the job drawer, banner drawer and skip confirm. `modular/content/contentHealth.ts` holds `jobLineState` and `useHealthRun`, moved from ContentHealthPanel. The classic board keeps its layout.
+- Files:
+  - New: src/newui/content/SlotBoardScreen.tsx, src/components/tabs/useSlotBoardScreen.ts, src/components/modular/content/contentHealth.ts.
+  - Changed: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentHealthPanel.tsx, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The drawers keep their classic look.
+  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one Retry went to a mock, the skip confirm was cancelled. No DOM tests.
+
+### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
+
+- What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
+  - Header "Page SEO" with Create page SEO (N).
+  - Search pill ("/" focuses it): searches on the server as classic does (page 1, every keystroke). Status pill (Active / Disabled, narrows the loaded page), Refresh.
+  - Table: Page (page key, route), Search preview (title, canonical URL or route, description or "No description provided"), Social (Configured / Default), Status chip. Edit and Disable / Enable under each row (same update call and toast as classic); a row click edits. Server pages with Previous / Next.
+  - The create/edit form opens in a drawer (classic shows it under the list).
+- How: `CommerceAdminScreen` gets the `seo` view (copy, columns, actions, status from `active`); its search box uses the hook's server search for this view only. The form is the shared `CommerceAdminForm` SEO form. The classic Commerce Admin tab is unchanged.
+- Files: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
+  - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Blogs rebuilt in the prototype design
 
 - What: `/app/content/blogs` now renders `BlogsScreen`:

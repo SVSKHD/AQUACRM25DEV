@@ -1,5 +1,47 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-24 — Social posts: Reels imported through MCP (finished videos from Claude Code)
+
+- What:
+  - A Reel whose video was sent in through MCP (`reel.external` from the backend) shows an "Imported video · <client>" badge in the review drawer and "Reel · Imported video" on the post cards (new UI `postBadges`) and the classic list.
+  - Its drawer panel plays the branded video (audio included) with the FFprobe line, and lists category, language, audio (kept / converted to AAC / silent) and branding. A replaced video shows "needs approval again".
+  - Reel settings, audio, Generate video, Render again and Post as a picture aren't shown for it: the server never renders it again and refuses those calls (`REEL_EXTERNAL`). Caption editing, approval, Instagram/Threads choice, Publish now and Schedule are unchanged.
+- How: `ExternalReel` + `normalizeExternalReel` in `utils/socialReels.ts`; early return in `ReelEditor` (the FFprobe line moved into `videoSpecs`, shared by both panels); badge text in `SocialPostsTab`.
+- Files: src/utils/socialReels.ts, src/utils/socialReels.test.ts, src/utils/socialPostCard.ts, src/utils/socialPostCard.test.ts, src/newui/social/SocialPostsScreen.tsx, src/components/modular/social/ReelEditor.tsx, src/components/tabs/SocialPostsTab.tsx.
+- Why: user's MCP external reel ingestion task (backend branch `feat/mcp-external-reels`).
+- Watch: needs the backend with `reel.external`; older servers send none and nothing changes. Typecheck count unchanged (30, all pre-existing).
+
+### 2026-12-21 — New UI: Cards | Table on every list; bigger pictures that enlarge
+
+- What:
+  - Every list in `/app` built on `AquaGenericTable` (invoices, quotations, pre-invoices, GST register, leads, deals, activities, customers, broadcasts, service reminders, stock, jobs, environment, commerce admin, live analytics, the SEO tables) gets a Cards | Table switch beside the record count. Cards show the first column as the title, the other columns as label / value pairs, and the row's actions underneath; clicking a card does what clicking the row does. Same filters, sorting, paging and selection. The choice is remembered per list in this browser; the default stays Table. On phones the existing card layout is unchanged (no switch there).
+  - Categories and Subcategories get their own cards (picture, title, parent category, description, product count, keywords, Edit / Delete) besides the table, like Products. Products' and Blogs' switch now says "Cards | Table". Orders (cards only before) gets a table: order ID (copy), customer, products, dates, total, status chips, with the status select and actions under each row. Each screen remembers its choice; cards are the default there.
+  - Pictures: in the Products, Categories, Subcategories and Blogs tables the picture on the left is bigger (64px) and opens an enlarged view on click (the click doesn't open the editor). Cards have an enlarge button on the picture's corner. The enlarged view shows the picture large, every picture of the item with previous / next (buttons or arrow keys) and a strip to pick one, and "Open full size". Escape closes it and focus goes back.
+- How: `AquaGenericTable` takes `cardView` (default on; off where a screen has its own cards) and `viewKey`; the switch shows only with the new-UI look (`useDrawerLook() === "newui"`), so classic tables are unchanged. Styles `newui/tableCards.css`. `newui/useImageLightbox.tsx` (one dialog per screen, on `NuiDialog`), `newui/ImageLightbox.tsx` (`ZoomThumb`, `ZoomButton`), `newui/imageLightbox.css`. `newui/catalog/CatalogViewSwitch.tsx` + `useCatalogView.ts` for the screens with their own cards. Orders' `OrderControls` is the status select and actions, shared by card and row.
+- Files:
+  - New: src/newui/{useImageLightbox.tsx,ImageLightbox.tsx,imageLightbox.css,tableCards.css}, src/newui/catalog/{CatalogViewSwitch.tsx,useCatalogView.ts}.
+  - Changed: src/components/modular/invoices/invoiceTable.tsx, src/newui/NewApp.tsx, src/newui/catalog/{ProductsScreen.tsx,TaxonomyScreen.tsx,catalogScreens.css}, src/newui/content/{BlogsScreen.tsx,contentScreens.css}, src/newui/sales/{OrdersScreen.tsx,salesScreens.css}.
+- Why: user asked for card and table views for categories and products and then every list, and a clear left picture that enlarges.
+- Watch:
+  - Not lists of records, so no switch: Social posts and Image studio (cards), the slot board, WhatsApp conversations, settings forms.
+  - Checked in a browser with fixture data only (desktop light and dark, phone): Products, Categories, Subcategories, Orders and Invoices in both views, enlarge from a table row and a card, picture 2 of 2, Escape and focus return, and Cards on 13 more lists (most with empty fixture data; Site data and Live analytics didn't load with the generic fixture). Nothing was saved. No DOM tests.
+
+### 2026-12-21 — New UI: Social → Posts and Image studio rebuilt, with motion
+
+- What:
+  - `/app/social/posts` renders `SocialPostsScreen`: header with an Image studio link; Instagram and Threads connection panels (side by side from 1100px); a filter switch (Waiting for approval / Approved / Posted / Rejected / All) whose highlight slides between options, the post count and Refresh; a grid of post cards (picture, Reel tag, title, status chip, badges as classic, caption, planned time) with a progress strip per post: Drafted → Video (Reels) → Approved → Posted, showing the step in progress, failed steps and "Rejected". A card click opens the same review drawer. Pager, error with Retry, loading skeletons, empty text per filter.
+  - `/app/social/studio` renders `ImageStudioScreen`: 4 cards (GPT Image ready, cost per picture, budget left, pictures today), the "not ready" list with Open settings, the New post form (A topic | From a blog; same fields, errors and Generate), the campaign board, and the queue: each job with its status, a progress strip over the studio steps, what it is doing, problems, the concept (headline, subjects, people, creative direction, caption), picture check, cost, pictures and the same actions (Review, Details, Retry/Resume, Run now, New photo, New concept, Cancel, each confirmed as classic).
+  - `/app/social/settings` opens Automation settings and scrolls to the Social media section.
+  - Motion (framer-motion): cards enter with a short capped stagger and slide into place when the list changes; status chips cross-fade; pictures fade in when they load or arrive; the progress strip fills per step and has a light sheen on the step being worked on. All of it is off with reduced motion.
+- How: `tabs/useSocialPostsScreen.ts` (filter, paging, list and open-post polling) and `tabs/useImageStudio.ts` (status, list, form, actions, confirm, refresh) hold the logic, moved unchanged from SocialPostsTab and ImageStudioTab, which use them and keep their layout. `utils/socialPostCard.ts` builds the card badges (same as classic) and the post steps. ImageStudioTab exports its small parts (`Thumb`, `DirectionSummary`, `VisualCheckLine`, …) for reuse.
+- Files:
+  - New: src/newui/social/{SocialPostsScreen.tsx,ImageStudioScreen.tsx,Pipeline.tsx,socialMotion.ts,socialScreens.css}, src/components/tabs/{useSocialPostsScreen.ts,useImageStudio.ts}, src/utils/socialPostCard.ts + socialPostCard.test.ts (3).
+  - Changed: src/components/tabs/{SocialPostsTab.tsx,ImageStudioTab.tsx}, src/newui/WorkspacePanel.tsx, src/newui/content/AutomationSettingsScreen.tsx.
+- Why: user asked to rebuild the Social screens with rich motion.
+- Watch:
+  - The connection panels, campaign board, review drawer and job drawers keep their classic markup (in the new-UI drawer style).
+  - Checked in a browser with fixture data only (light and dark at 1440px, phone at 390px, filter, card click to drawer, Escape, reduced motion, settings scroll). Nothing was saved, approved or posted. No DOM tests.
+
 ### 2026-12-21 — New UI: page in a centred column
 
 - What: inside `/app`, the header bar, the sub-tab row and the screen now stop at 1440px and sit in the middle of wide windows, instead of stretching across the whole window. Below 1472px nothing changes. The dock was already centred. Drawers still open from the window's right edge.
@@ -378,51 +420,3 @@
 - Watch:
   - Only the header is new: the views keep their classic stat cards, tables and controls (the prototype shows them much like classic).
   - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
-
-- What:
-  - `/app/content/automation-settings` renders `AutomationSettingsScreen`: header "Automation settings" with the lede, a row of section links (Schedule, Topic mix, Instagram, …, Providers and keys; only the sections the server sends) that jump to each section, the sections as plain cards, and the Save bar sticking above the dock while there are unsaved changes. The form itself is the classic one: same fields, validation, Save / Discard, keys and tests.
-  - Fix (new UI): Tailwind `dark:` styles inside `/app` now follow the app theme (html.dark), not the OS setting. Classic screens shown in the new UI (this form, Assistant, the SEO screens) had dark text on dark cards in app dark mode, and light text on light cards with app light + OS dark. The classic shell still follows the OS, as before.
-  - Fix (both UIs): `SidebarRequestBanner` (e.g. "Changes saved", "Could not load") had light text made for the dark drawers, so on light pages it was unreadable; it now has dark text in light mode. Drawers are unchanged.
-- How: `ContentAutomationTab` takes `layout` ("classic" | "newui"). With "newui", `Frame` swaps TabInnerContent for the new-UI header and section links (read from the rendered sections), and `Section` renders a plain card with an id. tailwind.config `darkMode`: `@media (prefers-color-scheme: dark) { &:is(:not(.nui *)) }`, `&:is(html.dark .nui *)`, `&:is(.aquacrm-dialog-shell *)` (`:is(…)` so it can sit before pseudo-elements; a bare `:not(…)` broke the build).
-- Files:
-  - New: src/newui/content/AutomationSettingsScreen.tsx.
-  - Changed: src/components/tabs/ContentAutomationTab.tsx, src/components/ui/liquid.tsx, tailwind.config.js, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next; the dark text showed up while checking this screen.
-- Watch:
-  - The fields keep their Liquid look. Tailwind config changes need a dev-server restart.
-  - Pre-existing, not changed: the classic shell with app light + OS dark still shows light text on light panels.
-  - Checked in a browser with fixture data only (desktop, phone, dark, OS dark, classic); one Save went to a mock. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Blog automation (slot board) rebuilt in the prototype design
-
-- What: `/app/content/slots` now renders `SlotBoardScreen`:
-  - Header "Blog automation" with the Day picker and Refresh; a summary line (slots drafted, jobs needing attention in red, spare posts ready, last update).
-  - The load error and the "Automation is off" notice with Open settings (opens Content → Automation settings in the new UI).
-  - Health and watchdog card: blog job and watchdog lines (failed in red), findings, Cloudinary / disk use; Check now and Run blog job now with settings.manage, as classic.
-  - Slots: topic mix line, one card per slot (status chip, 6-step bar with failed / current steps, what is happening, banner or illustration, title / topic, words, attempts, last error, warnings), and the planned slots that have no job.
-  - Card actions as classic: Open draft / Open in Social Posts, Details (job drawer), Retry or Resume, Run now, Skip (asks first), History.
-  - Sections for Instagram posts (Open Social Posts), Images for existing blogs (Add images to blogs with settings.manage) and Spare posts.
-- How: `components/tabs/useSlotBoardScreen.ts` holds the loader, 30-second refresh, actions and confirm, moved unchanged from `ContentSlotBoard`. `SlotBoardDialogs` (exported from ContentSlotBoard.tsx) holds the job drawer, banner drawer and skip confirm. `modular/content/contentHealth.ts` holds `jobLineState` and `useHealthRun`, moved from ContentHealthPanel. The classic board keeps its layout.
-- Files:
-  - New: src/newui/content/SlotBoardScreen.tsx, src/components/tabs/useSlotBoardScreen.ts, src/components/modular/content/contentHealth.ts.
-  - Changed: src/components/tabs/ContentSlotBoard.tsx, src/components/modular/content/ContentHealthPanel.tsx, src/newui/content/contentScreens.css, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - The drawers keep their classic look.
-  - Checked in a browser with fixture data only (desktop, phone, dark, classic); one Retry went to a mock, the skip confirm was cancelled. No DOM tests.
-
-### 2026-12-16 — New UI: SEO → Page SEO rebuilt in the prototype design
-
-- What: `/app/seo/page-seo` now renders `CommerceAdminScreen` with a new `seo` view (it showed the classic Commerce Admin panel):
-  - Header "Page SEO" with Create page SEO (N).
-  - Search pill ("/" focuses it): searches on the server as classic does (page 1, every keystroke). Status pill (Active / Disabled, narrows the loaded page), Refresh.
-  - Table: Page (page key, route), Search preview (title, canonical URL or route, description or "No description provided"), Social (Configured / Default), Status chip. Edit and Disable / Enable under each row (same update call and toast as classic); a row click edits. Server pages with Previous / Next.
-  - The create/edit form opens in a drawer (classic shows it under the list).
-- How: `CommerceAdminScreen` gets the `seo` view (copy, columns, actions, status from `active`); its search box uses the hook's server search for this view only. The form is the shared `CommerceAdminForm` SEO form. The classic Commerce Admin tab is unchanged.
-- Files: src/newui/admin/{CommerceAdminScreen.tsx,adminScreens.css}, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - The server sends 5 records a page (classic limit), so the table's own pager stays on one page; use Previous / Next below it.
-  - Checked in a browser with fixture data only (desktop, phone, dark); one Disable went to a mock. No DOM tests.

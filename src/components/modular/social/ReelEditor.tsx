@@ -64,7 +64,9 @@ import {
   type AudioMode,
   type ReelAudioClip,
   type ReelConfig,
+  type ReelVideo,
   type SocialAudio,
+  EXTERNAL_AUDIO_LABELS,
 } from "../../../utils/socialReels";
 
 // Reel settings for a Social Posts draft: audio from the library (native
@@ -98,6 +100,27 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "aquakart-reel";
+
+// One line of what FFprobe found in the stored MP4.
+const videoSpecs = (video: ReelVideo) =>
+  [
+    video.width && video.height ? `${video.width}×${video.height}` : null,
+    video.fps ? `${video.fps} fps` : null,
+    video.videoCodec?.toUpperCase(),
+    video.audioCodec
+      ? `${video.audioCodec.toUpperCase()}${video.audioSampleRate ? ` ${video.audioSampleRate / 1000} kHz` : ""}${video.audioBitRate ? ` ${Math.round(video.audioBitRate / 1000)} kbps` : ""}`
+      : video.hasAudio
+        ? null
+        : "video only (no audio stream)",
+    video.videoBitRate ? `${(video.videoBitRate / 1e6).toFixed(1)} Mbps` : null,
+    video.profile ? profileLabel(video.profile) : null,
+    video.durationSec !== null ? `${video.durationSec.toFixed(1)} s` : null,
+    megabytes(video.bytes),
+    video.audioMaxDb !== null ? `peak ${video.audioMaxDb.toFixed(1)} dB` : null,
+    "checked with FFprobe",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 const errorText = (result: { error?: string; code?: string }) =>
   (result.code &&
@@ -413,6 +436,84 @@ export default function ReelEditor({
     );
   }
 
+  // A finished video imported through MCP: shown as it is. The server never
+  // renders it again, so there are no Reel settings, Generate video or
+  // Render again here; a new video comes in the same way (it removes the
+  // approval). Caption, approval and publishing work as for any Reel.
+  const external = post.reel?.external || null;
+  if (external) {
+    return (
+      <LiquidPanel className="mt-4 space-y-3 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+            <Clapperboard className="h-4 w-4" aria-hidden="true" />
+            Instagram Reel
+          </h3>
+          <LiquidBadge className="bg-fuchsia-500/20 text-fuchsia-200">
+            Imported video
+            {external.client ? ` · ${external.client}` : ""}
+          </LiquidBadge>
+        </div>
+        <p className="text-sm text-white/70">
+          A finished video sent in through MCP
+          {external.importedAt ? ` on ${istLabel(external.importedAt)}` : ""}.
+          The server checked it and added the Aquakart logo and aquakart.co.in;
+          it isn't rendered again here. Edit the caption, approve, then publish
+          or schedule as usual.
+        </p>
+        {external.replacedAt && (
+          <p className="text-sm text-amber-200">
+            The video was replaced {istLabel(external.replacedAt)}; it needs
+            approval again.
+          </p>
+        )}
+        {video ? (
+          <div className="space-y-2">
+            <ReelVideoPlayer
+              src={video.url}
+              poster={post.image?.imageUrl}
+              title={post.title}
+              downloadName={`${slug(post.title)}.mp4`}
+            />
+            <p className="text-xs text-white/50">{videoSpecs(video)}</p>
+          </div>
+        ) : (
+          <p className="text-sm text-rose-200">
+            The imported video is missing. Send it in again.
+          </p>
+        )}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+          {external.category && (
+            <>
+              <dt className="text-white/50">Category</dt>
+              <dd className="text-white/80">{external.category}</dd>
+            </>
+          )}
+          {external.language && (
+            <>
+              <dt className="text-white/50">Language</dt>
+              <dd className="text-white/80">{external.language}</dd>
+            </>
+          )}
+          {external.audio && (
+            <>
+              <dt className="text-white/50">Audio</dt>
+              <dd className="text-white/80">
+                {EXTERNAL_AUDIO_LABELS[external.audio]}
+              </dd>
+            </>
+          )}
+          <dt className="text-white/50">Branding</dt>
+          <dd className="text-white/80">
+            {external.brandingApplied
+              ? "official logo + aquakart.co.in added by the server"
+              : "not recorded"}
+          </dd>
+        </dl>
+      </LiquidPanel>
+    );
+  }
+
   const status = render?.status || null;
   const working = status === "queued" || status === "rendering";
   const audioLength = audio?.durationSec ?? 0;
@@ -542,34 +643,7 @@ export default function ReelEditor({
             title={post.title}
             downloadName={`${slug(post.title)}.mp4`}
           />
-          <p className="text-xs text-white/50">
-            {[
-              video.width && video.height
-                ? `${video.width}×${video.height}`
-                : null,
-              video.fps ? `${video.fps} fps` : null,
-              video.videoCodec?.toUpperCase(),
-              video.audioCodec
-                ? `${video.audioCodec.toUpperCase()}${video.audioSampleRate ? ` ${video.audioSampleRate / 1000} kHz` : ""}${video.audioBitRate ? ` ${Math.round(video.audioBitRate / 1000)} kbps` : ""}`
-                : video.hasAudio
-                  ? null
-                  : "video only (no audio stream)",
-              video.videoBitRate
-                ? `${(video.videoBitRate / 1e6).toFixed(1)} Mbps`
-                : null,
-              video.profile ? profileLabel(video.profile) : null,
-              video.durationSec !== null
-                ? `${video.durationSec.toFixed(1)} s`
-                : null,
-              megabytes(video.bytes),
-              video.audioMaxDb !== null
-                ? `peak ${video.audioMaxDb.toFixed(1)} dB`
-                : null,
-              "checked with FFprobe",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <p className="text-xs text-white/50">{videoSpecs(video)}</p>
           {render?.music && (
             <p
               className={`break-words text-xs ${

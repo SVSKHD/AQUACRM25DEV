@@ -11,6 +11,9 @@ import {
   ShoppingCart,
   X,
 } from "lucide-react";
+import AquaGenericTable, {
+  type AquaTableColumn,
+} from "../../components/modular/invoices/invoiceTable";
 import { OrderDialogs } from "../../components/tabs/OrdersTab";
 import {
   formatCurrency,
@@ -27,7 +30,10 @@ import type {
   CRMOrderPayload,
 } from "../../services/crmOrdersService";
 import { normalizeInvoiceLink } from "../../utils/invoiceBulkExports";
+import CatalogViewSwitch from "../catalog/CatalogViewSwitch";
+import { useCatalogView } from "../catalog/useCatalogView";
 import "../billing/invoicesScreen.css";
+import "../catalog/catalogScreens.css";
 import "./salesScreens.css";
 
 const VIEWS: { value: OrdersView; label: string }[] = [
@@ -94,6 +100,122 @@ export default function OrdersScreen() {
   } = s;
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const [layout, chooseLayout] = useCatalogView("aquacrm:orders-view", "grid");
+
+  const controlsFor = (order: CRMOrder) => (
+    <OrderControls
+      order={order}
+      creating={creatingInvoiceId === order._id}
+      sending={sendingWhatsAppId === order._id}
+      statusLocked={updatingStatusId !== null}
+      onView={() => setViewingOrder(order)}
+      onStatusChange={(status) => void handleQuickStatusUpdate(order, status)}
+      onCreateInvoice={() => void handleCreateInvoice(order)}
+      onWhatsApp={() => void handleSendStatusWhatsApp(order)}
+    />
+  );
+
+  const columns: AquaTableColumn<CRMOrder>[] = [
+    {
+      key: "orderNumber",
+      header: "Order",
+      wrap: true,
+      render: (order) => (
+        <button
+          type="button"
+          className="no-number"
+          onClick={(event) => {
+            event.stopPropagation();
+            void handleCopyOrderNumber(order.orderNumber);
+          }}
+          title="Copy order ID"
+          aria-label={`Copy order ID ${order.orderNumber}`}
+        >
+          <Copy aria-hidden="true" />
+          <span className="ni-mono">{order.orderNumber}</span>
+        </button>
+      ),
+      sortValue: (order) => order.orderNumber || "",
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      wrap: true,
+      render: (order) => (
+        <span className="ni-cell-stack">
+          <strong>{order.customer?.name || "—"}</strong>
+          {order.customer?.phone && (
+            <span className="ni-muted">{order.customer.phone}</span>
+          )}
+        </span>
+      ),
+      sortValue: (order) => (order.customer?.name || "").toLowerCase(),
+    },
+    {
+      key: "products",
+      header: "Products",
+      wrap: true,
+      render: (order) => {
+        const names = order.products.map((product) => product.productName);
+        const quantity = order.products.reduce(
+          (sum, product) => sum + Number(product.quantity || 0),
+          0,
+        );
+        return (
+          <span className="ni-cell-stack" title={names.join(", ")}>
+            <span>
+              {names.slice(0, 2).join(", ") || "No products"}
+              {names.length > 2 ? ` +${names.length - 2} more` : ""}
+            </span>
+            <span className="ni-muted">
+              {quantity} qty · {order.products.length} item(s)
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      key: "orderDate",
+      header: "Ordered",
+      render: (order) => formatDate(order.orderDate),
+      sortValue: (order) => String(order.orderDate || ""),
+    },
+    {
+      key: "deliveryDate",
+      header: "Delivery",
+      render: (order) => formatDate(order.deliveryDate),
+      sortValue: (order) => String(order.deliveryDate || ""),
+    },
+    {
+      key: "grandTotal",
+      header: "Total",
+      align: "right",
+      render: (order) => (
+        <strong className="ni-amount">
+          {formatCurrency(order.grandTotal)}
+        </strong>
+      ),
+      sortValue: (order) => Number(order.grandTotal) || 0,
+    },
+    {
+      key: "orderStatus",
+      header: "Status",
+      wrap: true,
+      render: (order) => (
+        <span className="ni-tags">
+          <span className={`ni-chip ${orderTone(order.orderStatus)}`}>
+            {labelize(order.orderStatus)}
+          </span>
+          <span className={`ni-chip ${paymentTone(order.paymentStatus)}`}>
+            {labelize(order.paymentStatus)}
+          </span>
+          {(order.invoiceId || order.invoiceCreated || order.invoiceUrl) && (
+            <span className="ni-chip is-info">Invoice created</span>
+          )}
+        </span>
+      ),
+    },
+  ];
 
   // "/" focuses search (not while typing, with modifiers, or in a drawer).
   useEffect(() => {
@@ -226,6 +348,11 @@ export default function OrdersScreen() {
             </select>
             <ChevronDown aria-hidden="true" />
           </label>
+          <CatalogViewSwitch
+            view={layout}
+            onChange={chooseLayout}
+            label="Orders view"
+          />
           <button
             type="button"
             className="ni-icon-btn"
@@ -254,7 +381,22 @@ export default function OrdersScreen() {
         ))}
       </ul>
 
-      {loading && !orders.length ? (
+      {layout === "table" ? (
+        <AquaGenericTable
+          cardView={false}
+          heading="Orders"
+          subHeading="Select a row to see the order"
+          columns={columns}
+          data={orders}
+          isLoading={loading && !orders.length}
+          emptyMessage="No CRM orders found"
+          emptyHint="Change filters or search to find ecommerce orders."
+          onRowClick={(order) => setViewingOrder(order)}
+          rowFooter={controlsFor}
+          getRowId={(order) => order._id}
+          pageSizeOptions={[25, 50, 100]}
+        />
+      ) : loading && !orders.length ? (
         <p className="ni-note" role="status">
           Loading orders…
         </p>
@@ -366,6 +508,47 @@ function OrderCard({
       <p className="ni-muted no-qty">
         {quantity} qty · {order.products.length} item(s)
       </p>
+      <OrderControls
+        order={order}
+        creating={creating}
+        sending={sending}
+        statusLocked={statusLocked}
+        onView={onView}
+        onStatusChange={onStatusChange}
+        onCreateInvoice={onCreateInvoice}
+        onWhatsApp={onWhatsApp}
+      />
+    </li>
+  );
+}
+
+type OrderControlProps = {
+  order: CRMOrder;
+  creating: boolean;
+  sending: boolean;
+  statusLocked: boolean;
+  onView: () => void;
+  onStatusChange: (status: OrderStatus) => void;
+  onCreateInvoice: () => void;
+  onWhatsApp: () => void;
+};
+
+/** Status select and actions: under each card, or under each table row. */
+function OrderControls({
+  order,
+  creating,
+  sending,
+  statusLocked,
+  onView,
+  onStatusChange,
+  onCreateInvoice,
+  onWhatsApp,
+}: OrderControlProps) {
+  const invoiceReady = Boolean(
+    order.invoiceId || order.invoiceCreated || order.invoiceUrl,
+  );
+  return (
+    <div className="no-controls" onClick={(event) => event.stopPropagation()}>
       <label className="no-status">
         <span>Order status</span>
         <span className="ni-filter">
@@ -421,6 +604,6 @@ function OrderCard({
           </button>
         )}
       </div>
-    </li>
+    </div>
   );
 }
