@@ -25,7 +25,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { BlogDialogs } from "../../components/modular/products/tabInnerContent/ProductInnerBlog";
+import { BlogDialogs } from "../../components/modular/products/tabInnerContent/BlogDialogs";
 import {
   SORT_OPTIONS,
   STATUS_OPTIONS,

@@ -12,7 +12,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { LeadDialogs } from "../../components/tabs/LeadsTab";
+import { LeadDialogs } from "../../components/tabs/LeadDialogs";
 import {
   followUpFilterOptions,
   formatDateTime,

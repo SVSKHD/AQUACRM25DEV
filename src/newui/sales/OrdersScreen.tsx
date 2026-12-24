@@ -15,7 +15,7 @@ import {
 import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { OrderDialogs } from "../../components/tabs/OrdersTab";
+import { OrderDialogs } from "../../components/tabs/OrderDialogs";
 import {
   formatCurrency,
   formatDate,

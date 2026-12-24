@@ -14,7 +14,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { SeoControlDialogs } from "../../components/tabs/SeoTab";
+import { SeoControlDialogs } from "../../components/tabs/SeoControlDialogs";
 import {
   ENTITY_LABELS,
   SEO_STATUS_OPTIONS,

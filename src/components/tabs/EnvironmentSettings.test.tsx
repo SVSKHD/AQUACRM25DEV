@@ -4,7 +4,7 @@ import {
   EnvironmentView,
   SettingsNoAccess,
   type EnvironmentViewProps,
-} from "./SettingsTab";
+} from "./EnvironmentSettings";
 import type { EnvVariable } from "../../utils/aquaEnv";
 
 // SettingsTab → useSettingsAccess → AuthContext → apiService reads

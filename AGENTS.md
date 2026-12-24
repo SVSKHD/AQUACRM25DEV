@@ -4,7 +4,7 @@
 
 Read [`docs.md`](docs.md) first: project map, routes, API origins and validation commands. Component details are in [`docs/ELEMENTS.md`](docs/ELEMENTS.md); UI control rules are in [`docs/UI_COMPONENT_CONSISTENCY.md`](docs/UI_COMPONENT_CONSISTENCY.md). Open only the files the task touches; use targeted searches when the map is incomplete.
 
-React 19 + TypeScript + Vite 8 frontend; the backend is a separate service. `src/pages/Dashboard.tsx` selects workspaces and their sub-views; `src/components/Layout/CrmShell.tsx` supplies the shell.
+React 19 + TypeScript + Vite 8 frontend; the backend is a separate service. `src/newui/workspaces.ts` lists the workspaces and sub-tabs, `WorkspacePanel.tsx` picks the screen, and `NewApp.tsx` supplies the shell.
 
 ## Preserve work and scope
 

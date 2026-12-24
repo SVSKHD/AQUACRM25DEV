@@ -12,7 +12,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { StockDialogs } from "../../components/tabs/StockTab";
+import { StockDialogs } from "../../components/tabs/StockDialogs";
 import StockStatusDialog from "./StockStatusDialog";
 import {
   formatCurrency,

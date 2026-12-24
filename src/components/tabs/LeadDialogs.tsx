@@ -4,19 +4,12 @@ import {
   Droplets,
   Edit2,
   ExternalLink,
-  Gauge,
-  MapPin,
-  Phone,
-  Plus,
   RefreshCw,
-  Trash2,
   XCircle,
 } from "lucide-react";
 import {
   type LeadStatus,
   leadStatusOptions,
-  scoreOptions,
-  followUpFilterOptions,
   waterSourceOptions,
   hardnessOptions,
   interestOptions,
@@ -25,15 +18,11 @@ import {
   statusLabel,
   formatDateTime,
   scoreBadgeClass,
-  statusBadgeClass,
-  type PaymentFilter,
-  useLeadsScreen,
   type LeadsScreen,
 } from "./useLeadsScreen";
 
 export type { PaymentFilter } from "./useLeadsScreen";
 
-import TabInnerContent from "../Layout/tabInnerlayout";
 import ResizableFloatingSidebar from "../ui/ResizableFloatingSidebar";
 import {
   LiquidBadge,
@@ -43,272 +32,6 @@ import {
   LiquidPanel,
   LiquidTextarea,
 } from "../ui/liquid";
-
-type LeadsTabProps = {
-  paymentFilter: PaymentFilter;
-};
-
-export default function LeadsTab({ paymentFilter }: LeadsTabProps) {
-  const s = useLeadsScreen(paymentFilter);
-  const {
-    deleteLead,
-    fetchLeads,
-    fetchSummary,
-    filteredLeads,
-    followUpFilter,
-    loading,
-    openCreate,
-    openEdit,
-    scoreCounts,
-    scoreFilter,
-    search,
-    setFollowUpFilter,
-    setScoreFilter,
-    setSearch,
-    setSelectedLead,
-    setSort,
-    setStageFilter,
-    sort,
-    stageFilter,
-    statusCounts,
-    summary,
-  } = s;
-  return (
-    <div className="space-y-6">
-      <TabInnerContent
-        title="Sales Pipeline"
-        description="Aquakart leads from website, planner, WhatsApp and manual sales"
-      >
-        <div className="space-y-5 p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <LiquidPanel className="p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Active
-              </p>
-              <p className="mt-1 text-2xl font-black text-neutral-950 dark:text-white">
-                {Object.entries(statusCounts)
-                  .filter(([status]) => !["won", "lost"].includes(status))
-                  .reduce((sum, [, count]) => sum + Number(count || 0), 0)}
-              </p>
-            </LiquidPanel>
-            <LiquidPanel className="p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Hot leads
-              </p>
-              <p className="mt-1 text-2xl font-black text-rose-600">
-                {scoreCounts.hot || 0}
-              </p>
-            </LiquidPanel>
-            <LiquidPanel className="p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Overdue follow-ups
-              </p>
-              <p className="mt-1 text-2xl font-black text-amber-600">
-                {summary.follow_ups?.overdue || 0}
-              </p>
-            </LiquidPanel>
-            <LiquidPanel className="p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Won
-              </p>
-              <p className="mt-1 text-2xl font-black text-emerald-600">
-                {statusCounts.won || 0}
-              </p>
-            </LiquidPanel>
-            <LiquidPanel className="p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Lost
-              </p>
-              <p className="mt-1 text-2xl font-black text-rose-600">
-                {statusCounts.lost || 0}
-              </p>
-            </LiquidPanel>
-          </div>
-
-          <div className="grid gap-3 xl:grid-cols-[1.4fr_.8fr_.7fr_.8fr_.65fr_auto]">
-            <LiquidInput
-              aria-label="Search leads"
-              placeholder="Search name, phone, locality, PIN..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <LiquidDropdown
-              value={stageFilter}
-              options={[
-                { value: "all", label: "All stages" },
-                ...leadStatusOptions,
-              ]}
-              onChange={setStageFilter}
-            />
-            <LiquidDropdown
-              value={scoreFilter}
-              options={scoreOptions}
-              onChange={setScoreFilter}
-            />
-            <LiquidDropdown
-              value={followUpFilter}
-              options={followUpFilterOptions}
-              onChange={setFollowUpFilter}
-            />
-            <LiquidDropdown
-              value={sort}
-              options={[
-                { value: "score", label: "Score ↓" },
-                { value: "follow_up", label: "Follow-up ↑" },
-              ]}
-              onChange={(value) => setSort(value as "score" | "follow_up")}
-            />
-            <div className="flex gap-2">
-              <LiquidButton
-                type="button"
-                variant="soft"
-                onClick={() => {
-                  fetchLeads();
-                  fetchSummary();
-                }}
-              >
-                <RefreshCw className="h-4 w-4" />
-              </LiquidButton>
-              <LiquidButton
-                type="button"
-                variant="primary"
-                onClick={openCreate}
-              >
-                <Plus className="h-4 w-4" /> Add lead
-              </LiquidButton>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-12 text-center text-sm text-slate-500">
-              Loading sales pipeline…
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {filteredLeads.map((lead) => {
-                const overdue =
-                  Boolean(lead.next_follow_up) &&
-                  new Date(lead.next_follow_up as string).getTime() <
-                    Date.now() &&
-                  !["won", "lost"].includes(lead.status);
-
-                return (
-                  <LiquidPanel key={lead.id} className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        className="min-w-0 text-left"
-                        onClick={() => setSelectedLead(lead)}
-                      >
-                        <h3 className="truncate text-lg font-black text-neutral-950 dark:text-white">
-                          {lead.contact_name}
-                        </h3>
-                        <p className="mt-1 truncate text-xs text-slate-500 dark:text-white/50">
-                          {lead.company_name || "Individual"} ·{" "}
-                          {lead.source || "manual"}
-                        </p>
-                      </button>
-                      <div className="flex flex-col items-end gap-1">
-                        <LiquidBadge
-                          className={scoreBadgeClass(lead.score_band)}
-                        >
-                          {lead.score ?? 0} · {lead.score_band || "cold"}
-                        </LiquidBadge>
-                        <LiquidBadge className={statusBadgeClass(lead.status)}>
-                          {statusLabel(lead.status)}
-                        </LiquidBadge>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                      <div className="flex items-center gap-2 text-slate-600 dark:text-white/60">
-                        <Phone className="h-4 w-4" />
-                        <span className="truncate">
-                          {lead.phone || "No phone"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-slate-600 dark:text-white/60">
-                        <MapPin className="h-4 w-4" />
-                        <span className="truncate">
-                          {lead.qualification?.locality ||
-                            lead.qualification?.pincode ||
-                            "No location"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-slate-600 dark:text-white/60">
-                        <Droplets className="h-4 w-4" />
-                        <span className="truncate">
-                          {lead.qualification?.water_source || "Water source —"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-slate-600 dark:text-white/60">
-                        <Gauge className="h-4 w-4" />
-                        <span className="truncate">
-                          {lead.qualification?.hardness_ppm
-                            ? `${lead.qualification.hardness_ppm} ppm`
-                            : lead.qualification?.hardness_level ||
-                              "Hardness —"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`mt-4 rounded-2xl border p-3 text-xs ${
-                        overdue
-                          ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
-                          : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 font-semibold">
-                        <CalendarClock className="h-4 w-4" />
-                        {lead.next_follow_up
-                          ? `${overdue ? "Overdue · " : ""}${formatDateTime(lead.next_follow_up)}`
-                          : "No follow-up scheduled"}
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex gap-2">
-                      <LiquidButton
-                        type="button"
-                        variant="soft"
-                        className="flex-1"
-                        onClick={() => setSelectedLead(lead)}
-                      >
-                        View
-                      </LiquidButton>
-                      <LiquidButton
-                        type="button"
-                        variant="soft"
-                        onClick={() => openEdit(lead)}
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </LiquidButton>
-                      <LiquidButton
-                        type="button"
-                        variant="danger"
-                        onClick={() => deleteLead(lead)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </LiquidButton>
-                    </div>
-                  </LiquidPanel>
-                );
-              })}
-            </div>
-          )}
-
-          {!loading && filteredLeads.length === 0 && (
-            <div className="py-14 text-center text-sm text-slate-500">
-              No leads match this view.
-            </div>
-          )}
-        </div>
-      </TabInnerContent>
-
-      <LeadDialogs s={s} />
-    </div>
-  );
-}
 
 /** The lead detail and lead form drawers, shared by the classic tab and
  * the new UI. */

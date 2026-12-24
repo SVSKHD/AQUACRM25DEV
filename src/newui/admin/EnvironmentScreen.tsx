@@ -32,7 +32,7 @@ import AquaGenericTable, {
 import {
   EnvironmentSettings,
   type EnvironmentViewProps,
-} from "../../components/tabs/SettingsTab";
+} from "../../components/tabs/EnvironmentSettings";
 import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import {
   aquaEnvService,

@@ -34,7 +34,7 @@ import {
   PhotoPlaceholder,
   Thumb,
   VisualCheckLine,
-} from "../../components/tabs/ImageStudioTab";
+} from "../../components/tabs/ImageStudioParts";
 import { useImageStudio, useNow } from "../../components/tabs/useImageStudio";
 import ContentJobDrawer from "../../components/modular/content/ContentJobDrawer";
 import CampaignBoard from "../../components/modular/social/CampaignBoard";

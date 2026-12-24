@@ -39,7 +39,7 @@ import {
   HistoryView,
   PipelineView,
 } from "../modular/calendar/CalendarLists";
-import { ReviewDrawer } from "./SocialPostsTab";
+import { ReviewDrawer } from "./SocialReviewDrawer";
 import { contentCalendarService } from "../../services/contentCalendarService";
 import { contentAutomationService } from "../../services/contentAutomationService";
 import { socialPostsService } from "../../services/socialPostsService";

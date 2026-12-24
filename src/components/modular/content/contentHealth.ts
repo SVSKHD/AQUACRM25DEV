@@ -7,7 +7,7 @@ import {
   type ScheduledJobHealth,
 } from "../../../utils/contentBoard";
 
-// Health and watchdog panel logic, shared by the classic ContentHealthPanel
+// Health and watchdog panel logic, shared by the old health panel
 // and the new UI slot board.
 
 const RUN_REASONS: Record<string, string> = {

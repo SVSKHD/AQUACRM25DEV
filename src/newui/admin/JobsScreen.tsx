@@ -17,7 +17,7 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
 import JobDetail from "../../components/modular/jobs/JobDetail";
-import { JobsDialogs } from "../../components/tabs/JobsTab";
+import { JobsDialogs } from "../../components/tabs/JobsDialogs";
 import {
   EMPTY_FILTERS,
   useJobsScreen,

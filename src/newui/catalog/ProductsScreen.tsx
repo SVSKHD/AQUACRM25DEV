@@ -16,7 +16,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { CatalogDialogs } from "../../components/tabs/ProductsTab";
+import { CatalogDialogs } from "../../components/tabs/CatalogDialogs";
 import {
   ACTIVE_OPTIONS,
   PRODUCT_SORT_OPTIONS,

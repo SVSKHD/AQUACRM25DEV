@@ -1,7 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import AIAssistantTab, {
   type AIAssistantView,
-  type AIAssistantViewOverrides,
+  type AIAssistantViews,
 } from "../../components/tabs/AIAssistantTab";
 import AutopilotScreen from "./AutopilotScreen";
 import InterlinkingScreen from "./InterlinkingScreen";
@@ -10,7 +10,7 @@ import SiteDataScreen from "./SiteDataScreen";
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
 
-const VIEWS: AIAssistantViewOverrides = {
+const VIEWS: AIAssistantViews = {
   seo: KeywordsScreen,
   autopilot: AutopilotScreen,
   links: InterlinkingScreen,
@@ -39,15 +39,13 @@ function RefreshButton({
 
 /**
  * Content → Assistant and SEO → Keywords / Autopilot / Interlinking /
- * Site data in the new UI: the classic views (same site data, services and
- * drawers) under the new-UI header.
+ * Site data: one loader for the site data, under a shared header.
  */
 export default function SiteToolsScreen({ view }: { view: AIAssistantView }) {
   return (
     <AIAssistantTab
       key={view}
       view={view}
-      layout="newui"
       RefreshButton={RefreshButton}
       views={VIEWS}
     />

@@ -13,7 +13,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { ActivityDialogs } from "../../components/tabs/ActivitiesTab";
+import { ActivityDialogs } from "../../components/tabs/ActivityDialogs";
 import {
   activityIcon,
   activityTypeOptions,

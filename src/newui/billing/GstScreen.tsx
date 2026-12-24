@@ -10,7 +10,7 @@ import {
 import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { GSTDialogs } from "../../components/modular/reports/GSTFilingReport";
+import { GSTDialogs } from "../../components/modular/reports/GSTDialogs";
 import useHoldHeight from "../../components/ui/useHoldHeight";
 import useChangeMotion from "../../components/ui/useChangeMotion";
 import {

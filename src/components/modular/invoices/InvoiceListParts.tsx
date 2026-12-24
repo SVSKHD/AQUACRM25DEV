@@ -8,7 +8,6 @@ import {
   Eye,
   FileDown,
   FileText,
-  ListChecks,
   Mail,
   MessageCircle,
   PackageCheck,
@@ -16,9 +15,7 @@ import {
   ShieldCheck,
   Trash2,
   Truck,
-  UserCheck,
   UserRound,
-  UserX,
   XCircle,
 } from "lucide-react";
 import {
@@ -27,7 +24,6 @@ import {
   deliveryStatusOf,
   paidStatusOf,
   type DeliveryStatus,
-  type EnrichmentStatus,
   type PaidStatus,
 } from "../../../utils/invoiceStatus";
 import { Invoice } from "./invoice.types";
@@ -63,52 +59,9 @@ export const deliveryMeta: Record<DeliveryStatus, StatusMeta> = {
   pending: { icon: PackageX, className: TONES.muted },
 };
 
-export const enrichmentMeta: Record<EnrichmentStatus, StatusMeta> = {
-  enriched: { icon: UserCheck, className: TONES.good },
-  "not-enriched": { icon: UserX, className: TONES.muted },
-};
-
 /** Line items listed per row/card before collapsing into "+N more". */
 export const ITEMS_SHOWN = 3;
 export const LONG_PRESS_MS = 450;
-
-export function InvoiceStat({
-  label,
-  value,
-  hint,
-  accent,
-  warn,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  accent?: boolean;
-  warn?: boolean;
-}) {
-  return (
-    <div className="snap-start rounded-[14px] border border-aqua-cardbd bg-aqua-card px-3.5 py-2.5 shadow-aqua-card">
-      <p className="truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-aqua-tx3">
-        {label}
-        {hint && (
-          <span className="ml-1 font-normal normal-case tracking-normal">
-            ({hint})
-          </span>
-        )}
-      </p>
-      <p
-        className={`mt-1 truncate text-lg font-bold leading-7 tracking-[-0.01em] tabular-nums sm:text-xl ${
-          accent
-            ? "text-aqua-goodfg"
-            : warn
-              ? "text-aqua-warnfg"
-              : "text-aqua-tx"
-        }`}
-      >
-        {value}
-      </p>
-    </div>
-  );
-}
 
 export type StatusBadgeProps =
   | { kind: "paid"; status: PaidStatus }
@@ -128,69 +81,6 @@ export function StatusBadge(props: StatusBadgeProps) {
       <Icon className="h-3 w-3" aria-hidden="true" />
       {label}
     </span>
-  );
-}
-
-/** One row of status chips with count and amount; tapping filters, tapping again clears. */
-export function StatusFilterRow<S extends string>({
-  label,
-  order,
-  labels,
-  meta,
-  buckets,
-  value,
-  onChange,
-}: {
-  label: string;
-  order: S[];
-  labels: Record<S, string>;
-  meta: Record<S, StatusMeta>;
-  buckets: Record<S, { count: number; amount: number }>;
-  value: S | "all";
-  onChange: (value: S | "all") => void;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-white/50 sm:w-16">
-        {label}
-      </span>
-      {/* One scrollable row on phones/tablets; wraps on wide screens. */}
-      <div
-        className="-my-0.5 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5 lg:flex-wrap lg:overflow-visible"
-        role="group"
-        aria-label={`${label} filter`}
-      >
-        {order.map((status) => {
-          const { icon: Icon, className } = meta[status];
-          const active = value === status;
-          return (
-            <LiquidButton
-              key={status}
-              type="button"
-              variant="ghost"
-              aria-pressed={active}
-              onClick={() => onChange(active ? "all" : status)}
-              className={`!min-h-8 shrink-0 !gap-1 whitespace-nowrap !rounded-full !px-2.5 !py-0 text-xs font-bold ${className} ${
-                active
-                  ? "ring-2 ring-inset ring-blue-500"
-                  : value !== "all"
-                    ? "opacity-50 hover:opacity-100"
-                    : ""
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              {labels[status]}
-              <span className="tabular-nums">{buckets[status].count}</span>
-              {buckets[status].count > 0 && (
-                <span className="font-normal tabular-nums opacity-80">
-                  · {formatAmount(buckets[status].amount)}
-                </span>
-              )}
-            </LiquidButton>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
@@ -268,20 +158,6 @@ export function ExportMenu({
         ))}
       </div>
     </details>
-  );
-}
-
-export function SelectModeButton({ onClick }: { onClick: () => void }) {
-  return (
-    <LiquidButton
-      type="button"
-      variant="ghost"
-      onClick={onClick}
-      className="!min-h-9 !px-3 text-sm font-semibold"
-    >
-      <ListChecks className="h-4 w-4" aria-hidden="true" />
-      Select
-    </LiquidButton>
   );
 }
 

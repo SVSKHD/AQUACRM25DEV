@@ -17,7 +17,7 @@ import {
   SkipForward,
   XCircle,
 } from "lucide-react";
-import { SlotBoardDialogs } from "../../components/tabs/ContentSlotBoard";
+import { SlotBoardDialogs } from "../../components/tabs/SlotBoardDialogs";
 import { useSlotBoardScreen } from "../../components/tabs/useSlotBoardScreen";
 import {
   jobLineState,

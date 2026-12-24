@@ -31,7 +31,7 @@ import {
 import {
   KeywordDetail,
   PageRankDetail,
-} from "../../components/modular/ai/SeoView";
+} from "../../components/modular/ai/KeywordDetails";
 import { SiteUiContext } from "../../components/modular/ai/siteUi";
 import {
   KEYWORD_PAGE_TYPE_OPTIONS,

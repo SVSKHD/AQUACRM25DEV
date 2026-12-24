@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  SOCIAL_FILTERS as FILTERS,
-  useSocialPostsScreen,
-} from "./useSocialPostsScreen";
-import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
-  Camera,
   RefreshCw,
   Send,
   Trash2,
   XCircle,
 } from "lucide-react";
-import TabInnerContent from "../Layout/tabInnerlayout";
 import SidebarDialog from "../ui/SidebarDialog";
 import {
-  LiquidBadge,
   LiquidButton,
   LiquidPanel,
   LiquidTextarea,
@@ -27,7 +20,6 @@ import { useAuth } from "../../contexts/AuthContext";
 import { resolveStaffPermission } from "../../utils/permissions";
 import { socialPostsService } from "../../services/socialPostsService";
 import {
-  PUBLISH_STATE_LABELS,
   originSummary,
   needsReviewReason,
   publishFailure,
@@ -39,24 +31,12 @@ import {
   type SocialPost,
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
-import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
-import AutoPublishPanel from "../modular/social/AutoPublishPanel";
-import ThreadsConnectionPanel from "../modular/social/ThreadsConnectionPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
 import SeoPanel from "../modular/social/SeoPanel";
-import {
-  SLOT_LABELS,
-  STORY_LABELS,
-  THREADS_LABELS,
-  threadsFollowsSetting,
-} from "../../utils/socialV2";
+import { threadsFollowsSetting } from "../../utils/socialV2";
 import { useThreadsCrossPost } from "../../hooks/useThreadsCrossPost";
-import {
-  RENDER_LABELS,
-  SCHEDULE_LABELS,
-  istLabel,
-} from "../../utils/socialReels";
+import { istLabel } from "../../utils/socialReels";
 
 // Social Posts: review Instagram drafts (from Blog Automation's square
 // banners and the MCP tools). Approve or reject them, fix the caption, turn
@@ -65,15 +45,6 @@ import {
 // without a staff click here.
 
 export { isWorking } from "./useSocialPostsScreen";
-
-const STATUS_CLASSES: Record<string, string> = {
-  draft: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
-  approved: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
-  published:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
-  rejected: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200",
-  publishing: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
-};
 
 const when = (iso: string | null) =>
   iso
@@ -85,20 +56,6 @@ const when = (iso: string | null) =>
         minute: "2-digit",
       })
     : null;
-
-// Card: where the post came from and who made the image.
-function OriginLine({ origin }: { origin: SocialOrigin | null }) {
-  const summary = originSummary(origin);
-  if (!summary) return null;
-  return (
-    <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-neutral-600 dark:text-white/60">
-      <LiquidBadge className="bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
-        {summary.source}
-      </LiquidBadge>
-      <span>{summary.image}</span>
-    </p>
-  );
-}
 
 // Review drawer: the same plus the models and the blog slot.
 function OriginDetails({ origin }: { origin: SocialOrigin | null }) {
@@ -625,234 +582,5 @@ export function ReviewDrawer({
         onCancel={() => setConfirmDelete(false)}
       />
     </SidebarDialog>
-  );
-}
-
-export default function SocialPostsTab() {
-  const {
-    filter,
-    pickFilter,
-    page,
-    setPage,
-    pages,
-    posts,
-    loading,
-    error,
-    open,
-    setOpen,
-    load,
-    changed,
-    closeDrawer,
-  } = useSocialPostsScreen();
-
-  return (
-    <TabInnerContent
-      title="Social Posts"
-      description="Instagram drafts waiting for review: the square banners from Blog Automation and posts made through Claude. Turn one into a Reel with audio, approve, then publish now or schedule it. Nothing is posted without a click here."
-    >
-      <div className="mx-auto max-w-5xl min-w-0">
-        <InstagramConnectionPanel />
-        <ThreadsConnectionPanel />
-        <AutoPublishPanel />
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {FILTERS.map((item) => (
-            <LiquidButton
-              key={item.id || "all"}
-              type="button"
-              variant={filter === item.id ? "primary" : "soft"}
-              aria-pressed={filter === item.id}
-              onClick={() => pickFilter(item.id)}
-            >
-              {item.label}
-            </LiquidButton>
-          ))}
-          <LiquidButton
-            type="button"
-            variant="ghost"
-            onClick={() => void load()}
-            requestState={loading ? "loading" : "idle"}
-            loadingLabel="Loading…"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Refresh
-          </LiquidButton>
-        </div>
-
-        <SidebarRequestBanner
-          state={error ? "error" : "idle"}
-          message={error}
-          title="Couldn't load the posts"
-        />
-
-        {!loading && !error && posts.length === 0 && (
-          <LiquidPanel className="p-4 text-sm text-neutral-600 dark:text-white/60">
-            No posts here.
-          </LiquidPanel>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((post) => (
-            <LiquidPanel
-              key={post.postId}
-              className="flex min-w-0 flex-col p-3"
-            >
-              {post.image?.imageUrl ? (
-                <img
-                  src={post.image.imageUrl}
-                  alt={post.altText || post.title}
-                  className="aspect-square w-full rounded-xl bg-slate-100 object-contain dark:bg-white/5"
-                  loading="lazy"
-                />
-              ) : (
-                <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5">
-                  <Camera className="h-8 w-8" aria-hidden="true" />
-                </div>
-              )}
-              <div className="mt-2 flex items-start justify-between gap-2">
-                <h3 className="min-w-0 break-words text-sm font-bold text-neutral-950 dark:text-white">
-                  {post.title}
-                </h3>
-                <LiquidBadge
-                  className={`shrink-0 ${STATUS_CLASSES[post.status] || ""}`}
-                >
-                  {socialStatusLabel(post.status)}
-                </LiquidBadge>
-              </div>
-              <OriginLine origin={post.origin} />
-              {(post.format === "reel" ||
-                post.publishState ||
-                post.publishSchedule ||
-                post.campaign?.slot ||
-                post.story ||
-                (post.threads && post.threads.state !== "skipped") ||
-                publishFailure(post)) && (
-                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                  {publishFailure(post) &&
-                    (publishFailure(post)!.uncertain ? (
-                      <LiquidBadge className="bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
-                        Checking with Instagram · don't repost
-                      </LiquidBadge>
-                    ) : (
-                      <LiquidBadge className="bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
-                        Posting failed · open to retry
-                      </LiquidBadge>
-                    ))}
-                  {post.publishState &&
-                    ["queued", "processing", "publishing"].includes(
-                      post.publishState,
-                    ) && (
-                      <LiquidBadge className="bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
-                        {PUBLISH_STATE_LABELS[post.publishState]}
-                      </LiquidBadge>
-                    )}
-                  {post.campaign?.slot && (
-                    <LiquidBadge className="bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/70">
-                      {SLOT_LABELS[post.campaign.slot] || post.campaign.slot}
-                    </LiquidBadge>
-                  )}
-                  {post.format === "reel" && (
-                    <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
-                      Reel
-                      {post.reel?.external
-                        ? " · Imported video"
-                        : post.reel?.render.status
-                          ? ` · ${RENDER_LABELS[post.reel.render.status]}`
-                          : ""}
-                    </LiquidBadge>
-                  )}
-                  {(post.publishMode.mode !== "manual" ||
-                    post.publishSchedule?.auto) && (
-                    <LiquidBadge className="bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
-                      Automatic
-                      {post.publishSchedule?.client
-                        ? ` · ${post.publishSchedule.client}`
-                        : ""}
-                    </LiquidBadge>
-                  )}
-                  {post.publishSchedule &&
-                    post.publishSchedule.state !== "cancelled" && (
-                      <LiquidBadge className="bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
-                        {SCHEDULE_LABELS[post.publishSchedule.state] ||
-                          post.publishSchedule.state}
-                        {post.publishSchedule.state === "scheduled" &&
-                        post.publishSchedule.at
-                          ? ` · ${istLabel(post.publishSchedule.at)}`
-                          : ""}
-                      </LiquidBadge>
-                    )}
-                  {post.story && post.story.state !== "skipped" && (
-                    <LiquidBadge
-                      className={
-                        post.story.state === "verified"
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
-                          : post.story.state === "failed" ||
-                              post.story.state === "uncertain"
-                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
-                            : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
-                      }
-                    >
-                      {STORY_LABELS[post.story.state] || post.story.state}
-                    </LiquidBadge>
-                  )}
-                  {post.threads && post.threads.state !== "skipped" && (
-                    <LiquidBadge
-                      className={
-                        post.threads.state === "published"
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
-                          : post.threads.state === "failed" ||
-                              post.threads.state === "uncertain"
-                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
-                            : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
-                      }
-                    >
-                      {THREADS_LABELS[post.threads.state] || post.threads.state}
-                    </LiquidBadge>
-                  )}
-                </p>
-              )}
-              <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-neutral-600 dark:text-white/60">
-                {post.caption}
-              </p>
-              {post.scheduledFor && (
-                <p className="mt-1 text-xs text-neutral-500 dark:text-white/50">
-                  Planned for {when(post.scheduledFor)}
-                </p>
-              )}
-              <div className="mt-auto pt-3">
-                <LiquidButton type="button" onClick={() => setOpen(post)}>
-                  Review
-                </LiquidButton>
-              </div>
-            </LiquidPanel>
-          ))}
-        </div>
-
-        {pages > 1 && (
-          <div className="mt-4 flex items-center gap-2 text-sm">
-            <LiquidButton
-              type="button"
-              variant="ghost"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Previous
-            </LiquidButton>
-            <span className="text-neutral-600 dark:text-white/60">
-              Page {page} of {pages}
-            </span>
-            <LiquidButton
-              type="button"
-              variant="ghost"
-              disabled={page >= pages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </LiquidButton>
-          </div>
-        )}
-      </div>
-
-      <ReviewDrawer post={open} onClose={closeDrawer} onChanged={changed} />
-    </TabInnerContent>
   );
 }

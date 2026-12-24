@@ -11,7 +11,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { DealDialogs } from "../../components/tabs/DealsTab";
+import { DealDialogs } from "../../components/tabs/DealDialogs";
 import {
   leadLabel,
   lostReasonOptions,

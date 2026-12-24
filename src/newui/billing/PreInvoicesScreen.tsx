@@ -16,7 +16,7 @@ import AquaGenericTable, {
 import {
   PreInvoiceDialogs,
   PreInvoicesNoAccess,
-} from "../../components/tabs/PreInvoicesTab";
+} from "../../components/tabs/PreInvoiceDialogs";
 import {
   PAGE_SIZE,
   STATUS_OPTIONS,

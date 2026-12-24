@@ -20,7 +20,7 @@ import {
   StatCard,
   TypeBadge,
 } from "../../components/modular/ai/SiteParts";
-import { PlanDetail } from "../../components/modular/ai/AutopilotView";
+import { PlanDetail } from "../../components/modular/ai/PlanDetail";
 import { SiteUiContext } from "../../components/modular/ai/siteUi";
 import {
   draftMinutes,

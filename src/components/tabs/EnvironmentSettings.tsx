@@ -35,7 +35,6 @@ import EnvImportDialog from "../modular/settings/EnvImportDialog";
 import EnvFirebaseDialog from "../modular/settings/EnvFirebaseDialog";
 import type { FirebaseRunResult } from "../../utils/firebaseServiceAccount";
 import type { ImportRunResult } from "../../utils/envImport";
-import { useSettingsAccess } from "../../hooks/useSettingsAccess";
 import {
   aquaEnvService,
   type EnvDeleteResult,
@@ -58,13 +57,6 @@ import {
   type EnvStatus,
   type EnvVariable,
 } from "../../utils/aquaEnv";
-
-// Settings → Environment: the backend's runtime configuration (encrypted
-// "aqua-env" collection). Values are credentials: this screen never logs
-// them, never keeps them in browser storage or URLs, and drops form state as
-// soon as a dialog closes (the dialogs unmount).
-
-export type SettingsView = "environment";
 
 const formatDateTime = (value: string | null) => {
   if (!value) return "—";
@@ -97,28 +89,6 @@ const canMaskTextarea = () =>
   typeof CSS !== "undefined" &&
   typeof CSS.supports === "function" &&
   CSS.supports("-webkit-text-security", "disc");
-
-export default function SettingsTab({
-  view = "environment",
-}: {
-  view?: SettingsView;
-}) {
-  const { canRead, canManage } = useSettingsAccess();
-
-  if (canRead === undefined) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
-      </div>
-    );
-  }
-
-  if (!canRead) return <SettingsNoAccess />;
-
-  return view === "environment" ? (
-    <EnvironmentSettings canManage={canManage === true} />
-  ) : null;
-}
 
 export function SettingsNoAccess() {
   return (

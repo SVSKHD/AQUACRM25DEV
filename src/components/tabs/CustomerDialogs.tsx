@@ -4,19 +4,14 @@ import {
   Building2,
   CheckCircle2,
   Copy,
-  ChevronLeft,
-  ChevronRight,
   Edit2,
-  Eye,
   Mail,
   Link2,
   MapPin,
   MessageCircle,
   Package,
   Phone,
-  Plus,
   RefreshCw,
-  Search,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -24,7 +19,6 @@ import {
   User,
   XCircle,
 } from "lucide-react";
-import TabInnerContent from "../Layout/tabInnerlayout";
 import { PAID_LABELS, paidStatusOf } from "../../utils/invoiceStatus";
 import ResizableFloatingSidebar from "../ui/ResizableFloatingSidebar";
 import {
@@ -36,7 +30,6 @@ import {
   LiquidTextarea,
 } from "../ui/liquid";
 import {
-  type CustomerSourceTab,
   type SourceTab,
   type DialogTab,
   type UserCrudForm,
@@ -56,294 +49,10 @@ import {
   getPrice,
   emptyAddressForm,
   emptyReviewForm,
-  useCustomersScreen,
   type CustomersScreen,
 } from "./useCustomersScreen";
 
 export type { CustomerSourceTab } from "./useCustomersScreen";
-
-type CustomersTabProps = {
-  activeSource: CustomerSourceTab;
-};
-
-export default function CustomersTab({ activeSource }: CustomersTabProps) {
-  const s = useCustomersScreen(activeSource);
-  const {
-    copy,
-    currentPage,
-    deleteProfile,
-    filteredCustomers,
-    firstResult,
-    lastResult,
-    loadCustomers,
-    loading,
-    openCreate,
-    openDetails,
-    openEdit,
-    pageSize,
-    paginatedCustomers,
-    searchQuery,
-    sendWhatsApp,
-    setCurrentPage,
-    setPageSize,
-    setSearchQuery,
-    totalPages,
-  } = s;
-  return (
-    <TabInnerContent
-      title="Customers"
-      description="Online ecommerce users and offline invoice customers"
-    >
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[240px] flex-1 lg:max-w-md">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <LiquidInput
-              type="search"
-              aria-label="Search customers"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search name, phone, email, address..."
-              className="pl-10"
-            />
-          </div>
-          <LiquidButton
-            type="button"
-            variant="soft"
-            onClick={() => loadCustomers(activeSource)}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
-          </LiquidButton>
-        </div>
-        <LiquidButton type="button" variant="primary" onClick={openCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add{" "}
-          {activeSource === "online" ? "Online User" : "Offline Customer"}
-        </LiquidButton>
-      </div>
-
-      <div className="rounded-3xl border border-slate-200 bg-white/70 p-4 shadow-xl dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-4 dark:border-white/10">
-          <div>
-            <h2 className="text-lg font-semibold text-neutral-950 dark:text-white">
-              {activeSource === "online"
-                ? "Online Customers"
-                : "Offline Customers"}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-white/50">
-              Customer records and invoice activity
-            </p>
-          </div>
-          <span className="rounded-full bg-sky-500/10 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300">
-            {filteredCustomers.length.toLocaleString("en-IN")} records
-          </span>
-        </div>
-        {loading ? (
-          <div className="flex items-center justify-center py-16 text-sm text-slate-500">
-            <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Loading
-            customers...
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-white/10 dark:text-white/40">
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Address</th>
-                  <th className="px-4 py-3">Invoice Login</th>
-                  <th className="px-4 py-3">Activity</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedCustomers.map((customer) => (
-                  <tr
-                    key={`${customer.source}-${customer.key || customer.id}`}
-                    className="border-b border-slate-100 transition hover:bg-slate-50 dark:border-white/5 dark:hover:bg-white/[0.04]"
-                  >
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-400 p-2.5 text-white">
-                          <User className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-neutral-950 dark:text-white">
-                            {customer.name || "Customer"}
-                          </p>
-                          <p className="text-xs font-semibold uppercase text-slate-400">
-                            {customer.source} ·{" "}
-                            {customer.source === "online"
-                              ? ROLE_LABELS[customer.role] ||
-                                `role ${customer.role}`
-                              : "invoice"}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-slate-700 dark:text-white/70">
-                      {customer.phone ? (
-                        <button
-                          className="inline-flex items-center gap-1"
-                          onClick={() => copy(customer.phone)}
-                        >
-                          {customer.phone} <Copy className="h-3 w-3" />
-                        </button>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-slate-700 dark:text-white/70">
-                      {customer.email || "-"}
-                    </td>
-                    <td
-                      className="max-w-[260px] truncate px-4 py-4 text-sm text-slate-700 dark:text-white/70"
-                      title={customer.address}
-                    >
-                      {customer.address || "-"}
-                    </td>
-                    <td className="px-4 py-4">
-                      <InvoiceLoginBadge
-                        linked={customer.invoiceLoginLinked}
-                        enrichedAt={customer.invoiceProfileEnrichedAt}
-                      />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-2 text-xs font-bold">
-                        <button
-                          onClick={() => openDetails(customer, "orders")}
-                          className="rounded-full bg-emerald-500/10 px-3 py-1 text-emerald-600 dark:text-emerald-300"
-                        >
-                          {customer.ordersCount} Orders
-                        </button>
-                        <button
-                          onClick={() => openDetails(customer, "invoices")}
-                          className="rounded-full bg-blue-500/10 px-3 py-1 text-blue-600 dark:text-blue-300"
-                        >
-                          {customer.invoicesCount} Invoices
-                        </button>
-                        <button
-                          onClick={() => openDetails(customer, "reviews")}
-                          className="rounded-full bg-amber-500/10 px-3 py-1 text-amber-600 dark:text-amber-300"
-                        >
-                          {customer.reviewsCount} Reviews
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <LiquidIconButton
-                          type="button"
-                          onClick={() => openDetails(customer)}
-                          title="View details"
-                          aria-label={`View ${customer.name || "customer"}`}
-                          className="text-sky-500"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </LiquidIconButton>
-                        {customer.phone && (
-                          <LiquidIconButton
-                            type="button"
-                            onClick={() => sendWhatsApp(customer.phone)}
-                            title="WhatsApp"
-                            aria-label={`WhatsApp ${customer.name || "customer"}`}
-                            className="text-emerald-500"
-                          >
-                            <MessageCircle className="h-4 w-4" />
-                          </LiquidIconButton>
-                        )}
-                        <LiquidIconButton
-                          type="button"
-                          onClick={() => openEdit(customer)}
-                          title="Edit"
-                          aria-label={`Edit ${customer.name || "customer"}`}
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </LiquidIconButton>
-                        <LiquidIconButton
-                          type="button"
-                          onClick={() => deleteProfile(customer)}
-                          title="Delete"
-                          aria-label={`Delete ${customer.name || "customer"}`}
-                          className="text-rose-500"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </LiquidIconButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {filteredCustomers.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="py-12 text-center text-sm text-slate-500"
-                    >
-                      No customers found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {!loading && filteredCustomers.length > 0 && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs font-semibold text-slate-500 dark:text-white/50">
-              Showing {firstResult}–{lastResult} of{" "}
-              {filteredCustomers.length.toLocaleString("en-IN")}
-            </p>
-            <div className="flex items-center justify-between gap-2 sm:justify-end">
-              <span className="text-xs font-semibold text-slate-500 dark:text-white/50">
-                Rows
-              </span>
-              <LiquidSelect
-                aria-label="Rows per page"
-                value={String(pageSize)}
-                onChange={(event) => setPageSize(Number(event.target.value))}
-                wrapperClassName="w-20"
-              >
-                {[10, 25, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </LiquidSelect>
-              <LiquidIconButton
-                type="button"
-                aria-label="Previous page"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                className="disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </LiquidIconButton>
-              <span className="min-w-20 text-center text-xs font-bold text-neutral-950 dark:text-white">
-                {currentPage} / {totalPages}
-              </span>
-              <LiquidIconButton
-                type="button"
-                aria-label="Next page"
-                disabled={currentPage === totalPages}
-                onClick={() =>
-                  setCurrentPage((page) => Math.min(totalPages, page + 1))
-                }
-                className="disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </LiquidIconButton>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <CustomerDialogs s={s} />
-    </TabInnerContent>
-  );
-}
 
 /** The create/edit drawer and the customer detail drawer, shared by the
  * classic tab and the new UI. */

@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Wand2,
 } from "lucide-react";
-import { ReviewDrawer } from "../../components/tabs/SocialPostsTab";
+import { ReviewDrawer } from "../../components/tabs/SocialReviewDrawer";
 import {
   SOCIAL_FILTERS,
   useSocialPostsScreen,

@@ -20,7 +20,7 @@ import {
   StatCard,
   TypeBadge,
 } from "../../components/modular/ai/SiteParts";
-import { PageDetail } from "../../components/modular/ai/SiteDataView";
+import { PageDetail } from "../../components/modular/ai/PageDetail";
 import { SiteUiContext } from "../../components/modular/ai/siteUi";
 import {
   PAGE_TYPE_OPTIONS,
