@@ -102,4 +102,24 @@ describe("social post card", () => {
       "posted:todo",
     ]);
   });
+
+  it("marks automatically published posts, before the schedule badge", () => {
+    const auto = make({
+      status: "approved",
+      publishMode: { mode: "auto_scheduled", at: "2026-12-25T05:00:00.000Z" },
+      publishSchedule: {
+        state: "scheduled",
+        mode: "later",
+        at: "2026-12-25T05:00:00.000Z",
+        auto: true,
+        client: "Claude Code",
+      },
+    });
+    const keys = postBadges(auto).map((b) => b.key);
+    expect(keys.indexOf("auto")).toBeLessThan(keys.indexOf("schedule"));
+    expect(postBadges(auto).find((b) => b.key === "auto")?.label).toBe(
+      "Automatic · Claude Code",
+    );
+    expect(postBadges(make()).some((b) => b.key === "auto")).toBe(false);
+  });
 });

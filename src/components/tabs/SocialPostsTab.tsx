@@ -760,6 +760,15 @@ export default function SocialPostsTab() {
                           : ""}
                     </LiquidBadge>
                   )}
+                  {(post.publishMode.mode !== "manual" ||
+                    post.publishSchedule?.auto) && (
+                    <LiquidBadge className="bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                      Automatic
+                      {post.publishSchedule?.client
+                        ? ` · ${post.publishSchedule.client}`
+                        : ""}
+                    </LiquidBadge>
+                  )}
                   {post.publishSchedule &&
                     post.publishSchedule.state !== "cancelled" && (
                       <LiquidBadge className="bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
