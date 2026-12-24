@@ -21,6 +21,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "./whatsappScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -206,8 +208,7 @@ export default function WhatsAppScreen() {
               </button>
             </div>
             <p className="nw-list-count" aria-live="polite">
-              {visibleConversations.length.toLocaleString("en-IN")}{" "}
-              conversations
+              {inr(visibleConversations.length)} conversations
               {unreadTotal > 0 && (
                 <span className="ni-chip is-info">{unreadTotal} unread</span>
               )}

@@ -23,13 +23,14 @@ import {
 import "../billing/invoicesScreen.css";
 import "./salesScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-const rupees = (value: number) =>
-  `₹${Math.round(value).toLocaleString("en-IN")}`;
+const rupees = (value: number) => `₹${inr(Math.round(value))}`;
 
 const stageLabel = (stage: DealStage) =>
   stageOptions.find((option) => option.value === stage)?.label || stage;
@@ -104,7 +105,7 @@ export default function DealsScreen() {
     {
       label: "Open pipeline",
       value: rupees(totalPipeline),
-      foot: `${openCount.toLocaleString("en-IN")} open ${openCount === 1 ? "deal" : "deals"}`,
+      foot: `${inr(openCount)} open ${openCount === 1 ? "deal" : "deals"}`,
       tone: "",
     },
     {
@@ -351,7 +352,7 @@ export default function DealsScreen() {
             ? "All deals"
             : `${stageLabel(stageFilter as DealStage)} deals`
         }
-        subHeading={`${filteredDeals.length.toLocaleString("en-IN")} records · select a row to edit it`}
+        subHeading={`${inr(filteredDeals.length)} records · select a row to edit it`}
         columns={columns}
         data={filteredDeals}
         isLoading={loading}

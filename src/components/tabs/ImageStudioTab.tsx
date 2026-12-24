@@ -304,7 +304,7 @@ export default function ImageStudioTab({
           <div className="flex flex-wrap gap-2">
             <LiquidButton
               type="button"
-              onClick={() => navigate("/dashboard?tab=social-posts")}
+              onClick={() => navigate("/app/social/posts")}
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
               Open Social Posts

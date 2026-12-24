@@ -25,6 +25,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "./customersScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 type Props = {
   source: CustomerSourceTab;
   onSourceChange: (source: CustomerSourceTab) => void;
@@ -339,7 +341,7 @@ export default function CustomersScreen({ source, onSourceChange }: Props) {
 
       <AquaGenericTable
         heading={source === "online" ? "Online customers" : "Offline customers"}
-        subHeading={`${filteredCustomers.length.toLocaleString("en-IN")} records · select a row to open it`}
+        subHeading={`${inr(filteredCustomers.length)} records · select a row to open it`}
         columns={columns}
         data={filteredCustomers}
         isLoading={loading}

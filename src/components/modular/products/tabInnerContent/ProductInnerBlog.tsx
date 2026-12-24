@@ -226,7 +226,7 @@ const AquaInnerProductBlog = () => {
           </LiquidIconButton>
           <LiquidButton
             type="button"
-            onClick={() => navigate("/dashboard?tab=content-automation")}
+            onClick={() => navigate("/app/content/slots")}
             title="Automated daily drafts: progress, retries and settings"
           >
             <Newspaper className="h-4 w-4" aria-hidden="true" />

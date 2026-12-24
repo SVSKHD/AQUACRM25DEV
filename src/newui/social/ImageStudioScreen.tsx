@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AnimatePresence,
@@ -61,6 +61,8 @@ import { cardEnter, ease, glide } from "./socialMotion";
 import "../billing/invoicesScreen.css";
 import "../catalog/catalogScreens.css";
 import "./socialScreens.css";
+import { spotlight, useDeepLinkParam } from "../notifications/useDeepLink";
+import { fly, landingFor, takeFlight } from "../notifications/flight";
 
 const TIME_ZONE = "Asia/Kolkata";
 
@@ -156,7 +158,12 @@ function StudioJobCard({
   const title = job.studioTopic || job.blogTitle || "Studio post";
 
   return (
-    <motion.li layout="position" className="nst-job" {...cardEnter(index)}>
+    <motion.li
+      layout="position"
+      className="nst-job"
+      data-job-key={job.key}
+      {...cardEnter(index)}
+    >
       <div className="nst-job-head">
         <div className="nst-job-titles">
           <h3 className="nst-job-title">{title}</h3>
@@ -433,6 +440,33 @@ export default function ImageStudioScreen() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const { status, budget, estimate, list } = s;
+
+  // From a notification: show that picture's card.
+  const [jobParam, clearJob] = useDeepLinkParam("job");
+  useEffect(() => {
+    if (!jobParam || !list) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const selector = `.nst-job[data-job-key="${CSS.escape(jobParam)}"]`;
+      const card = document.querySelector<HTMLElement>(selector);
+      const flight = takeFlight();
+      clearJob();
+      if (!card) return;
+      if (!flight || reduceMotion) {
+        spotlight(card, Boolean(reduceMotion));
+        return;
+      }
+      // The toast's picture flies into this card, then the card rings.
+      card.scrollIntoView({ block: "center" });
+      void fly(flight, () => {
+        const fresh = document.querySelector<HTMLElement>(selector);
+        return fresh ? landingFor(fresh, flight.src) : null;
+      }).then(() => {
+        const fresh = document.querySelector<HTMLElement>(selector);
+        if (fresh) spotlight(fresh, true);
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [jobParam, list, clearJob, reduceMotion]);
 
   const stats = [
     {

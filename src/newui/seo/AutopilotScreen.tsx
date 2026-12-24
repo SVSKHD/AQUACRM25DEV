@@ -31,6 +31,8 @@ import {
 import type { AutopilotOptions, PagePlan } from "../../utils/seoAutopilot";
 import "./seoScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 const SCOPES: { value: Scope; label: (count: number) => string }[] = [
   { value: "all", label: (count) => `All pages (${count})` },
   { value: "top10", label: () => "Top 10" },
@@ -429,7 +431,7 @@ export default function AutopilotScreen(props: AutopilotViewProps) {
       ) : (
         <AquaGenericTable
           heading="Pages to improve"
-          subHeading={`${s.plans.length.toLocaleString("en-IN")} pages, best gain first · ${s.included.size} selected · select a row for its changes`}
+          subHeading={`${inr(s.plans.length)} pages, best gain first · ${s.included.size} selected · select a row for its changes`}
           columns={columns}
           data={s.plans}
           onRowClick={(plan) => setOpenKey(plan.item.pageKey)}

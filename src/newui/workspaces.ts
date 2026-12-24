@@ -5,6 +5,7 @@ import {
   BookOpen,
   Camera,
   CalendarClock,
+  CalendarDays,
   CheckSquare,
   ClipboardList,
   FileSpreadsheet,
@@ -245,7 +246,8 @@ export const WORKSPACES: Workspace[] = [
     label: "Content",
     icon: BookOpen,
     inDock: true,
-    description: "Blogs, blog automation and the AI assistant",
+    description:
+      "Blogs, blog automation, the content calendar and the AI assistant",
     subtabs: [
       {
         id: "blogs",
@@ -260,6 +262,15 @@ export const WORKSPACES: Workspace[] = [
         gate: "settings",
         legacy: [{ tab: "content-automation" }],
         keywords: "slot board drafts watchdog",
+      },
+      {
+        id: "calendar",
+        label: "Calendar",
+        icon: CalendarDays,
+        gate: "settings",
+        legacy: [{ tab: "content-automation", sub: "calendar" }],
+        keywords:
+          "content calendar schedule budget forecast festivals agenda week month",
       },
       {
         id: "automation-settings",

@@ -1,0 +1,370 @@
+/*
+ * Liquid glass for form controls in the new UI: fields, filter and search
+ * pills, dropdown / multi-select / search-select menus, and the lists and
+ * calendars of GlassFieldPopovers.tsx.
+ *
+ * Glass here = a translucent fill of the theme surface, a bright top rim, a
+ * soft sheen and (over the page only) a backdrop blur. Inside drawers and
+ * dialogs the panel behind is opaque, so fields skip the blur (it would cost
+ * scrolling and show nothing). Every colour comes from theme tokens.
+ */
+
+.nui,
+.nui-layer {
+  --field-fill: color-mix(in srgb, var(--surface) 66%, transparent);
+  --field-fill-hover: color-mix(in srgb, var(--surface) 84%, transparent);
+  --field-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0) 55%
+  );
+  --field-rim:
+    inset 0 1px 0 var(--rim-hi), inset 0 -1px 0 var(--rim-lo),
+    0 1px 2px var(--edge);
+  /* Lists sit over text: opaque enough to read over anything. */
+  --pop-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+html.dark .nui,
+html.dark .nui-layer {
+  --field-fill: color-mix(in srgb, var(--surface-3) 58%, transparent);
+  --field-fill-hover: color-mix(in srgb, var(--surface-3) 78%, transparent);
+  --field-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0) 55%
+  );
+  --pop-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+/* ---------- Pills on the page: search and filters ---------- */
+.nui :is(.ni-search, .ni-filter) {
+  background: var(--field-sheen), var(--field-fill);
+  border-color: var(--rim);
+  box-shadow: var(--field-rim);
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+}
+.nui :is(.ni-search, .ni-filter):hover {
+  background: var(--field-sheen), var(--field-fill-hover);
+}
+.nui :is(.ni-search, .ni-filter):focus-within {
+  box-shadow:
+    var(--field-rim),
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* The pill is the control; the select inside it fills it. */
+.ni-filter select {
+  cursor: pointer;
+}
+
+/* ---------- Native date fields: our calendar replaces the browser's ---------- */
+@media (pointer: fine) {
+  :is(.nui, .nui-drawer, .nui-modal)
+    input:is([type="date"], [type="datetime-local"], [type="month"]):not(
+      [data-native-picker]
+    )::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+  :is(.nui, .nui-drawer, .nui-modal)
+    input:is([type="date"], [type="datetime-local"], [type="month"]):not(
+      :disabled
+    ) {
+    cursor: pointer;
+  }
+}
+
+/* ---------- Popover surface (lists, calendars, Liquid menus) ---------- */
+.ngp,
+.nui-layer.nui-modal.nui-menu {
+  border: 1px solid var(--rim);
+  border-radius: var(--r-panel);
+  background:
+    linear-gradient(180deg, var(--sheen-top) 0%, transparent 45%),
+    var(--pop-fill);
+  box-shadow:
+    inset 0 1px 0 var(--rim-hi),
+    var(--e3);
+  -webkit-backdrop-filter: blur(24px) saturate(var(--glass-sat));
+  backdrop-filter: blur(24px) saturate(var(--glass-sat));
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.ngp {
+  z-index: 10000;
+  padding: 6px;
+  transform-origin: top left;
+  animation: ngp-in 180ms var(--ease-out);
+}
+.ngp.is-up {
+  transform-origin: bottom left;
+  animation-name: ngp-in-up;
+}
+@keyframes ngp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes ngp-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* Liquid dropdown / multi-select / search-select options: same size as the
+   select lists. */
+.nui-layer.nui-modal.nui-menu .liquid-dropdown-option {
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: var(--type-body);
+}
+
+/* ---------- List (selects) ---------- */
+.ngp-list {
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.ngp-group {
+  padding: 8px 10px 4px;
+  color: var(--text-2);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+.ngp-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: var(--type-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) ease;
+}
+.ngp-option.is-active {
+  background: var(--accent-soft);
+}
+.ngp-option[aria-selected="true"] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.ngp-option[aria-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.ngp-option svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ngp-list:focus-visible .ngp-option.is-active {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+/* ---------- Calendar ---------- */
+.ngp-cal {
+  width: 280px;
+  padding: 4px;
+}
+.ngp-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ngp-cal-title {
+  font-size: var(--type-body);
+  font-weight: 650;
+}
+.ngp-nav {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.ngp-nav:hover {
+  background: var(--field-fill-hover);
+  border-color: var(--rim);
+  color: var(--text);
+}
+.ngp-nav svg {
+  width: 18px;
+  height: 18px;
+}
+.ngp-weekdays,
+.ngp-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.ngp-weekdays span {
+  padding: 4px 0;
+  color: var(--text-2);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  text-align: center;
+}
+.ngp-days,
+.ngp-months {
+  animation: ngp-slide 200ms var(--ease-out);
+}
+.ngp-days:not(.is-from-left):not(.is-from-right),
+.ngp-months:not(.is-from-left):not(.is-from-right) {
+  animation: none;
+}
+.ngp-days.is-from-right,
+.ngp-months.is-from-right {
+  --ngp-from: 12px;
+}
+.ngp-days.is-from-left,
+.ngp-months.is-from-left {
+  --ngp-from: -12px;
+}
+@keyframes ngp-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--ngp-from, 0));
+  }
+}
+.ngp-day,
+.ngp-month {
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-table);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) ease,
+    scale var(--dur-micro) ease;
+}
+.ngp-day.is-outside {
+  color: var(--text-2);
+  opacity: 0.6;
+}
+.ngp-day:hover:not(:disabled),
+.ngp-month:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.ngp-day:active:not(:disabled),
+.ngp-month:active:not(:disabled) {
+  scale: 0.94;
+}
+.ngp-day[aria-current="date"],
+.ngp-month[aria-current="date"] {
+  border-color: var(--accent);
+  font-weight: 650;
+}
+.ngp-day[aria-pressed="true"],
+.ngp-month[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  opacity: 1;
+}
+.ngp-day:disabled,
+.ngp-month:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.ngp-day:focus-visible,
+.ngp-month:focus-visible,
+.ngp-nav:focus-visible,
+.ngp-link:focus-visible,
+.ngp-done:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ngp-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px 0;
+}
+.ngp-month {
+  height: 44px;
+}
+.ngp-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-table);
+  font-weight: 600;
+}
+.ngp-time input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--rim);
+  border-radius: var(--r-input);
+  background: var(--field-sheen), var(--field-fill);
+  box-shadow: var(--field-rim);
+  color: var(--text);
+  font: inherit;
+  color-scheme: inherit;
+}
+.ngp-cal-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.ngp-link,
+.ngp-done {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--type-table);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ngp-link:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.ngp-link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ngp-done {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngp,
+  .ngp-days,
+  .ngp-months {
+    animation: none;
+  }
+  .ngp-day,
+  .ngp-month {
+    transition: none;
+    scale: none !important;
+  }
+}

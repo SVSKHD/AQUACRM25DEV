@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { productsService, stockService } from "../../services/apiService";
 import { useToast } from "../Toast";
 
+import { numberFormat } from "../../utils/intlCache";
+
 export interface StockItem {
   id: string;
   productId: string;
@@ -26,9 +28,7 @@ export interface ProductOption {
 }
 
 export const formatCurrency = (value: number) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
+  `₹${numberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value || 0))}`;
 
 export const normalizeId = (value: any): string => {
   if (!value) return "";

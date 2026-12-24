@@ -135,9 +135,7 @@ export function SettingsNoAccess() {
 }
 
 type DialogState =
-  | { mode: "create" }
-  | { mode: "edit"; variable: EnvVariable }
-  | null;
+  { mode: "create" } | { mode: "edit"; variable: EnvVariable } | null;
 
 /**
  * Loading, saves and the dialogs for Settings → Environment. `View` draws
@@ -153,6 +151,7 @@ export function EnvironmentSettings({
 }) {
   const { showToast } = useToast();
   const [variables, setVariables] = useState<EnvVariable[]>([]);
+  const [serverVariables, setServerVariables] = useState<EnvVariable[]>([]);
   const [status, setStatus] = useState<EnvStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -172,6 +171,7 @@ export function EnvironmentSettings({
     }
     setLoadError(null);
     setVariables(response.data.variables);
+    setServerVariables(response.data.server);
     setStatus(response.data.status);
   };
 
@@ -228,6 +228,7 @@ export function EnvironmentSettings({
       <View
         canManage={canManage}
         variables={variables}
+        serverVariables={serverVariables}
         status={status}
         loading={loading}
         loadError={loadError}
@@ -279,6 +280,8 @@ export function EnvironmentSettings({
 export type EnvironmentViewProps = {
   canManage: boolean;
   variables: EnvVariable[];
+  /** In the server's own environment, not stored (new UI shows them). */
+  serverVariables?: EnvVariable[];
   status: EnvStatus | null;
   loading: boolean;
   loadError: string | null;

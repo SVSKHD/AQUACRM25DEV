@@ -470,9 +470,9 @@ html:not(.dark) .nui-modal {
   --liquid-control-muted: var(--text-2);
   --liquid-control-option-bg: var(--surface);
   --liquid-control-option-text: var(--text);
-  --liquid-control-focus: rgba(25, 103, 188, 0.3);
-  --liquid-primary-a: #0550a2;
-  --liquid-primary-b: #0a62b8;
+  --liquid-control-focus: var(--theme-focus-ring, rgba(25, 103, 188, 0.3));
+  --liquid-primary-a: var(--theme-primary, #0550a2);
+  --liquid-primary-b: var(--theme-primary-2, #0a62b8);
   --liquid-danger-a: #b42323;
   --liquid-danger-b: #c53030;
 }

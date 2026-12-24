@@ -34,6 +34,7 @@ import {
   type Result,
 } from "../../../services/socialPostsService";
 import { SOCIAL_ERRORS, type SocialPost } from "../../../utils/socialPosts";
+import { watchReel } from "../../../utils/backgroundTasks";
 import {
   AUREON_ERRORS,
   licenceLine,
@@ -66,6 +67,13 @@ import {
   type ReelConfig,
   type SocialAudio,
 } from "../../../utils/socialReels";
+
+/** A video on its way: report back when it is ready, wherever the user is. */
+const watchIfRendering = (post: SocialPost) => {
+  const status = post.reel?.render?.status;
+  if (status && status !== "ready" && status !== "failed")
+    watchReel(post.postId, post.title);
+};
 
 // Reel settings for a Social Posts draft: audio from the library (native
 // player, waveform when it loads, the segment selection), volume, loop and
@@ -290,6 +298,7 @@ export default function ReelEditor({
       return false;
     }
     showToast(done, "success");
+    if (name === "rerender") watchIfRendering(result.data);
     onChanged(result.data);
     return true;
   };
@@ -330,6 +339,7 @@ export default function ReelEditor({
       return;
     }
     const reel = result.data.reel;
+    watchIfRendering(result.data);
     if (reel) {
       // Show what the server chose (Automatic may have picked a track).
       savedRef.current = reel.config;

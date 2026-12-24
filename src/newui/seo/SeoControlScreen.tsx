@@ -27,6 +27,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 type Filter = "all" | "complete" | "incomplete" | "missing";
 
 const isTyping = (target: EventTarget | null) =>
@@ -363,7 +365,7 @@ export default function SeoControlScreen() {
             >
               <p className="ni-stat-label">{stat.label}</p>
               <p className={`ni-stat-value ${stat.value ? stat.tone : ""}`}>
-                {s.loading ? "…" : stat.value.toLocaleString("en-IN")}
+                {s.loading ? "…" : inr(stat.value)}
               </p>
             </button>
           </li>

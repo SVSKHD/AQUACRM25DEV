@@ -36,6 +36,8 @@ import type {
 import { useSlashFocus } from "./useSlashFocus";
 import "./seoScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 /**
  * SEO → Site data in the new UI. Filters, look-ups and Claude fill come
  * from useSiteDataView (shared with the classic SiteDataView); a row opens
@@ -292,7 +294,7 @@ export default function SiteDataScreen({
 
       <AquaGenericTable
         heading="Pages"
-        subHeading={`${s.rows.length.toLocaleString("en-IN")} of ${analysis.pages.length.toLocaleString("en-IN")} pages · select a row for details`}
+        subHeading={`${inr(s.rows.length)} of ${inr(analysis.pages.length)} pages · select a row for details`}
         columns={columns}
         data={s.rows}
         emptyMessage="No pages match these filters"

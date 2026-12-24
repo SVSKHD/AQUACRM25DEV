@@ -10,6 +10,8 @@ import {
 } from "../../services/crmOrdersService";
 import { normalizeInvoiceLink } from "../../utils/invoiceBulkExports";
 
+import { inr } from "../../utils/intlCache";
+
 // Shared by the classic tab and the new UI screen.
 
 export type OrdersView = "today" | "tomorrow" | "all" | "date";
@@ -70,7 +72,7 @@ export const orderStatusOptions = orderStatuses.map((status) => ({
 }));
 
 export function formatCurrency(value?: number) {
-  return `₹${Number(value || 0).toLocaleString("en-IN")}`;
+  return `₹${inr(Number(value || 0))}`;
 }
 
 export function formatDate(value?: string | null) {

@@ -25,6 +25,7 @@ import CommerceAdminScreen, {
 } from "./admin/CommerceAdminScreen";
 import BlogsScreen from "./content/BlogsScreen";
 import SlotBoardScreen from "./content/SlotBoardScreen";
+import ContentCalendarScreen from "./content/ContentCalendarScreen";
 import AutomationSettingsScreen from "./content/AutomationSettingsScreen";
 import SiteToolsScreen from "./seo/SiteToolsScreen";
 import SeoControlScreen from "./seo/SeoControlScreen";
@@ -180,6 +181,9 @@ export default function WorkspacePanel({
       break;
     case "content/slots":
       panel = <SlotBoardScreen />;
+      break;
+    case "content/calendar":
+      panel = <ContentCalendarScreen />;
       break;
     case "content/assistant":
       panel = <SiteToolsScreen view="chat" />;

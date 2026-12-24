@@ -28,6 +28,8 @@ import type { LinkIssueKind, SiteAnalysis } from "../../utils/siteAnalysis";
 import { useSlashFocus } from "./useSlashFocus";
 import "./seoScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 const SEVERITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 /**
@@ -245,7 +247,7 @@ export default function InterlinkingScreen({
 
       <AquaGenericTable
         heading="Findings"
-        subHeading={`${s.rows.length.toLocaleString("en-IN")} of ${s.issues.length.toLocaleString("en-IN")} findings`}
+        subHeading={`${inr(s.rows.length)} of ${inr(s.issues.length)} findings`}
         columns={columns}
         data={s.rows}
         emptyMessage={

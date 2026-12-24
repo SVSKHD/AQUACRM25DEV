@@ -26,6 +26,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "./salesScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 type Props = {
   paymentFilter: PaymentFilter;
   onPaymentFilterChange: (value: PaymentFilter) => void;
@@ -398,9 +400,7 @@ export default function LeadsScreen({
         {stats.map((stat) => (
           <li key={stat.label} className="ni-stat">
             <p className="ni-stat-label">{stat.label}</p>
-            <p className={`ni-stat-value ${stat.tone}`}>
-              {stat.value.toLocaleString("en-IN")}
-            </p>
+            <p className={`ni-stat-value ${stat.tone}`}>{inr(stat.value)}</p>
           </li>
         ))}
       </ul>
@@ -459,7 +459,7 @@ export default function LeadsScreen({
         heading={
           paymentFilter === "all" ? "All leads" : `${paymentLabel} leads`
         }
-        subHeading={`${filteredLeads.length.toLocaleString("en-IN")} records · select a row to open it`}
+        subHeading={`${inr(filteredLeads.length)} records · select a row to open it`}
         columns={columns}
         data={filteredLeads}
         isLoading={loading}

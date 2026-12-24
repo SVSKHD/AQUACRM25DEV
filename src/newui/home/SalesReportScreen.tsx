@@ -13,7 +13,9 @@ import { useSalesStats } from "../../components/tabs/useSalesStats";
 import "../billing/invoicesScreen.css";
 import "./reportScreens.css";
 
-const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+import { inr } from "../../utils/intlCache";
+
+const rupees = (value: number) => `₹${inr(value)}`;
 
 /**
  * Home → Sales report in the new UI. The figures come from useSalesStats

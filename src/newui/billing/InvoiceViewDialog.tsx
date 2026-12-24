@@ -11,6 +11,8 @@ import {
 } from "../../utils/invoiceStatus";
 import NuiDialog, { NuiDialogSection, NuiFacts } from "../NuiDialog";
 
+import { numberFormat } from "../../utils/intlCache";
+
 interface InvoiceViewDialogProps {
   showModal: boolean;
   viewingInvoice: Invoice | null;
@@ -21,7 +23,7 @@ interface InvoiceViewDialogProps {
 
 const formatAmount = (value: number) =>
   Number.isFinite(value)
-    ? new Intl.NumberFormat("en-IN", {
+    ? numberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 0,

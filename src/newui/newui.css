@@ -5,7 +5,8 @@
  */
 
 .nui,
-.nui-layer {
+.nui-layer,
+.nui-swatch-light {
   --font-sans:
     "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -140,7 +141,8 @@
 }
 
 html.dark .nui,
-html.dark .nui-layer {
+html.dark .nui-layer,
+.nui-swatch-dark {
   color-scheme: dark;
   --good: #6ee7a0;
   --good-bg: rgba(34, 197, 94, 0.16);
@@ -1164,8 +1166,9 @@ html.dark .nui :not(.is-primary) > kbd {
 }
 
 /* Liquid fields on /app pages take the new-UI field (as in drawers,
-   drawerContents.css): 10px corners, solid fill, hairline border, focus
-   ring, no glass. Bare inputs are left alone: the search pills hold some. */
+   drawerContents.css): 10px corners, liquid glass (glassControls.css:
+   translucent theme fill, bright rim, sheen, a light blur over the page),
+   focus ring. Bare inputs are left alone: the search pills hold some. */
 .nui
   :is(
     .liquid-field,
@@ -1175,11 +1178,11 @@ html.dark .nui :not(.is-primary) > kbd {
   ) {
   border-radius: var(--r-input) !important;
   border: 1px solid var(--line-2) !important;
-  background: var(--surface) !important;
+  background: var(--field-sheen), var(--field-fill) !important;
   color: var(--text) !important;
-  box-shadow: 0 1px 2px var(--edge) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  box-shadow: var(--field-rim) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat)) !important;
+  backdrop-filter: blur(14px) saturate(var(--glass-sat)) !important;
   transform: none !important;
 }
 html.dark
@@ -1190,12 +1193,14 @@ html.dark
     .liquid-select,
     .liquid-dropdown-trigger
   ) {
-  background: var(--control-fill) !important;
+  background: var(--field-sheen), var(--field-fill) !important;
 }
 .nui :is(.liquid-field, .liquid-textarea, .liquid-select):focus,
 .nui .liquid-dropdown-trigger-open {
   border-color: var(--focus) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
+  box-shadow:
+    var(--field-rim),
+    0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
 }
 .nui .liquid-select-shell::before {
   display: none;

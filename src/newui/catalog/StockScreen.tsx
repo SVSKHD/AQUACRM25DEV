@@ -22,6 +22,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "./catalogScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -115,13 +117,13 @@ export default function StockScreen() {
   const stats = [
     {
       label: "Items",
-      value: products.length.toLocaleString("en-IN"),
+      value: inr(products.length),
       tone: "",
-      foot: `${productOptions.length.toLocaleString("en-IN")} products to choose from`,
+      foot: `${inr(productOptions.length)} products to choose from`,
     },
     {
       label: "Units",
-      value: totals.totalUnits.toLocaleString("en-IN"),
+      value: inr(totals.totalUnits),
       tone: "",
       foot: "CRM stock count",
     },
@@ -133,7 +135,7 @@ export default function StockScreen() {
     },
     {
       label: "Out of stock",
-      value: outCount.toLocaleString("en-IN"),
+      value: inr(outCount),
       tone: outCount ? "is-warn" : "",
       foot: "",
     },
@@ -173,11 +175,9 @@ export default function StockScreen() {
       align: "right",
       render: (row) =>
         row.quantity > 0 ? (
-          row.quantity.toLocaleString("en-IN")
+          inr(row.quantity)
         ) : (
-          <span className="ni-chip is-warn">
-            {row.quantity.toLocaleString("en-IN")}
-          </span>
+          <span className="ni-chip is-warn">{inr(row.quantity)}</span>
         ),
       sortValue: (row) => row.quantity,
     },
@@ -341,7 +341,7 @@ export default function StockScreen() {
 
       <AquaGenericTable
         heading="CRM stock products"
-        subHeading={`${products.length.toLocaleString("en-IN")} records · ${totals.totalUnits.toLocaleString("en-IN")} units · ${formatCurrency(totals.totalValue)} valuation`}
+        subHeading={`${inr(products.length)} records · ${inr(totals.totalUnits)} units · ${formatCurrency(totals.totalValue)} valuation`}
         columns={columns}
         data={listed}
         isLoading={loading}

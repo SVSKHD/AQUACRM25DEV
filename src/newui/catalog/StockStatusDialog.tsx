@@ -7,6 +7,8 @@ import {
 } from "../../components/modular/stock/useStockStatusSend";
 import NuiDialog, { NuiDialogSection } from "../NuiDialog";
 
+import { inr } from "../../utils/intlCache";
+
 /**
  * Send CRM stock status in the new UI's dialog. Same props, phone draft,
  * message, copy and send as the classic StockStatusSendDialog
@@ -73,7 +75,7 @@ export default function StockStatusDialog({
         </div>
         <div>
           <span>Units</span>
-          <strong>{totals.units.toLocaleString("en-IN")}</strong>
+          <strong>{inr(totals.units)}</strong>
         </div>
         <div>
           <span>Total valuation</span>

@@ -1,0 +1,459 @@
+/* In-app notifications: right-side toasts and the header bell panel. */
+
+/* Bottom right, above the dock row: clear of each screen's header actions. */
+.nnt-stack {
+  position: fixed;
+  bottom: calc(108px + env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 10040;
+  width: min(360px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.nnt-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.nnt-toast {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: 18px;
+  border: 1px solid var(--field-rim-color, var(--line));
+  background:
+    linear-gradient(
+      180deg,
+      var(--sheen-top, rgba(255, 255, 255, 0.5)) 0%,
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--rim-hi, rgba(255, 255, 255, 0.7)),
+    var(--shadow-3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  color: var(--text);
+  overflow: hidden;
+}
+html.dark .nnt-toast {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 55%),
+    color-mix(in srgb, var(--surface) 94%, transparent);
+}
+
+.nnt-open,
+.nnt-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 8px 12px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nnt-open:focus-visible,
+.nnt-row:focus-visible,
+.nnt-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.nnt-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--control-fill);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.nnt-toast .nnt-thumb {
+  width: 64px;
+  height: 64px;
+}
+.nnt-thumb-icon {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.nnt-thumb-icon.nnt-success {
+  color: var(--good);
+}
+.nnt-thumb-icon.nnt-error {
+  color: var(--bad);
+}
+.nnt-thumb-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nnt-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nnt-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.nnt-title svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.nnt-success .nnt-title svg,
+.nnt-row .nnt-title svg.lucide-circle-check-big {
+  color: var(--good);
+}
+.nnt-error .nnt-title svg {
+  color: var(--bad);
+}
+.nnt-body {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.nnt-time {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nnt-toast .nnt-time {
+  color: var(--accent-text, var(--accent));
+  font-weight: 600;
+}
+
+.nnt-close {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 6px 6px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.nnt-close:hover {
+  background: var(--control-fill-hover);
+  color: var(--text);
+}
+.nnt-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nnt-more {
+  pointer-events: none;
+  align-self: flex-end;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---------- Bell ---------- */
+
+.nnt-bell {
+  position: relative;
+}
+.nnt-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--bad);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+/* Something is running: the ring around the bell fills with its progress
+   (spins only while no step count is known). */
+.nnt-ring {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+  overflow: visible;
+}
+.nnt-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.nnt-ring-track {
+  stroke: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.nnt-ring-fill {
+  stroke: var(--accent);
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nnt-ring.is-spinning {
+  animation: nnt-ring-spin 1.4s linear infinite;
+}
+@keyframes nnt-ring-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+.nnt-bell svg.lucide-bell {
+  transform-origin: 50% 8%;
+}
+
+/* A finished picture "develops" as its toast arrives; the check draws. */
+.nnt-toast img.nnt-thumb {
+  animation: nnt-develop 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+@keyframes nnt-develop {
+  from {
+    filter: blur(6px) saturate(0.4);
+    transform: scale(1.1);
+    opacity: 0.4;
+  }
+}
+.nnt-toast.nnt-success .nnt-title svg :is(path, circle) {
+  stroke-dasharray: 64;
+  animation: nnt-draw 520ms cubic-bezier(0.65, 0, 0.35, 1) 260ms both;
+}
+@keyframes nnt-draw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.nnt-toast {
+  touch-action: pan-y;
+}
+.nnt-rotate {
+  animation: nnt-rotate 1.2s linear infinite;
+}
+@keyframes nnt-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nnt-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 20px;
+  color: var(--text);
+  animation: nnt-panel-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+@keyframes nnt-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.nnt-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 8px;
+}
+.nnt-panel-head strong {
+  font-size: 15px;
+}
+.nnt-panel-head div {
+  display: flex;
+  gap: 4px;
+}
+.nnt-panel-head button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text, var(--accent));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nnt-panel-head button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.nnt-panel-head button:disabled {
+  color: var(--text-2);
+  opacity: 0.6;
+  cursor: default;
+}
+.nnt-panel h3 {
+  margin: 8px 8px 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.nnt-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nnt-row {
+  width: 100%;
+  border-radius: 14px;
+  padding: 10px;
+}
+.nnt-row:hover {
+  background: var(--control-fill-hover);
+}
+.nnt-row.nnt-unread {
+  background: var(--accent-soft);
+}
+.nnt-row.nnt-unread .nnt-title::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.nnt-row .nnt-thumb {
+  width: 48px;
+  height: 48px;
+}
+.nnt-empty {
+  margin: 0;
+  padding: 16px 12px 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.nnt-progress {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.nnt-progress > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nnt-progress > .nnt-indeterminate {
+  width: 35%;
+  animation: nnt-slide 1.4s ease-in-out infinite;
+}
+@keyframes nnt-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (max-width: 640px) {
+  .nnt-stack {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    right: 12px;
+  }
+  .nnt-panel {
+    position: fixed;
+    top: calc(72px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nnt-ring.is-spinning,
+  .nnt-toast img.nnt-thumb,
+  .nnt-toast.nnt-success .nnt-title svg :is(path, circle),
+  .nnt-rotate,
+  .nnt-progress > .nnt-indeterminate,
+  .nnt-panel {
+    animation: none;
+  }
+  .nnt-toast.nnt-success .nnt-title svg :is(path, circle) {
+    stroke-dasharray: none;
+  }
+}
+
+/* A card opened from a notification: a ring that fades out. */
+.nnt-spotlight {
+  outline: none;
+  animation: nnt-spotlight 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes nnt-spotlight {
+  0%,
+  40% {
+    box-shadow:
+      0 0 0 3px var(--accent),
+      0 0 0 9px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px transparent,
+      0 0 0 14px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nnt-spotlight {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}

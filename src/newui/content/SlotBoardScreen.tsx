@@ -42,6 +42,8 @@ import "../billing/invoicesScreen.css";
 import "../sales/salesScreens.css";
 import "./contentScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 const CHIP: Record<StatusTone, string> = {
   neutral: "",
   working: " is-info",
@@ -192,7 +194,7 @@ function JobCard({
           )}
           {job.wordCount !== null && (
             <p className="ni-muted nslot-meta">
-              {job.wordCount.toLocaleString("en-IN")} words
+              {inr(job.wordCount)} words
               {job.imageProvider ? ` · image: ${job.imageProvider}` : ""}
               {job.attempts > 0
                 ? ` · attempt ${job.attempts} of ${job.maxAttempts}`
@@ -219,7 +221,7 @@ function JobCard({
           <button
             type="button"
             className="ni-row-action"
-            onClick={() => navigate("/dashboard?tab=social-posts")}
+            onClick={() => navigate("/app/social/posts")}
           >
             <Camera aria-hidden="true" /> Open in Social Posts
           </button>
@@ -652,7 +654,7 @@ export default function SlotBoardScreen() {
             <button
               type="button"
               className="nui-pill-btn"
-              onClick={() => navigate("/dashboard?tab=social-posts")}
+              onClick={() => navigate("/app/social/posts")}
             >
               <Camera aria-hidden="true" /> Open Social Posts
             </button>,

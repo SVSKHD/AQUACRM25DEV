@@ -35,6 +35,8 @@ import {
 import { linkStatusSummary } from "../../utils/paymentLink";
 import "./invoicesScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 type Props = {
   openId?: string | null;
   onOpenHandled?: () => void;
@@ -381,7 +383,7 @@ function PreInvoicesList({
 
       <AquaGenericTable
         heading={status === "all" ? "All pre-invoices" : status}
-        subHeading={`${pagination.total.toLocaleString("en-IN")} in total · select a row to open it`}
+        subHeading={`${inr(pagination.total)} in total · select a row to open it`}
         columns={columns}
         data={items}
         isLoading={loading}

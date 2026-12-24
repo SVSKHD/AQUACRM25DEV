@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { usePersistentFormDraft } from "../../../hooks/usePersistentFormDraft";
 
+import { numberFormat } from "../../../utils/intlCache";
+
 export interface StockStatusProduct {
   id: string;
   productId: string;
@@ -19,7 +21,7 @@ export interface StockStatusSendDialogProps {
 }
 
 export const formatCurrency = (value: number) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  `₹${numberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value || 0))}`;
 
 export const buildStockStatusMessage = (products: StockStatusProduct[]) => {
   const stockedProducts = products.filter(

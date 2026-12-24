@@ -17,6 +17,11 @@ import { contentCalendarService } from "../../../services/contentCalendarService
 import { socialPostsService } from "../../../services/socialPostsService";
 import { ACTION_ERRORS } from "../../../utils/contentBoard";
 import {
+  studioHref,
+  watchContentJob,
+  watchTask,
+} from "../../../utils/backgroundTasks";
+import {
   CERTAINTY_LABELS,
   COST_PROVIDER_LABELS,
   OCCURRENCE_ERRORS,
@@ -156,9 +161,28 @@ export const applyChange = async (
     action,
     item.rawStatus || "",
   );
-  return result.error
-    ? fail(result)
-    : { ok: true, message: "Done. The calendar updates in a moment." };
+  if (result.error) return fail(result);
+  if (action !== "skip" && item.refs.jobKey && item.type === "studio")
+    watchTask({
+      kind: "studio",
+      key: item.refs.jobKey,
+      label: `Picture: ${item.title}`,
+      href: studioHref(item.refs.jobKey),
+      detail: "Queued",
+    });
+  else if (action !== "skip" && item.refs.jobKey)
+    watchContentJob({
+      key: item.refs.jobKey,
+      kind:
+        item.source === "post" || /instagram|festival/.test(item.type)
+          ? "social"
+          : "slot",
+      title: item.title,
+      topic: null,
+      slot: null,
+      date: item.date,
+    });
+  return { ok: true, message: "Done. The calendar updates in a moment." };
 };
 
 const BASIS_TEXT: Record<string, string> = {

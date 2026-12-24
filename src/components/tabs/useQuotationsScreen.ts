@@ -14,6 +14,8 @@ import {
   relatedPreInvoiceId,
 } from "../../utils/quotationPreInvoice";
 
+import { numberFormat } from "../../utils/intlCache";
+
 export type QuotationStatus =
   | "Draft"
   | "Sent"
@@ -81,9 +83,7 @@ export type Quotation = {
   // Set once the quotation was moved to a pre-invoice (id; number stored
   // alongside since backend 049c7c5).
   convertedToPreInvoice?:
-    | string
-    | { _id?: string; preInvoiceNo?: string }
-    | null;
+    string | { _id?: string; preInvoiceNo?: string } | null;
   convertedToPreInvoiceNo?: string | null;
   payment?: { status?: string } | null;
   whatsapp?: {
@@ -251,7 +251,7 @@ export const normalizePrice = (value: unknown) => {
 };
 
 export const formatCurrency = (value?: number) =>
-  new Intl.NumberFormat("en-IN", {
+  numberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,

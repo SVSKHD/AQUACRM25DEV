@@ -229,7 +229,7 @@ function JobCard({
         {job.kind === "social" && job.socialPostId && (
           <LiquidButton
             type="button"
-            onClick={() => navigate("/dashboard?tab=social-posts")}
+            onClick={() => navigate("/app/social/posts")}
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
             Open in Social Posts
@@ -511,7 +511,7 @@ export default function ContentSlotBoard({
               </h3>
               <LiquidButton
                 type="button"
-                onClick={() => navigate("/dashboard?tab=social-posts")}
+                onClick={() => navigate("/app/social/posts")}
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 Open Social Posts

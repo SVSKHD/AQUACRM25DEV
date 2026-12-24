@@ -11,6 +11,8 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
 import { GSTDialogs } from "../../components/modular/reports/GSTFilingReport";
+import useHoldHeight from "../../components/ui/useHoldHeight";
+import useChangeMotion from "../../components/ui/useChangeMotion";
 import {
   currency,
   currentFY,
@@ -66,6 +68,13 @@ type Section = "register" | "gstr3b";
  */
 export default function GstScreen() {
   const g = useGSTFiling();
+  const periodKey = `${g.fy}|${g.frequency}|${g.period}|${g.settings.gstin}`;
+  const holdRef = useHoldHeight(periodKey);
+  // Results and totals settle in briefly when the period changes, so the
+  // recalculation is visible without anything moving (useChangeMotion).
+  const statsRef = useRef<HTMLUListElement>(null);
+  useChangeMotion(holdRef, periodKey, () => ({ opacity: 0.55 }), 180);
+  useChangeMotion(statsRef, periodKey, () => ({ opacity: 0.55 }), 180);
   const {
     raw,
     loading,
@@ -476,7 +485,7 @@ export default function GstScreen() {
         </div>
       )}
 
-      <ul className="ni-stats is-4" aria-label="GST summary">
+      <ul ref={statsRef} className="ni-stats is-4" aria-label="GST summary">
         {stats.map((stat) => (
           <li key={stat.label} className="ni-stat">
             <p className="ni-stat-label">{stat.label}</p>
@@ -519,144 +528,152 @@ export default function GstScreen() {
         ))}
       </div>
 
-      {section === "register" ? (
-        <>
-          <div className="ni-filterbar" role="group" aria-label="Find invoices">
-            <label className="ni-search">
-              <Search aria-hidden="true" />
-              <input
-                ref={searchRef}
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Invoice, customer or GSTIN"
-                aria-label="Search invoices or customers"
-                aria-keyshortcuts="/"
-              />
-              {!search && <kbd aria-hidden="true">/</kbd>}
-            </label>
-            <div className="ni-filters">
-              <label
-                className={`ni-filter${view !== "all" ? " is-active" : ""}`}
-              >
-                <span className="ni-filter-label">Review:</span>
-                <select
-                  value={view}
-                  onChange={(event) => setView(event.target.value as GSTView)}
-                  aria-label="GST invoice review filter"
-                >
-                  {VIEWS.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label} ({counts[item.value]})
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" />
+      {/* Holds its height when the period changes, so nothing below the
+          settings jumps (useHoldHeight). */}
+      <div ref={holdRef}>
+        {section === "register" ? (
+          <>
+            <div
+              className="ni-filterbar"
+              role="group"
+              aria-label="Find invoices"
+            >
+              <label className="ni-search">
+                <Search aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Invoice, customer or GSTIN"
+                  aria-label="Search invoices or customers"
+                  aria-keyshortcuts="/"
+                />
+                {!search && <kbd aria-hidden="true">/</kbd>}
               </label>
-            </div>
-          </div>
-
-          <AquaGenericTable
-            heading="GST sales register"
-            subHeading={`Invoice dates ${range.start} to ${endLabel} (end exclusive). ${raw.length} source records loaded.`}
-            columns={columns}
-            data={listed}
-            isLoading={loading}
-            getRowId={(invoice) => invoice.key}
-            emptyMessage={
-              loaded
-                ? "No matching invoice records in this period."
-                : "Load invoices to prepare the report."
-            }
-            emptyHint={
-              loaded && (search || view !== "all")
-                ? "Change the search or the review filter."
-                : undefined
-            }
-            onRowClick={review}
-            actions={[
-              {
-                label: "Review tax details",
-                icon: <Pencil aria-hidden="true" />,
-                onClick: review,
-              },
-            ]}
-            rowFooter={renderRowActions}
-            pageSizeOptions={[10, 25, 50, 100]}
-          />
-        </>
-      ) : (
-        <section className="nrep-card" aria-labelledby="ngst-3b">
-          <h2 id="ngst-3b" className="nrep-card-title">
-            GSTR-3B reconciliation
-          </h2>
-          <p className="nrep-sub">
-            Reviewed domestic sales populate 3.1(a). Enter other supplies,
-            reverse charge, eligible ITC and reversals from your books and
-            GSTR-2B. These are working totals, not tax payment or ITC
-            cross-utilisation instructions.
-          </p>
-          <ul className="nrep-figures" aria-label="GSTR-3B totals">
-            {[
-              ["3.1(a) taxable outward", currency(threeB.outward.taxable)],
-              ["4(A) total eligible ITC", currency(taxOf(threeB.itc))],
-              ["4(B) total reversals", currency(taxOf(threeB.reversed))],
-              ["4(C) net ITC", currency(taxOf(threeB.net))],
-            ].map(([label, value]) => (
-              <li key={label}>
-                <p className="ni-stat-label">{label}</p>
-                <p className="nrep-figure">{value}</p>
-              </li>
-            ))}
-          </ul>
-          <h3 className="nrep-subhead">Amounts from your books</h3>
-          <ul className="nrep-manual">
-            {GST3B_MANUAL_ROWS.map(([key, label]) => {
-              const entered = manual[key];
-              return (
-                <li key={key}>
-                  <span className="ni-cell-stack">
-                    <strong>{label}</strong>
-                    <span className="ni-muted">
-                      {entered
-                        ? `${currency(entered.taxable)} taxable · ${currency(taxOf(entered))} tax`
-                        : "Blank, counts as zero"}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className="nui-pill-btn"
-                    aria-label={`Enter amounts: ${label}`}
-                    onClick={() => {
-                      setManualKey(key);
-                      setManualDraft({ ...(manual[key] || zeroGST()) });
-                    }}
+              <div className="ni-filters">
+                <label
+                  className={`ni-filter${view !== "all" ? " is-active" : ""}`}
+                >
+                  <span className="ni-filter-label">Review:</span>
+                  <select
+                    value={view}
+                    onChange={(event) => setView(event.target.value as GSTView)}
+                    aria-label="GST invoice review filter"
                   >
-                    <Pencil aria-hidden="true" />
-                    {entered ? "Edit" : "Enter"}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <LiquidCheckbox
-            wrapperClassName="nrep-check"
-            checked={reconciled}
-            onChange={(event) => setReconciled(event.target.checked)}
-            label="I reconciled this period with the sales/purchase books and GSTR-2B, including amounts absent from CRM. Blank manual rows represent confirmed zero amounts."
-          />
-          <div className="nrep-note is-warn">
-            <AlertTriangle aria-hidden="true" />
-            <p>
-              Reconcile separately before filing: credit/debit notes and
-              amendments, advances, exports/SEZ, ECO table 3.1.1,
-              composition/UIN recipients in 3.2, inward exempt supplies (5),
-              interest/late fees (5.1), and payment/offset (6). This report does
-              not claim a complete or filed GSTR-3B.
+                    {VIEWS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label} ({counts[item.value]})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown aria-hidden="true" />
+                </label>
+              </div>
+            </div>
+
+            <AquaGenericTable
+              heading="GST sales register"
+              subHeading={`Invoice dates ${range.start} to ${endLabel} (end exclusive). ${raw.length} source records loaded.`}
+              columns={columns}
+              data={listed}
+              isLoading={loading}
+              getRowId={(invoice) => invoice.key}
+              emptyMessage={
+                loaded
+                  ? "No matching invoice records in this period."
+                  : "Load invoices to prepare the report."
+              }
+              emptyHint={
+                loaded && (search || view !== "all")
+                  ? "Change the search or the review filter."
+                  : undefined
+              }
+              onRowClick={review}
+              actions={[
+                {
+                  label: "Review tax details",
+                  icon: <Pencil aria-hidden="true" />,
+                  onClick: review,
+                },
+              ]}
+              rowFooter={renderRowActions}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          </>
+        ) : (
+          <section className="nrep-card" aria-labelledby="ngst-3b">
+            <h2 id="ngst-3b" className="nrep-card-title">
+              GSTR-3B reconciliation
+            </h2>
+            <p className="nrep-sub">
+              Reviewed domestic sales populate 3.1(a). Enter other supplies,
+              reverse charge, eligible ITC and reversals from your books and
+              GSTR-2B. These are working totals, not tax payment or ITC
+              cross-utilisation instructions.
             </p>
-          </div>
-        </section>
-      )}
+            <ul className="nrep-figures" aria-label="GSTR-3B totals">
+              {[
+                ["3.1(a) taxable outward", currency(threeB.outward.taxable)],
+                ["4(A) total eligible ITC", currency(taxOf(threeB.itc))],
+                ["4(B) total reversals", currency(taxOf(threeB.reversed))],
+                ["4(C) net ITC", currency(taxOf(threeB.net))],
+              ].map(([label, value]) => (
+                <li key={label}>
+                  <p className="ni-stat-label">{label}</p>
+                  <p className="nrep-figure">{value}</p>
+                </li>
+              ))}
+            </ul>
+            <h3 className="nrep-subhead">Amounts from your books</h3>
+            <ul className="nrep-manual">
+              {GST3B_MANUAL_ROWS.map(([key, label]) => {
+                const entered = manual[key];
+                return (
+                  <li key={key}>
+                    <span className="ni-cell-stack">
+                      <strong>{label}</strong>
+                      <span className="ni-muted">
+                        {entered
+                          ? `${currency(entered.taxable)} taxable · ${currency(taxOf(entered))} tax`
+                          : "Blank, counts as zero"}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="nui-pill-btn"
+                      aria-label={`Enter amounts: ${label}`}
+                      onClick={() => {
+                        setManualKey(key);
+                        setManualDraft({ ...(manual[key] || zeroGST()) });
+                      }}
+                    >
+                      <Pencil aria-hidden="true" />
+                      {entered ? "Edit" : "Enter"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <LiquidCheckbox
+              wrapperClassName="nrep-check"
+              checked={reconciled}
+              onChange={(event) => setReconciled(event.target.checked)}
+              label="I reconciled this period with the sales/purchase books and GSTR-2B, including amounts absent from CRM. Blank manual rows represent confirmed zero amounts."
+            />
+            <div className="nrep-note is-warn">
+              <AlertTriangle aria-hidden="true" />
+              <p>
+                Reconcile separately before filing: credit/debit notes and
+                amendments, advances, exports/SEZ, ECO table 3.1.1,
+                composition/UIN recipients in 3.2, inward exempt supplies (5),
+                interest/late fees (5.1), and payment/offset (6). This report
+                does not claim a complete or filed GSTR-3B.
+              </p>
+            </div>
+          </section>
+        )}
+      </div>
 
       <p
         role="status"

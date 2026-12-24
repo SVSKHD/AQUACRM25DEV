@@ -1,0 +1,109 @@
+/*
+ * Card motion, "clear water" (see components/ui/useCardMotion.ts for the
+ * grid settle / glide). Here: the hover lift for every card family, and the
+ * settle wave for stat-card rows when a screen opens.
+ *
+ * Hover uses the separate `translate` and `scale` properties, so it composes
+ * with the `transform` that useCardMotion animates instead of fighting it.
+ * Only transform, opacity and shadow change: nothing moves in the layout.
+ */
+
+/* ---------- Lift: hover (mouse) and keyboard focus ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .ncat-card,
+  .aqua-gcard.is-clickable,
+  .no-card,
+  .nui-index-grid > li {
+    transition:
+      translate 220ms var(--ease-out),
+      scale 140ms var(--ease-out),
+      box-shadow 220ms var(--ease-out);
+  }
+  .ncat-card:hover,
+  .aqua-gcard.is-clickable:hover,
+  .no-card:hover,
+  .nui-index-grid > li:hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-2);
+  }
+  /* The picture eases slightly larger inside its frame (it is clipped). */
+  .ncat-thumb.is-large img {
+    transition: scale 320ms var(--ease-out);
+  }
+  .ncat-card:hover .ncat-thumb.is-large img {
+    scale: 1.03;
+  }
+}
+.ncat-card:has(:focus-visible),
+.aqua-gcard.is-clickable:has(:focus-visible),
+.no-card:has(:focus-visible) {
+  translate: 0 -2px;
+  box-shadow: var(--shadow-2);
+}
+/* Press: a small dip, then back. */
+.ncat-card:has(.ncat-card-main:active),
+.aqua-gcard.is-clickable:active {
+  scale: 0.985;
+}
+
+/* ---------- Settle: stat cards when a screen opens ----------
+   Plays when the cards mount (opening the screen, or Home's figures
+   arriving), not when their numbers update: their keys stay the same. */
+@keyframes nui-card-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+.ni-stats > li,
+.nh-kpis > .nh-kpi,
+.nui-index-grid > li {
+  animation: nui-card-settle 300ms var(--ease-out) backwards;
+}
+.ni-stats > li:nth-child(2),
+.nh-kpis > .nh-kpi:nth-child(2),
+.nui-index-grid > li:nth-child(2) {
+  animation-delay: 35ms;
+}
+.ni-stats > li:nth-child(3),
+.nh-kpis > .nh-kpi:nth-child(3),
+.nui-index-grid > li:nth-child(3) {
+  animation-delay: 70ms;
+}
+.ni-stats > li:nth-child(4),
+.nh-kpis > .nh-kpi:nth-child(4),
+.nui-index-grid > li:nth-child(4) {
+  animation-delay: 105ms;
+}
+.ni-stats > li:nth-child(5),
+.nh-kpis > .nh-kpi:nth-child(5),
+.nui-index-grid > li:nth-child(5) {
+  animation-delay: 140ms;
+}
+.ni-stats > li:nth-child(6),
+.nh-kpis > .nh-kpi:nth-child(6),
+.nui-index-grid > li:nth-child(6) {
+  animation-delay: 175ms;
+}
+.ni-stats > li:nth-child(n + 7),
+.nui-index-grid > li:nth-child(n + 7) {
+  animation-delay: 210ms;
+}
+
+/* Reduced motion: no lift, no dip, no settle (the delay alone would hide
+   the cards for a moment, so the animation is removed, not shortened). */
+@media (prefers-reduced-motion: reduce) {
+  .ni-stats > li,
+  .nh-kpis > .nh-kpi,
+  .nui-index-grid > li {
+    animation: none;
+  }
+  .ncat-card,
+  .aqua-gcard,
+  .no-card,
+  .nui-index-grid > li,
+  .ncat-thumb.is-large img {
+    translate: none !important;
+    scale: none !important;
+  }
+}

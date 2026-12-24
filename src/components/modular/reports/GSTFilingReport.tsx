@@ -7,6 +7,8 @@ import {
   LiquidSelect,
 } from "../../ui/liquid";
 import SidebarDialog from "../../ui/SidebarDialog";
+import useHoldHeight from "../../ui/useHoldHeight";
+import useChangeMotion from "../../ui/useChangeMotion";
 import AquaGenericTable, {
   type AquaTableColumn,
 } from "../invoices/invoiceTable";
@@ -31,6 +33,10 @@ import {
 
 export default function GSTFilingReport() {
   const g = useGSTFiling();
+  const periodKey = `${g.fy}|${g.frequency}|${g.period}|${g.settings.gstin}`;
+  const holdRef = useHoldHeight(periodKey);
+  // The register settles in briefly when the period changes (useChangeMotion).
+  useChangeMotion(holdRef, periodKey, () => ({ opacity: 0.55 }), 180);
   const {
     raw,
     loading,
@@ -358,28 +364,32 @@ export default function GSTFilingReport() {
           </LiquidButton>
         ))}
       </div>
-      <AquaGenericTable
-        heading="GST sales register"
-        subHeading={`Invoice dates ${range.start} to ${new Date(`${range.end}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC" })} (end exclusive). ${raw.length} source records loaded.`}
-        columns={columns}
-        data={shown}
-        isLoading={loading}
-        getRowId={(invoice) => invoice.key}
-        enableFilter
-        filterPlaceholder="Search invoices or customers"
-        emptyMessage={
-          loaded
-            ? "No matching invoice records in this period."
-            : "Load invoices to prepare the report."
-        }
-        actions={[
-          {
-            label: "Review tax details",
-            icon: <Pencil className="h-4 w-4" />,
-            onClick: review,
-          },
-        ]}
-      />
+      {/* Holds its height when the period changes, so the page below doesn't
+          jump (useHoldHeight). */}
+      <div ref={holdRef}>
+        <AquaGenericTable
+          heading="GST sales register"
+          subHeading={`Invoice dates ${range.start} to ${new Date(`${range.end}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC" })} (end exclusive). ${raw.length} source records loaded.`}
+          columns={columns}
+          data={shown}
+          isLoading={loading}
+          getRowId={(invoice) => invoice.key}
+          enableFilter
+          filterPlaceholder="Search invoices or customers"
+          emptyMessage={
+            loaded
+              ? "No matching invoice records in this period."
+              : "Load invoices to prepare the report."
+          }
+          actions={[
+            {
+              label: "Review tax details",
+              icon: <Pencil className="h-4 w-4" />,
+              onClick: review,
+            },
+          ]}
+        />
+      </div>
       <LiquidPanel className="p-4 sm:p-6 space-y-4">
         <h3 className="text-lg font-bold">GSTR-3B reconciliation</h3>
         <p className="text-sm text-slate-500 dark:text-white/60">
