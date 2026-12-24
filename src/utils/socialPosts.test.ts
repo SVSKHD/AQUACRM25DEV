@@ -217,6 +217,77 @@ describe("picture instead of a Reel", () => {
   });
 });
 
+describe("automatic publishing", () => {
+  const base = {
+    postId: "p",
+    title: "t",
+    platforms: ["instagram"],
+    status: "approved",
+    revision: "r",
+  };
+
+  it("reads the publish mode, an automatic approval and the log", () => {
+    const post = normalizeSocialPost({
+      ...base,
+      review: {
+        decision: "approved",
+        at: "2026-12-24T05:00:00.000Z",
+        auto: true,
+      },
+      publishMode: {
+        mode: "auto_scheduled",
+        at: "2026-12-25T05:00:00.000Z",
+        client: "Claude Code",
+      },
+      log: [
+        { status: "draft", at: "2026-12-24T04:00:00.000Z", note: "Imported" },
+        { status: "approved", at: "2026-12-24T05:00:00.000Z", note: null },
+        { note: "no status" },
+        "junk",
+      ],
+    })!;
+    expect(post.review?.auto).toBe(true);
+    expect(post.publishMode).toMatchObject({
+      mode: "auto_scheduled",
+      client: "Claude Code",
+    });
+    expect(post.log.map((entry) => entry.status)).toEqual([
+      "draft",
+      "approved",
+    ]);
+    // Older servers and unknown modes: manual, empty log.
+    const old = normalizeSocialPost({ ...base, publishMode: { mode: "x" } })!;
+    expect(old.publishMode.mode).toBe("manual");
+    expect(old.log).toEqual([]);
+    expect(normalizeSocialPost(base)!.review).toBeNull();
+  });
+
+  it("calls the overlay switch and manual publishing routes", async () => {
+    const put = vi.fn().mockResolvedValue({ data: { post: base } });
+    const post = vi.fn().mockResolvedValue({ data: { post: base } });
+    const service = createSocialPostsService({
+      get: vi.fn(),
+      post,
+      patch: vi.fn(),
+      put,
+      delete: vi.fn(),
+    });
+    await service.setReelOverlay({ postId: "p1", revision: "rev-1" }, false);
+    expect(put).toHaveBeenCalledWith("/social-posts/p1/reel/overlay", {
+      expectedRevision: "rev-1",
+      enabled: false,
+    });
+    const result = await service.manualPublishing({
+      postId: "p1",
+      revision: "rev-2",
+    });
+    expect(post).toHaveBeenCalledWith("/social-posts/p1/publish-mode/manual", {
+      expectedRevision: "rev-2",
+    });
+    expect(result.data?.postId).toBe("p");
+  });
+});
+
 describe("reject with a reason, then delete", () => {
   it("offers delete only for rejected posts", () => {
     expect(socialActions({ status: "rejected" }).remove).toBe(true);

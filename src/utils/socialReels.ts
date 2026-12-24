@@ -183,11 +183,7 @@ export type RenderValidation = {
 };
 
 export type RenderStatus =
-  | "waiting_audio"
-  | "queued"
-  | "rendering"
-  | "ready"
-  | "failed";
+  "waiting_audio" | "queued" | "rendering" | "ready" | "failed";
 const RENDER_STATUSES = [
   "waiting_audio",
   "queued",
@@ -211,7 +207,23 @@ export type ExternalReel = {
   replacedAt: string | null;
   /** copy (kept as sent) | transcode (re-encoded) | none (silent). */
   audio: "copy" | "transcode" | "none" | null;
+  /** A branded version (server logo + aquakart.co.in) was made. */
   brandingApplied: boolean;
+  /** The client said its video already carries the Aquakart logo. */
+  preBranded: boolean;
+  /** The server's logo overlay: on the video in use (= preview = what is
+   * published); available when both versions exist so it can be switched. */
+  overlay: {
+    enabled: boolean;
+    available: boolean;
+    error: {
+      variant: string | null;
+      code: string;
+      message: string | null;
+    } | null;
+  };
+  /** The video in use is the uploaded file itself, unchanged. */
+  keptAsUploaded: boolean;
 };
 
 const EXTERNAL_AUDIO = ["copy", "transcode", "none"] as const;
@@ -232,6 +244,26 @@ export const normalizeExternalReel = (raw: unknown): ExternalReel | null => {
       : null,
     brandingApplied:
       isObject(raw.branding) && Boolean(str(raw.branding.appliedAt)),
+    preBranded: raw.preBranded === true,
+    overlay: (() => {
+      const overlay = isObject(raw.overlay) ? raw.overlay : {};
+      const error = isObject(overlay.error) ? overlay.error : null;
+      return {
+        // Imports from before the switch: branded, not switchable.
+        enabled: overlay.enabled !== false,
+        available: overlay.available === true,
+        error:
+          error && str(error.code)
+            ? {
+                variant: str(error.variant),
+                code: str(error.code)!,
+                message: str(error.message),
+              }
+            : null,
+      };
+    })(),
+    keptAsUploaded:
+      isObject(raw.variants) && raw.variants.keptAsUploaded === true,
   };
 };
 
@@ -275,11 +307,7 @@ export type SocialReel = {
 };
 
 export type ScheduleState =
-  | "scheduled"
-  | "publishing"
-  | "published"
-  | "failed"
-  | "cancelled";
+  "scheduled" | "publishing" | "published" | "failed" | "cancelled";
 
 export type PublishSchedule = {
   state: ScheduleState | string;
@@ -290,6 +318,9 @@ export type PublishSchedule = {
   finishedAt: string | null;
   lastError: MetaErrorView | null;
   note: string | null;
+  /** Planned by automatic publishing (an MCP client), not by a person. */
+  auto: boolean;
+  client: string | null;
 };
 
 export type PublishBlocker = { code: string; message: string };
@@ -511,6 +542,8 @@ export const normalizeSchedule = (raw: unknown): PublishSchedule | null => {
     finishedAt: str(raw.finishedAt),
     lastError: errorOf(raw.lastError),
     note: str(raw.note),
+    auto: raw.auto === true,
+    client: str(raw.client),
   };
 };
 

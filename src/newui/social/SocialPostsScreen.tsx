@@ -21,6 +21,7 @@ import {
   useSocialPostsScreen,
 } from "../../components/tabs/useSocialPostsScreen";
 import InstagramConnectionPanel from "../../components/modular/social/InstagramConnectionPanel";
+import AutoPublishPanel from "../../components/modular/social/AutoPublishPanel";
 import ThreadsConnectionPanel from "../../components/modular/social/ThreadsConnectionPanel";
 import {
   originSummary,
@@ -210,6 +211,9 @@ export default function SocialPostsScreen() {
         <div className="nsoc-accounts" aria-label="Connected accounts">
           <InstagramConnectionPanel />
           <ThreadsConnectionPanel />
+          <div className="nsoc-accounts-wide">
+            <AutoPublishPanel />
+          </div>
         </div>
 
         <div className="nsoc-toolbar">

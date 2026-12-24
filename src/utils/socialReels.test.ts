@@ -188,6 +188,47 @@ describe("Reel settings", () => {
     expect(normalizeReel({ external: { client: "x" } })!.external).toBeNull();
   });
 
+  it("reads the branding overlay switch of an imported video", () => {
+    const branded = normalizeReel({
+      external: { sourceSha256: "a".repeat(64) },
+    })!.external!;
+    // Older imports: always branded, no switch.
+    expect(branded.preBranded).toBe(false);
+    expect(branded.overlay).toMatchObject({ enabled: true, available: false });
+    expect(branded.keptAsUploaded).toBe(false);
+    const pre = normalizeReel({
+      external: {
+        sourceSha256: "a".repeat(64),
+        preBranded: true,
+        overlay: {
+          enabled: false,
+          available: false,
+          error: { code: "BRANDING_UNAVAILABLE", message: "No logo" },
+        },
+        variants: { keptAsUploaded: true },
+      },
+    })!.external!;
+    expect(pre.preBranded).toBe(true);
+    expect(pre.overlay.enabled).toBe(false);
+    expect(pre.overlay.available).toBe(false);
+    expect(pre.overlay.error?.message).toBe("No logo");
+    expect(pre.keptAsUploaded).toBe(true);
+  });
+
+  it("marks automatic schedules", () => {
+    const auto = normalizeSchedule({
+      state: "scheduled",
+      mode: "now",
+      auto: true,
+      client: "Claude Code",
+    })!;
+    expect(auto.auto).toBe(true);
+    expect(auto.client).toBe("Claude Code");
+    expect(normalizeSchedule({ state: "scheduled", mode: "now" })!.auto).toBe(
+      false,
+    );
+  });
+
   it("picks a clip as long as the video and checks it like the server", () => {
     const clip = defaultClip(AUDIO, 15);
     // 40 s track: skips the first 10% (4 s intro)

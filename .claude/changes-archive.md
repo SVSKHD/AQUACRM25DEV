@@ -1,5 +1,17 @@
 # Change log archive
 
+### 2026-12-16 — New UI: Content → Assistant and SEO → Keywords, Autopilot, Interlinking, Site data under the new-UI header
+
+- What: `/app/content/assistant` and `/app/seo/{keywords,autopilot,interlinking,site-data}` render `SiteToolsScreen`: the new-UI header (left-aligned sentence-case title: AI assistant, SEO & keywords, SEO autopilot, Interlinking, Site data; the classic description as the lede) with "Data from … · loaded …" and a Refresh data pill beside it (not on the Assistant). The chat and the four views below are the classic ones (same site data, services, Claude fill and drawers); with the dark-mode fix of the previous entry they are readable in app dark mode.
+- How: `AIAssistantTab` takes `layout` ("classic" | "newui"); its `Frame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SiteToolsScreen.tsx` renders it with `layout="newui"` (keyed by view).
+- Files:
+  - New: src/newui/seo/SiteToolsScreen.tsx.
+  - Changed: src/components/tabs/AIAssistantTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - Only the header is new: the views keep their classic stat cards, tables and controls (the prototype shows them much like classic).
+  - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Automation settings in the prototype frame; app-theme dark mode inside /app; readable request banner
 
 - What:
