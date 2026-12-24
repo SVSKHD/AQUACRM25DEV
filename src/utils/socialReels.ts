@@ -183,11 +183,7 @@ export type RenderValidation = {
 };
 
 export type RenderStatus =
-  | "waiting_audio"
-  | "queued"
-  | "rendering"
-  | "ready"
-  | "failed";
+  "waiting_audio" | "queued" | "rendering" | "ready" | "failed";
 const RENDER_STATUSES = [
   "waiting_audio",
   "queued",
@@ -195,6 +191,126 @@ const RENDER_STATUSES = [
   "ready",
   "failed",
 ];
+
+/** A finished video sent in through MCP (e.g. by Claude Code). The server
+ * checked it and added the real logo + aquakart.co.in; it is never rendered
+ * again, so Reel settings and Generate video don't apply. */
+export type ExternalReel = {
+  uploadId: string | null;
+  sourceSha256: string;
+  category: string | null;
+  language: string | null;
+  /** The MCP client that sent it (e.g. "Claude Code"). */
+  client: string | null;
+  importedAt: string | null;
+  /** Set when the video was replaced (the approval was removed then). */
+  replacedAt: string | null;
+  /** copy (kept as sent) | transcode (re-encoded) | none (silent). */
+  audio: "copy" | "transcode" | "none" | null;
+  /** A branded version (server logo + aquakart.co.in) was made. */
+  brandingApplied: boolean;
+  /** The client said its video already carries the Aquakart logo. */
+  preBranded: boolean;
+  /** The server's logo overlay: on the video in use (= preview = what is
+   * published); available when both versions exist so it can be switched. */
+  overlay: {
+    enabled: boolean;
+    available: boolean;
+    error: {
+      variant: string | null;
+      code: string;
+      message: string | null;
+    } | null;
+  };
+  /** The video in use is the uploaded file itself, unchanged. */
+  keptAsUploaded: boolean;
+  /** The stored versions (null when not made / older imports). The
+   *  original is always kept; publishable false = stored only. */
+  variants: {
+    original: ExternalVariant | null;
+    plain: ExternalVariant | null;
+    branded: ExternalVariant | null;
+  };
+};
+
+export type ExternalVariant = {
+  url: string;
+  bytes: number | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  hasAudio: boolean;
+  publishable: boolean;
+};
+
+const variantOf = (raw: unknown): ExternalVariant | null => {
+  if (!isObject(raw) || !str(raw.url)) return null;
+  const n = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  return {
+    url: str(raw.url)!,
+    bytes: n(raw.bytes),
+    width: n(raw.width),
+    height: n(raw.height),
+    durationSec: n(raw.durationSec),
+    hasAudio: raw.hasAudio === true,
+    publishable: raw.publishable !== false,
+  };
+};
+
+const EXTERNAL_AUDIO = ["copy", "transcode", "none"] as const;
+
+export const normalizeExternalReel = (raw: unknown): ExternalReel | null => {
+  if (!isObject(raw) || !str(raw.sourceSha256)) return null;
+  const audio = str(raw.audio);
+  return {
+    uploadId: str(raw.uploadId),
+    sourceSha256: str(raw.sourceSha256)!,
+    category: str(raw.category),
+    language: str(raw.language),
+    client: str(raw.client),
+    importedAt: str(raw.importedAt),
+    replacedAt: str(raw.replacedAt),
+    audio: (EXTERNAL_AUDIO as readonly string[]).includes(audio || "")
+      ? (audio as ExternalReel["audio"])
+      : null,
+    brandingApplied:
+      isObject(raw.branding) && Boolean(str(raw.branding.appliedAt)),
+    preBranded: raw.preBranded === true,
+    overlay: (() => {
+      const overlay = isObject(raw.overlay) ? raw.overlay : {};
+      const error = isObject(overlay.error) ? overlay.error : null;
+      return {
+        // Imports from before the switch: branded, not switchable.
+        enabled: overlay.enabled !== false,
+        available: overlay.available === true,
+        error:
+          error && str(error.code)
+            ? {
+                variant: str(error.variant),
+                code: str(error.code)!,
+                message: str(error.message),
+              }
+            : null,
+      };
+    })(),
+    keptAsUploaded:
+      isObject(raw.variants) && raw.variants.keptAsUploaded === true,
+    variants: {
+      original: variantOf(
+        isObject(raw.variants) ? raw.variants.original : null,
+      ),
+      plain: variantOf(isObject(raw.variants) ? raw.variants.plain : null),
+      branded: variantOf(isObject(raw.variants) ? raw.variants.branded : null),
+    },
+  };
+};
+
+export const EXTERNAL_AUDIO_LABELS: Record<string, string> = {
+  copy: "audio kept as sent",
+  transcode: "audio converted to AAC 48 kHz",
+  none: "silent",
+};
 
 export type SocialReel = {
   config: ReelConfig;
@@ -222,17 +338,15 @@ export type SocialReel = {
     music: ReelMusicResult | null;
   };
   video: ReelVideo | null;
+  /** null unless the video was imported (never rendered here). */
+  external: ExternalReel | null;
   ready: boolean;
   /** Multi-slide Reels (older servers: single, none available). */
   slides: ReelSlidesInfo;
 };
 
 export type ScheduleState =
-  | "scheduled"
-  | "publishing"
-  | "published"
-  | "failed"
-  | "cancelled";
+  "scheduled" | "publishing" | "published" | "failed" | "cancelled";
 
 export type PublishSchedule = {
   state: ScheduleState | string;
@@ -243,6 +357,9 @@ export type PublishSchedule = {
   finishedAt: string | null;
   lastError: MetaErrorView | null;
   note: string | null;
+  /** Planned by automatic publishing (an MCP client), not by a person. */
+  auto: boolean;
+  client: string | null;
 };
 
 export type PublishBlocker = { code: string; message: string };
@@ -446,6 +563,7 @@ export const normalizeReel = (raw: unknown): SocialReel | null => {
             renderedAt: str(video.renderedAt),
           }
         : null,
+    external: normalizeExternalReel(raw.external),
     ready: raw.ready === true,
     slides: normalizeReelSlides(raw),
   };
@@ -463,6 +581,8 @@ export const normalizeSchedule = (raw: unknown): PublishSchedule | null => {
     finishedAt: str(raw.finishedAt),
     lastError: errorOf(raw.lastError),
     note: str(raw.note),
+    auto: raw.auto === true,
+    client: str(raw.client),
   };
 };
 

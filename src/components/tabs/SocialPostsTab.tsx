@@ -40,6 +40,7 @@ import {
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
+import AutoPublishPanel from "../modular/social/AutoPublishPanel";
 import ThreadsConnectionPanel from "../modular/social/ThreadsConnectionPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
@@ -652,6 +653,7 @@ export default function SocialPostsTab() {
       <div className="mx-auto max-w-5xl min-w-0">
         <InstagramConnectionPanel />
         <ThreadsConnectionPanel />
+        <AutoPublishPanel />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <LiquidButton
@@ -751,8 +753,19 @@ export default function SocialPostsTab() {
                   {post.format === "reel" && (
                     <LiquidBadge className="bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
                       Reel
-                      {post.reel?.render.status
-                        ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+                      {post.reel?.external
+                        ? " · Imported video"
+                        : post.reel?.render.status
+                          ? ` · ${RENDER_LABELS[post.reel.render.status]}`
+                          : ""}
+                    </LiquidBadge>
+                  )}
+                  {(post.publishMode.mode !== "manual" ||
+                    post.publishSchedule?.auto) && (
+                    <LiquidBadge className="bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                      Automatic
+                      {post.publishSchedule?.client
+                        ? ` · ${post.publishSchedule.client}`
                         : ""}
                     </LiquidBadge>
                   )}

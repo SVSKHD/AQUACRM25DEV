@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   AtSign,
+  Bot,
   CalendarClock,
   ExternalLink,
   RotateCcw,
   Send,
   SkipForward,
+  UserCheck,
   XCircle,
 } from "lucide-react";
 import {
@@ -131,7 +133,14 @@ export default function PublishPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<
-    "now" | "later" | "cancel" | "story" | "threads" | "threadsSkip" | null
+    | "now"
+    | "later"
+    | "cancel"
+    | "story"
+    | "threads"
+    | "threadsSkip"
+    | "manual"
+    | null
   >(null);
   const crossPost = useThreadsCrossPost();
 
@@ -192,8 +201,16 @@ export default function PublishPanel({
     onChanged(result.data);
   };
 
+  // Automatic publishing (an MCP client with social:autopublish): no person
+  // approved this post. A pending one can be handed back to people.
+  const autoMode = post.publishMode.mode !== "manual";
+  const autoPending = Boolean(schedule?.auto && scheduled);
+  const autoClient = schedule?.client || post.publishMode.client;
+  const log = [...post.log].reverse();
+
   // Nothing to show: not approved, never scheduled, no blockers to explain.
-  if (!showControls && !state && !publishing && !hasAfterPublish) return null;
+  if (!showControls && !state && !publishing && !hasAfterPublish && !autoMode)
+    return null;
   const suggestions = nextPublishTimes(new Date());
 
   return (
@@ -215,6 +232,42 @@ export default function PublishPanel({
           )
         )}
       </div>
+
+      {(autoMode || schedule?.auto) && (
+        <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2 text-sm">
+          <p className="flex min-w-0 items-start gap-2 text-violet-100">
+            <Bot className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Automatic publishing
+              {post.publishMode.mode === "auto_now"
+                ? " · publish now"
+                : post.publishMode.mode === "auto_scheduled" &&
+                    post.publishMode.at
+                  ? ` · ${istLabel(post.publishMode.at)}`
+                  : ""}
+              {autoClient ? ` · ${autoClient}` : ""}.{" "}
+              {autoPending
+                ? "No person approved it; it is checked again right before it goes out."
+                : post.publishMode.mode === "manual"
+                  ? post.publishMode.note || "Back to manual approval."
+                  : "Approved automatically, not by a person."}
+            </span>
+          </p>
+          {autoPending && canPublish && (
+            <LiquidButton
+              type="button"
+              variant="soft"
+              disabled={busy !== null}
+              requestState={busy === "manual" ? "loading" : "idle"}
+              loadingLabel="Switching…"
+              onClick={() => setConfirm("manual")}
+            >
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+              Switch to manual approval
+            </LiquidButton>
+          )}
+        </div>
+      )}
 
       {schedule && (
         <div className="space-y-1 text-sm text-white/80">
@@ -569,6 +622,44 @@ export default function PublishPanel({
 
       {message && <p className="text-sm text-rose-300">{message}</p>}
 
+      {log.length > 0 && (
+        <details className="group text-xs text-white/70">
+          <summary className="cursor-pointer select-none text-white/60 hover:text-white">
+            Publishing log ({log.length})
+          </summary>
+          <ol className="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1">
+            {log.map((entry, index) => (
+              <li
+                key={`${entry.at || ""}-${index}`}
+                className="grid grid-cols-[9rem_6rem_1fr] gap-2"
+              >
+                <span className="text-white/50">
+                  {entry.at ? istLabel(entry.at) : "—"}
+                </span>
+                <span className="font-semibold capitalize">{entry.status}</span>
+                <span className="break-words">{entry.note || ""}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <JobConfirmDialog
+        open={confirm === "manual"}
+        title="Switch to manual approval?"
+        message={`The automatic publish of "${post.title}" is cancelled and the post goes back to draft. Nothing is posted until someone approves and publishes it.`}
+        confirmLabel="Switch to manual"
+        tone="warning"
+        onConfirm={() => {
+          setConfirm(null);
+          void run(
+            "manual",
+            () => socialPostsService.manualPublishing(post),
+            "Back to manual approval. Nothing was posted.",
+          );
+        }}
+        onCancel={() => setConfirm(null)}
+      />
       <JobConfirmDialog
         open={confirm === "now"}
         title="Post this Reel to Instagram now?"
@@ -669,7 +760,11 @@ export default function PublishPanel({
       <JobConfirmDialog
         open={confirm === "cancel"}
         title="Cancel the scheduled publish?"
-        message="The post stays approved and is not published until someone publishes or schedules it again."
+        message={
+          schedule?.auto
+            ? "The automatic publish is cancelled. The post stays approved and goes back to manual publishing: nothing is posted until someone publishes or schedules it."
+            : "The post stays approved and is not published until someone publishes or schedules it again."
+        }
         confirmLabel="Cancel schedule"
         tone="warning"
         onConfirm={() => {

@@ -28,11 +28,7 @@ import {
 // reject or edit them here, then publish an approved one.
 
 export type SocialStatus =
-  | "draft"
-  | "approved"
-  | "rejected"
-  | "publishing"
-  | "published";
+  "draft" | "approved" | "rejected" | "publishing" | "published";
 
 export type SocialPublish = {
   status: string;
@@ -104,6 +100,38 @@ export type SocialOrigin = {
   festival: string | null;
 };
 
+export type PublishMode = "manual" | "auto_now" | "auto_scheduled";
+export type PublishModeView = {
+  mode: PublishMode;
+  at: string | null;
+  client: string | null;
+  setAt: string | null;
+  note: string | null;
+};
+export type PostLogEntry = {
+  status: string;
+  at: string | null;
+  note: string | null;
+};
+
+const PUBLISH_MODES: PublishMode[] = ["manual", "auto_now", "auto_scheduled"];
+export const normalizePublishMode = (raw: unknown): PublishModeView => {
+  const value =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return {
+    mode: PUBLISH_MODES.includes(value.mode as PublishMode)
+      ? (value.mode as PublishMode)
+      : "manual",
+    at: text(value.at),
+    client: text(value.client),
+    setAt: text(value.setAt),
+    note: text(value.note),
+  };
+};
+
 export type SocialPost = {
   postId: string;
   origin: SocialOrigin | null;
@@ -120,7 +148,18 @@ export type SocialPost = {
     width: number | null;
     height: number | null;
   } | null;
-  review: { decision: string; at: string | null; note: string } | null;
+  review: {
+    decision: string;
+    at: string | null;
+    note: string;
+    /** Approved by automatic publishing, not by a person. */
+    auto: boolean;
+  } | null;
+  /** manual (CRM approval) | auto_now | auto_scheduled (an MCP client with
+   *  social:autopublish, while automatic publishing is switched on). */
+  publishMode: PublishModeView;
+  /** The post's history, oldest first (at most 40 entries). */
+  log: PostLogEntry[];
   instagram: SocialPublish | null;
   publishState: PublishState | null;
   publishedAt: string | null;
@@ -236,8 +275,18 @@ export const normalizeSocialPost = (raw: unknown): SocialPost | null => {
             decision: str(review.decision)!,
             at: str(review.at),
             note: typeof review.note === "string" ? review.note : "",
+            auto: review.auto === true,
           }
         : null,
+    publishMode: normalizePublishMode(raw.publishMode),
+    log: list(raw.log)
+      .filter(isObject)
+      .map((entry) => ({
+        status: str(entry.status) || "",
+        at: str(entry.at),
+        note: str(entry.note),
+      }))
+      .filter((entry) => entry.status),
     instagram: publishOf(publishing.instagram),
     publishState: PUBLISH_STATES.includes(raw.publishState as PublishState)
       ? (raw.publishState as PublishState)

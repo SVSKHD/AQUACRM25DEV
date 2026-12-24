@@ -394,6 +394,34 @@ export const createSocialPostsService = (transport: Transport = api) => ({
     );
   },
 
+  // Imported Reels: the server's logo overlay on/off (switches between the
+  // stored versions; nothing is rendered again). A changed video needs
+  // approval again.
+  async setReelOverlay(
+    post: Pick<SocialPost, "postId" | "revision">,
+    enabled: boolean,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.put<Envelope>(postPath(post.postId, "/reel/overlay"), {
+        expectedRevision: post.revision,
+        enabled,
+      }),
+    );
+  },
+
+  // An automatically published post back to manual approval (cancels its
+  // automatic publish; the post returns to draft).
+  async manualPublishing(
+    post: Pick<SocialPost, "postId" | "revision">,
+  ): Promise<Result<SocialPost>> {
+    return postFrom(
+      await transport.post<Envelope>(
+        postPath(post.postId, "/publish-mode/manual"),
+        { expectedRevision: post.revision },
+      ),
+    );
+  },
+
   async cancelSchedule(
     post: Pick<SocialPost, "postId" | "revision">,
   ): Promise<Result<SocialPost>> {

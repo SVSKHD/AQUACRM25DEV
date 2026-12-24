@@ -21,6 +21,7 @@ import {
   useSocialPostsScreen,
 } from "../../components/tabs/useSocialPostsScreen";
 import InstagramConnectionPanel from "../../components/modular/social/InstagramConnectionPanel";
+import AutoPublishPanel from "../../components/modular/social/AutoPublishPanel";
 import ThreadsConnectionPanel from "../../components/modular/social/ThreadsConnectionPanel";
 import {
   originSummary,
@@ -116,7 +117,7 @@ function PostCard({
   const badges = postBadges(post).flatMap((badge) =>
     badge.key !== "reel"
       ? [badge]
-      : post.reel?.render.status
+      : post.reel?.render.status || post.reel?.external
         ? [{ ...badge, label: badge.label.replace(/^Reel · /, "") }]
         : [],
   );
@@ -227,6 +228,9 @@ export default function SocialPostsScreen() {
         <div className="nsoc-accounts" aria-label="Connected accounts">
           <InstagramConnectionPanel />
           <ThreadsConnectionPanel />
+          <div className="nsoc-accounts-wide">
+            <AutoPublishPanel />
+          </div>
         </div>
 
         <div className="nsoc-toolbar">

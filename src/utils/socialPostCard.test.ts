@@ -81,4 +81,45 @@ describe("social post card", () => {
     );
     expect(postBadges(post).map((badge) => badge.key)).toEqual(["reel"]);
   });
+
+  it("labels a Reel imported through MCP and counts its video as done (approval is next)", () => {
+    const post = make({
+      format: "reel",
+      reel: {
+        ready: true,
+        render: { status: "ready" },
+        video: { url: "https://example.test/reel.mp4" },
+        external: { sourceSha256: "a".repeat(64), client: "Claude Code" },
+      },
+    });
+    expect(postBadges(post).find((b) => b.key === "reel")?.label).toBe(
+      "Reel · Imported video",
+    );
+    expect(states(post)).toEqual([
+      "drafted:done",
+      "video:done",
+      "approved:current",
+      "posted:todo",
+    ]);
+  });
+
+  it("marks automatically published posts, before the schedule badge", () => {
+    const auto = make({
+      status: "approved",
+      publishMode: { mode: "auto_scheduled", at: "2026-12-25T05:00:00.000Z" },
+      publishSchedule: {
+        state: "scheduled",
+        mode: "later",
+        at: "2026-12-25T05:00:00.000Z",
+        auto: true,
+        client: "Claude Code",
+      },
+    });
+    const keys = postBadges(auto).map((b) => b.key);
+    expect(keys.indexOf("auto")).toBeLessThan(keys.indexOf("schedule"));
+    expect(postBadges(auto).find((b) => b.key === "auto")?.label).toBe(
+      "Automatic · Claude Code",
+    );
+    expect(postBadges(make()).some((b) => b.key === "auto")).toBe(false);
+  });
 });

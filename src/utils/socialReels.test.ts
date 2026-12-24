@@ -157,6 +157,110 @@ describe("Reel settings", () => {
     ).toBe("waiting_audio");
   });
 
+  it("reads an imported (MCP) video and leaves rendered Reels without one", () => {
+    const reel = normalizeReel({
+      render: { status: "ready" },
+      external: {
+        uploadId: "u1",
+        sourceSha256: "a".repeat(64),
+        category: "softeners",
+        language: "te",
+        client: "Claude Code",
+        importedAt: "2026-12-24T05:00:00.000Z",
+        replacedAt: null,
+        audio: "transcode",
+        branding: { appliedAt: "2026-12-24T05:00:00.000Z" },
+      },
+    })!;
+    expect(reel.external).toMatchObject({
+      client: "Claude Code",
+      category: "softeners",
+      language: "te",
+      audio: "transcode",
+      brandingApplied: true,
+    });
+    expect(normalizeReel({ render: { status: "ready" } })!.external).toBeNull();
+    // Unknown audio values are dropped, a missing hash means no import.
+    expect(
+      normalizeReel({ external: { sourceSha256: "b", audio: "mp3" } })!
+        .external!.audio,
+    ).toBeNull();
+    expect(normalizeReel({ external: { client: "x" } })!.external).toBeNull();
+  });
+
+  it("reads the branding overlay switch of an imported video", () => {
+    const branded = normalizeReel({
+      external: { sourceSha256: "a".repeat(64) },
+    })!.external!;
+    // Older imports: always branded, no switch.
+    expect(branded.preBranded).toBe(false);
+    expect(branded.overlay).toMatchObject({ enabled: true, available: false });
+    expect(branded.keptAsUploaded).toBe(false);
+    const pre = normalizeReel({
+      external: {
+        sourceSha256: "a".repeat(64),
+        preBranded: true,
+        overlay: {
+          enabled: false,
+          available: false,
+          error: { code: "BRANDING_UNAVAILABLE", message: "No logo" },
+        },
+        variants: { keptAsUploaded: true },
+      },
+    })!.external!;
+    expect(pre.preBranded).toBe(true);
+    expect(pre.overlay.enabled).toBe(false);
+    expect(pre.overlay.available).toBe(false);
+    expect(pre.overlay.error?.message).toBe("No logo");
+    expect(pre.keptAsUploaded).toBe(true);
+    expect(pre.variants).toEqual({
+      original: null,
+      plain: null,
+      branded: null,
+    });
+  });
+
+  it("reads the stored versions of an imported video", () => {
+    const external = normalizeReel({
+      external: {
+        sourceSha256: "a".repeat(64),
+        variants: {
+          original: {
+            url: "https://res.cloudinary.com/o.mp4",
+            bytes: 5e6,
+            publishable: false,
+          },
+          plain: { url: "https://res.cloudinary.com/p.mp4", width: 1080 },
+          branded: { bytes: 1 },
+        },
+      },
+    })!.external!;
+    expect(external.variants.original).toMatchObject({
+      bytes: 5e6,
+      publishable: false,
+    });
+    expect(external.variants.plain).toMatchObject({
+      width: 1080,
+      publishable: true,
+    });
+    // No URL: not a stored version.
+    expect(external.variants.branded).toBeNull();
+  });
+
+  it("marks automatic schedules", () => {
+    const auto = normalizeSchedule({
+      state: "scheduled",
+      mode: "now",
+      auto: true,
+      client: "Claude Code",
+    })!;
+    expect(auto.auto).toBe(true);
+    expect(auto.client).toBe("Claude Code");
+    expect(normalizeSchedule({ state: "scheduled", mode: "now" })!.auto).toBe(
+      false,
+    );
+  });
+
   it("picks a clip as long as the video and checks it like the server", () => {
     const clip = defaultClip(AUDIO, 15);
     // 40 s track: skips the first 10% (4 s intro)
