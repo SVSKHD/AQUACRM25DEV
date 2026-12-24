@@ -42,6 +42,8 @@ import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
 import AutoPublishPanel from "../modular/social/AutoPublishPanel";
 import ThreadsConnectionPanel from "../modular/social/ThreadsConnectionPanel";
+import YoutubeConnectionPanel from "../modular/social/YoutubeConnectionPanel";
+import YoutubePublishPanel from "../modular/social/YoutubePublishPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
 import SeoPanel from "../modular/social/SeoPanel";
@@ -595,6 +597,12 @@ export function ReviewDrawer({
         onBusyChange={setReelBusy}
       />
       <PublishPanel post={post} canPublish={canPublish} onChanged={onChanged} />
+      <YoutubePublishPanel
+        post={post}
+        canEdit={canEdit && can.edit}
+        canPublish={canPublish}
+        onChanged={onChanged}
+      />
 
       <JobConfirmDialog
         open={confirmPublish}
@@ -653,6 +661,7 @@ export default function SocialPostsTab() {
       <div className="mx-auto max-w-5xl min-w-0">
         <InstagramConnectionPanel />
         <ThreadsConnectionPanel />
+        <YoutubeConnectionPanel />
         <AutoPublishPanel />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (

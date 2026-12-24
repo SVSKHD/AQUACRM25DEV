@@ -1,5 +1,16 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-25 — Social posts: YouTube Shorts (connection, per-post options and status)
+
+- What:
+  - Social Posts: a "YouTube connection" panel beside Instagram and Threads (full-width row in the new UI): channel name, picture and handle, health (connected / not checked / needs reconnecting / check failed / not connected / not configured), connected and last-check times; Connect / Reconnect, Test connection and Disconnect (confirmed) with settings.manage. Handles the return from Google (`?meta=…&platform=youtube&reason=`). Hidden on 403.
+  - Review drawer (Reels only): a "YouTube Shorts" panel under the Publish panel: "Also upload it to YouTube" tick; title (≤ 100), description (≤ 5000), tags (YouTube's 500-character rule), visibility (private default / unlisted / public), video language (Telugu default), category, made-for-kids and synthetic-content disclosure, with Save; then its own status (waiting / uploading / processing / published / failed / check YouTube / skipped), next try, "Open on YouTube" link, error text, Try YouTube again and Skip YouTube (confirmed; never reposts Instagram or Threads).
+  - Post cards: a "YouTube · <state>" badge after the Threads badge.
+- How: new `utils/youtube.ts` (types, normalizers, labels, tag rules), `SocialPost.youtube/youtubeOnPublish/youtubeMeta`, `socialPostsService.setYoutubeOptions` (PUT `/youtube`), `retryYoutube`, `skipYoutube`; new `youtubeConnectionService` (`/social/youtube/*`, only follows accounts.google.com URLs); new `YoutubeConnectionPanel`, `YoutubePublishPanel`.
+- Files: src/utils/{youtube.ts,youtube.test.ts,socialPosts.ts,socialPostCard.ts}, src/services/{socialPostsService.ts,youtubeConnectionService.ts}, src/components/modular/social/{YoutubeConnectionPanel.tsx,YoutubePublishPanel.tsx}, src/components/tabs/SocialPostsTab.tsx, src/newui/social/SocialPostsScreen.tsx.
+- Why: user's "YouTube integration and MCP automatic publishing" task (backend branch `feat/youtube-shorts`).
+- Watch: needs that backend; older servers send no YouTube fields and the panels stay empty/hidden. vitest 556/556, typecheck 30 (pre-existing), build OK. Not checked in a browser.
+
 ### 2026-12-24 — Social posts: "Automatic" badge and the stored versions of imported Reels
 
 - What:
@@ -402,17 +413,3 @@
 - Watch:
   - The prototype's Columns picker isn't built; it also has no summary cards, kept here because classic has them.
   - Checked in a browser with fixture data only (desktop, phone, dark); the Claude dialog was opened, not run. No DOM tests.
-
-### 2026-12-16 — New UI: SEO → Interlinking rebuilt; SEO parts in the new-UI style
-
-- What:
-  - `/app/seo/interlinking` now renders `InterlinkingScreen` (prototype layout): 6 summary cards (Contextual links, Orphan pages and Taxonomy gaps amber when above zero, Broken links red, Unlinked mentions, No contextual links); search pill ("/" focuses it; page or target, as classic), Issue pill (each kind with its count, replaces the classic chip row), Severity pill, Clear filters; a Findings table with Severity, Page (type, title, storefront link), Issue (kind, message, suggestion) and Link to (target and anchor). Copy link HTML under rows that have a link to add (same text and "Copied" as classic). Pages of 20/50/100 replace "Show 60 more".
-  - Inside /app, the shared SEO parts (`StatCard`, `Pill`, `TypeBadge`, `RouteLink`, `ScoreBar` in SiteParts) use the new-UI cards, chips and colours, on every SEO screen. Classic is unchanged.
-- How: `modular/ai/useInterlinking.ts` holds the filters, counts and copy, moved unchanged from `InterlinkingView` (plus `linkSnippet`). `modular/ai/siteUi.ts` holds `SiteUiContext`, set to "newui" by `AIAssistantTab layout="newui"`. `AIAssistantTab` takes `views` (replacement components with the classic views' props); `SiteToolsScreen` passes the rebuilt ones. Styles in `newui/seo/seoScreens.css`; "/" in `newui/seo/useSlashFocus.ts`.
-- Files:
-  - New: src/newui/seo/{InterlinkingScreen.tsx,seoScreens.css,useSlashFocus.ts}, src/components/modular/ai/{useInterlinking.ts,siteUi.ts}.
-  - Changed: src/components/modular/ai/{InterlinkingView.tsx,SiteParts.tsx}, src/components/tabs/AIAssistantTab.tsx, src/newui/seo/SiteToolsScreen.tsx.
-- Why: user asked to rebuild the SEO screens' insides.
-- Watch:
-  - The prototype's Columns picker and "…" row menu aren't built.
-  - Checked in a browser with fixture data only (desktop, phone, dark); the classic view wasn't opened (classic picks it from the sidebar), its code only moved into the hook. No DOM tests.
