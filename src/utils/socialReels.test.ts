@@ -213,6 +213,38 @@ describe("Reel settings", () => {
     expect(pre.overlay.available).toBe(false);
     expect(pre.overlay.error?.message).toBe("No logo");
     expect(pre.keptAsUploaded).toBe(true);
+    expect(pre.variants).toEqual({
+      original: null,
+      plain: null,
+      branded: null,
+    });
+  });
+
+  it("reads the stored versions of an imported video", () => {
+    const external = normalizeReel({
+      external: {
+        sourceSha256: "a".repeat(64),
+        variants: {
+          original: {
+            url: "https://res.cloudinary.com/o.mp4",
+            bytes: 5e6,
+            publishable: false,
+          },
+          plain: { url: "https://res.cloudinary.com/p.mp4", width: 1080 },
+          branded: { bytes: 1 },
+        },
+      },
+    })!.external!;
+    expect(external.variants.original).toMatchObject({
+      bytes: 5e6,
+      publishable: false,
+    });
+    expect(external.variants.plain).toMatchObject({
+      width: 1080,
+      publishable: true,
+    });
+    // No URL: not a stored version.
+    expect(external.variants.branded).toBeNull();
   });
 
   it("marks automatic schedules", () => {

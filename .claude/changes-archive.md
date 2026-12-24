@@ -1,5 +1,18 @@
 # Change log archive
 
+### 2026-12-16 — New UI: SEO → SEO control under the new-UI header (Content and SEO workspaces done)
+
+- What: `/app/seo/seo` renders `SeoControlScreen`: the new-UI header "SEO control" with the classic description as the lede; below it the classic SEO & Indexing Control Center (coverage, filters, editor drawer, Fill with Claude, Google product readiness, indexing endpoints), unchanged.
+- Fix (both UIs): the "Storefront recommendations connected / unavailable" chip had pale text made for dark panels, so it was unreadable in light mode; it now has dark green / amber text in light mode.
+- How: `SeoTab` takes `layout` ("classic" | "newui"); `SeoFrame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SeoControlScreen.tsx` renders it with `layout="newui"`.
+- Files:
+  - New: src/newui/seo/SeoControlScreen.tsx.
+  - Changed: src/components/tabs/SeoTab.tsx, src/newui/WorkspacePanel.tsx.
+- Why: user asked for the Content and SEO screens next.
+- Watch:
+  - Only the header is new; the panels keep their classic look. SeoTab's 12 existing lint problems are unchanged.
+  - Checked in a browser with empty fixture data only (desktop, phone, dark, classic); nothing was saved. No DOM tests.
+
 ### 2026-12-16 — New UI: Content → Assistant and SEO → Keywords, Autopilot, Interlinking, Site data under the new-UI header
 
 - What: `/app/content/assistant` and `/app/seo/{keywords,autopilot,interlinking,site-data}` render `SiteToolsScreen`: the new-UI header (left-aligned sentence-case title: AI assistant, SEO & keywords, SEO autopilot, Interlinking, Site data; the classic description as the lede) with "Data from … · loaded …" and a Refresh data pill beside it (not on the Assistant). The chat and the four views below are the classic ones (same site data, services, Claude fill and drawers); with the dark-mode fix of the previous entry they are readable in app dark mode.

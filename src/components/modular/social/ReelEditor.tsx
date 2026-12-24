@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Clapperboard,
+  Download,
   GalleryHorizontal,
   ImageIcon,
   Library,
@@ -100,6 +101,15 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "aquakart-reel";
+
+// The stored versions of an imported video, with which one is published.
+const VERSION_LABELS = {
+  original: "Original (as uploaded)",
+  plain: "Without the server overlay",
+  branded: "With the server overlay",
+} as const;
+const sizeLabel = (bytes: number | null) =>
+  bytes ? `${(bytes / 1e6).toFixed(1)} MB` : null;
 
 // One line of what FFprobe found in the stored MP4.
 const videoSpecs = (video: ReelVideo) =>
@@ -560,6 +570,59 @@ export default function ReelEditor({
               .join(" · ")}
           </dd>
         </dl>
+        {(external.variants.original ||
+          external.variants.plain ||
+          external.variants.branded) && (
+          <details className="text-xs text-white/70">
+            <summary className="cursor-pointer select-none text-white/60 hover:text-white">
+              Stored versions
+            </summary>
+            <ul className="mt-2 space-y-1">
+              {(["original", "plain", "branded"] as const).map((key) => {
+                const version = external.variants[key];
+                if (!version) return null;
+                const inUse = Boolean(video && video.url === version.url);
+                return (
+                  <li
+                    key={key}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span>
+                      <span className="font-semibold text-white/85">
+                        {VERSION_LABELS[key]}
+                      </span>
+                      {[
+                        version.width && version.height
+                          ? ` · ${version.width}×${version.height}`
+                          : null,
+                        sizeLabel(version.bytes)
+                          ? ` · ${sizeLabel(version.bytes)}`
+                          : null,
+                        inUse
+                          ? " · published"
+                          : version.publishable
+                            ? null
+                            : " · kept, not published",
+                      ]
+                        .filter(Boolean)
+                        .join("")}
+                    </span>
+                    <a
+                      href={version.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      download={`${slug(post.title)}-${key}.mp4`}
+                      className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Download
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </LiquidPanel>
     );
   }

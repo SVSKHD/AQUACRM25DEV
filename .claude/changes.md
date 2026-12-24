@@ -1,5 +1,15 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-24 — Social posts: "Automatic" badge and the stored versions of imported Reels
+
+- What:
+  - Post cards (new UI `postBadges` and the classic list, same place in both): an "Automatic · <client>" badge before the schedule badge for posts published by a trusted MCP client.
+  - Imported Reel panel: a collapsible "Stored versions" list — Original (as uploaded), Without the server overlay, With the server overlay — with size, resolution, which one is published (or "kept, not published") and Download links. The original upload is always kept and reachable here.
+- How: `ExternalReel.variants` + `ExternalVariant` (`variantOf`) in `utils/socialReels.ts`; badge in `utils/socialPostCard.ts` and `SocialPostsTab`; list in `ReelEditor` (published = the version whose URL is the post's video).
+- Files: src/utils/{socialReels.ts,socialReels.test.ts,socialPostCard.ts,socialPostCard.test.ts}, src/components/tabs/SocialPostsTab.tsx, src/components/modular/social/ReelEditor.tsx.
+- Why: user asked for a PR with the remaining CRM features of the overlay/automatic-publishing task.
+- Watch: uses the backend's `reel.external.variants` (merged in AQUAKARTBACKEND #123); older imports have none and show no list. vitest 548/548, typecheck 30 (pre-existing), build OK. Not checked in a browser.
+
 ### 2026-12-24 — Social posts: branding overlay switch, automatic publishing status and master switch
 
 - What:
@@ -406,16 +416,3 @@
 - Watch:
   - The prototype's Columns picker and "…" row menu aren't built.
   - Checked in a browser with fixture data only (desktop, phone, dark); the classic view wasn't opened (classic picks it from the sidebar), its code only moved into the hook. No DOM tests.
-
-### 2026-12-16 — New UI: SEO → SEO control under the new-UI header (Content and SEO workspaces done)
-
-- What: `/app/seo/seo` renders `SeoControlScreen`: the new-UI header "SEO control" with the classic description as the lede; below it the classic SEO & Indexing Control Center (coverage, filters, editor drawer, Fill with Claude, Google product readiness, indexing endpoints), unchanged.
-- Fix (both UIs): the "Storefront recommendations connected / unavailable" chip had pale text made for dark panels, so it was unreadable in light mode; it now has dark green / amber text in light mode.
-- How: `SeoTab` takes `layout` ("classic" | "newui"); `SeoFrame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SeoControlScreen.tsx` renders it with `layout="newui"`.
-- Files:
-  - New: src/newui/seo/SeoControlScreen.tsx.
-  - Changed: src/components/tabs/SeoTab.tsx, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - Only the header is new; the panels keep their classic look. SeoTab's 12 existing lint problems are unchanged.
-  - Checked in a browser with empty fixture data only (desktop, phone, dark, classic); nothing was saved. No DOM tests.

@@ -224,6 +224,38 @@ export type ExternalReel = {
   };
   /** The video in use is the uploaded file itself, unchanged. */
   keptAsUploaded: boolean;
+  /** The stored versions (null when not made / older imports). The
+   *  original is always kept; publishable false = stored only. */
+  variants: {
+    original: ExternalVariant | null;
+    plain: ExternalVariant | null;
+    branded: ExternalVariant | null;
+  };
+};
+
+export type ExternalVariant = {
+  url: string;
+  bytes: number | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  hasAudio: boolean;
+  publishable: boolean;
+};
+
+const variantOf = (raw: unknown): ExternalVariant | null => {
+  if (!isObject(raw) || !str(raw.url)) return null;
+  const n = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  return {
+    url: str(raw.url)!,
+    bytes: n(raw.bytes),
+    width: n(raw.width),
+    height: n(raw.height),
+    durationSec: n(raw.durationSec),
+    hasAudio: raw.hasAudio === true,
+    publishable: raw.publishable !== false,
+  };
 };
 
 const EXTERNAL_AUDIO = ["copy", "transcode", "none"] as const;
@@ -264,6 +296,13 @@ export const normalizeExternalReel = (raw: unknown): ExternalReel | null => {
     })(),
     keptAsUploaded:
       isObject(raw.variants) && raw.variants.keptAsUploaded === true,
+    variants: {
+      original: variantOf(
+        isObject(raw.variants) ? raw.variants.original : null,
+      ),
+      plain: variantOf(isObject(raw.variants) ? raw.variants.plain : null),
+      branded: variantOf(isObject(raw.variants) ? raw.variants.branded : null),
+    },
   };
 };
 

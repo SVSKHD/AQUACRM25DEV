@@ -65,6 +65,15 @@ export const postBadges = (post: SocialPost): CardBadge[] => {
       }`,
       tone: "accent",
     });
+  // Published (or about to be) by a trusted MCP client, not by a person.
+  if (post.publishMode.mode !== "manual" || post.publishSchedule?.auto)
+    badges.push({
+      key: "auto",
+      label: `Automatic${
+        post.publishSchedule?.client ? ` · ${post.publishSchedule.client}` : ""
+      }`,
+      tone: "accent",
+    });
   if (post.publishSchedule && post.publishSchedule.state !== "cancelled")
     badges.push({
       key: "schedule",
