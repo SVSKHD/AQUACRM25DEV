@@ -40,6 +40,7 @@ import {
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
 import InstagramConnectionPanel from "../modular/social/InstagramConnectionPanel";
+import AutoPublishPanel from "../modular/social/AutoPublishPanel";
 import ThreadsConnectionPanel from "../modular/social/ThreadsConnectionPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
@@ -652,6 +653,7 @@ export default function SocialPostsTab() {
       <div className="mx-auto max-w-5xl min-w-0">
         <InstagramConnectionPanel />
         <ThreadsConnectionPanel />
+        <AutoPublishPanel />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <LiquidButton

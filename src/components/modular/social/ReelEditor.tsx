@@ -440,8 +440,33 @@ export default function ReelEditor({
   // renders it again, so there are no Reel settings, Generate video or
   // Render again here; a new video comes in the same way (it removes the
   // approval). Caption, approval and publishing work as for any Reel.
+  // The branding overlay switch picks between the stored versions (with or
+  // without the server's logo + aquakart.co.in); the player always shows the
+  // version in use, which is the one published.
   const external = post.reel?.external || null;
   if (external) {
+    const overlay = external.overlay;
+    const lockedStatus =
+      post.status === "publishing" || post.status === "published";
+    const overlayDisabled =
+      !canEdit || !overlay.available || lockedStatus || busy !== null;
+    const overlayHint = !overlay.available
+      ? overlay.error?.message
+        ? `Can't be switched: ${overlay.error.message}`
+        : "Can't be switched: only one version of this video exists."
+      : lockedStatus
+        ? "The video can't change once it is being published."
+        : approvedOrScheduled
+          ? "Switching changes the published video: the post goes back to draft for approval."
+          : "Switching changes the published video; nothing is rendered again.";
+    const toggleOverlay = (enabled: boolean) =>
+      void run(
+        "overlay",
+        () => socialPostsService.setReelOverlay(post, enabled),
+        enabled
+          ? "Logo overlay on. The preview shows the video that will be published."
+          : "Logo overlay off. The preview shows the video that will be published.",
+      );
     return (
       <LiquidPanel className="mt-4 space-y-3 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -457,10 +482,30 @@ export default function ReelEditor({
         <p className="text-sm text-white/70">
           A finished video sent in through MCP
           {external.importedAt ? ` on ${istLabel(external.importedAt)}` : ""}.
-          The server checked it and added the Aquakart logo and aquakart.co.in;
-          it isn't rendered again here. Edit the caption, approve, then publish
-          or schedule as usual.
+          {external.preBranded
+            ? " It already carries the Aquakart logo"
+            : " The server checked it"}
+          {external.keptAsUploaded
+            ? " and it is published exactly as uploaded"
+            : ""}
+          ; it isn't rendered again here. Edit the caption, approve, then
+          publish or schedule as usual.
         </p>
+        <div className="space-y-1 rounded-lg border border-white/10 px-3 py-2">
+          <LiquidCheckbox
+            checked={overlay.enabled}
+            disabled={overlayDisabled}
+            onChange={(event) => toggleOverlay(event.target.checked)}
+            label={
+              <span className="text-sm text-white">
+                Add the Aquakart logo + aquakart.co.in overlay
+                {busy === "overlay" ? " · switching…" : ""}
+              </span>
+            }
+          />
+          <p className="min-h-[2.5rem] text-xs text-white/55">{overlayHint}</p>
+        </div>
+        {message && <p className="text-sm text-rose-300">{message}</p>}
         {external.replacedAt && (
           <p className="text-sm text-amber-200">
             The video was replaced {istLabel(external.replacedAt)}; it needs
@@ -505,9 +550,14 @@ export default function ReelEditor({
           )}
           <dt className="text-white/50">Branding</dt>
           <dd className="text-white/80">
-            {external.brandingApplied
-              ? "official logo + aquakart.co.in added by the server"
-              : "not recorded"}
+            {[
+              external.preBranded ? "the video's own Aquakart logo" : null,
+              overlay.enabled
+                ? "server overlay: official logo + aquakart.co.in"
+                : "no server overlay",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </dd>
         </dl>
       </LiquidPanel>

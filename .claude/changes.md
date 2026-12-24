@@ -1,5 +1,16 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-24 — Social posts: branding overlay switch, automatic publishing status and master switch
+
+- What:
+  - Imported (MCP) Reel panel in the review drawer: an "Add the Aquakart logo + aquakart.co.in overlay" switch. Off by default for videos Claude declared pre-branded. Switching picks the other stored version (no new render); the player always shows the version in use, which is the one published. Disabled with the reason when only one version exists or while publishing; an approved/scheduled post goes back to draft for approval. Shows "already carries the Aquakart logo" and "published exactly as uploaded" when true; the Branding row says which branding is on the video.
+  - Publish panel: an "Automatic publishing · publish now / <time> · <client>" strip for posts published by a trusted MCP client, with "Switch to manual approval" (confirmed; cancels the automatic publish and returns the post to draft) while it is pending. The Cancel schedule text explains an automatic one. A collapsible "Publishing log (n)" lists the post history, newest first. Existing retry/failure lines are unchanged.
+  - Social Posts: "Automatic publishing" panel (master switch, `social.autoPublish.enabled`, off by default, settings.manage) under the Threads panel; in the new UI on its own full-width row. Hidden on older servers.
+- How: `ExternalReel.preBranded/overlay/keptAsUploaded` and `PublishSchedule.auto/client` (`utils/socialReels.ts`); `SocialPost.publishMode`, `log`, `review.auto` (`utils/socialPosts.ts`); `socialPostsService.setReelOverlay` (PUT `/reel/overlay`) and `manualPublishing` (POST `/publish-mode/manual`); new `AutoPublishPanel`.
+- Files: src/utils/{socialReels.ts,socialPosts.ts,socialV2.ts,socialReels.test.ts,socialPosts.test.ts}, src/services/socialPostsService.ts, src/components/modular/social/{ReelEditor.tsx,PublishPanel.tsx,AutoPublishPanel.tsx}, src/components/tabs/SocialPostsTab.tsx, src/newui/social/{SocialPostsScreen.tsx,socialScreens.css}.
+- Why: user's "optional branding overlay + automatic publishing" task (backend branch `feat/reel-overlay-autopublish`).
+- Watch: needs that backend; older servers send none of the new fields and nothing changes. vitest 546/546, typecheck 30 (all pre-existing), build OK. Not checked in a browser; no DOM tests.
+
 ### 2026-12-24 — Social posts: Reels imported through MCP (finished videos from Claude Code)
 
 - What:
@@ -408,15 +419,3 @@
 - Watch:
   - Only the header is new; the panels keep their classic look. SeoTab's 12 existing lint problems are unchanged.
   - Checked in a browser with empty fixture data only (desktop, phone, dark, classic); nothing was saved. No DOM tests.
-
-### 2026-12-16 — New UI: Content → Assistant and SEO → Keywords, Autopilot, Interlinking, Site data under the new-UI header
-
-- What: `/app/content/assistant` and `/app/seo/{keywords,autopilot,interlinking,site-data}` render `SiteToolsScreen`: the new-UI header (left-aligned sentence-case title: AI assistant, SEO & keywords, SEO autopilot, Interlinking, Site data; the classic description as the lede) with "Data from … · loaded …" and a Refresh data pill beside it (not on the Assistant). The chat and the four views below are the classic ones (same site data, services, Claude fill and drawers); with the dark-mode fix of the previous entry they are readable in app dark mode.
-- How: `AIAssistantTab` takes `layout` ("classic" | "newui"); its `Frame` is TabInnerContent in classic and the new-UI header in /app. `newui/seo/SiteToolsScreen.tsx` renders it with `layout="newui"` (keyed by view).
-- Files:
-  - New: src/newui/seo/SiteToolsScreen.tsx.
-  - Changed: src/components/tabs/AIAssistantTab.tsx, src/newui/WorkspacePanel.tsx.
-- Why: user asked for the Content and SEO screens next.
-- Watch:
-  - Only the header is new: the views keep their classic stat cards, tables and controls (the prototype shows them much like classic).
-  - Checked in a browser with fixture data only (desktop, phone, dark); nothing was saved. No DOM tests.

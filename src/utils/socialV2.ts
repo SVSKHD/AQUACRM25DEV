@@ -26,12 +26,7 @@ const errorOf = (raw: unknown) =>
 // --- Story ------------------------------------------------------------------
 
 export type StoryState =
-  | "pending"
-  | "publishing"
-  | "verified"
-  | "failed"
-  | "uncertain"
-  | "skipped";
+  "pending" | "publishing" | "verified" | "failed" | "uncertain" | "skipped";
 
 export type SocialStory = {
   state: StoryState | string;
@@ -71,12 +66,7 @@ export const normalizeStory = (raw: unknown): SocialStory | null => {
 // --- Threads cross-post (AQUAKARTBACKEND src/social/threadsPublisher.js) -----
 
 export type ThreadsState =
-  | "pending"
-  | "publishing"
-  | "published"
-  | "failed"
-  | "uncertain"
-  | "skipped";
+  "pending" | "publishing" | "published" | "failed" | "uncertain" | "skipped";
 
 export type SocialThreads = {
   state: ThreadsState | string;
@@ -618,6 +608,9 @@ export type SocialSettings = {
   };
   /** Threads cross-posting (absent on older servers). */
   threads?: { crossPost: boolean };
+  /** Master switch for automatic publishing by trusted MCP clients
+   *  (social:autopublish); absent on older servers. Off by default. */
+  autoPublish?: { enabled: boolean };
   /** Creative system v2 (AQUAKARTBACKEND docs/SOCIAL_CREATIVE.md); absent on
    *  older servers. */
   creative?: {
@@ -653,12 +646,7 @@ export type ReelSlideSettings = {
   /** Seconds per slide; null: 7 for 2 slides, 5.5 for 3. */
   slideSec: number | null;
   transition:
-    | "mask_reveal"
-    | "wipe_up"
-    | "crossfade"
-    | "fade_navy"
-    | "slide"
-    | "cut";
+    "mask_reveal" | "wipe_up" | "crossfade" | "fade_navy" | "slide" | "cut";
   transitionSec: number;
   /** A value slide may get its own paid photo when Claude asks for one. */
   extraPictures: boolean;
