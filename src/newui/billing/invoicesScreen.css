@@ -1,10 +1,7 @@
-/* Billing screens in the new UI (Invoices, Quotations). Tokens come from .nui (newui.css). */
+/* Billing screens in the new UI (Invoices, Quotations). Tokens come from .nui (styles/tokens.css). */
 
 .ni {
-  --card-fill: var(--theme-card-fill, rgba(255, 255, 255, 0.9));
-}
-html.dark .ni {
-  --card-fill: var(--theme-card-fill, rgba(16, 32, 56, 0.78));
+  --card-fill: var(--theme-card-fill);
 }
 
 .ni-sr {

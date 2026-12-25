@@ -3,7 +3,7 @@
  *
  * Each theme sits on a light or dark base: the base decides html.dark (so
  * Tailwind `dark:` styles and the classic UI follow it), and the theme's
- * tokens override the new-UI colour tokens of newui.css. The two Aquakart
+ * tokens override the app colour tokens of styles/tokens.css. The two Aquakart
  * themes are the existing look and add no overrides, so choosing them
  * changes nothing.
  *
@@ -28,7 +28,7 @@ type Spec = {
   description: string;
   /** The theme of the other base that the header's sun / moon switches to. */
   pair: string;
-  /** Built in: the look newui.css already has; no overrides are written. */
+  /** Built in: the look styles/tokens.css already has; no overrides are written. */
   builtIn?: boolean;
   /** Wallpaper: three colours of the background gradient, then three glows. */
   wall: [string, string, string];
@@ -46,7 +46,7 @@ type Spec = {
 
 export type AppTheme = Spec & { tokens: Record<string, string> };
 
-// Status colours of newui.css, per base (checked for contrast on every theme).
+// Status colours of styles/tokens.css, per base (checked for contrast on every theme).
 export const STATUS = {
   light: { good: "#0a5c1b", warn: "#7a4100", bad: "#a31f1f" },
   dark: { good: "#6ee7a0", warn: "#fcd27a", bad: "#fca5a5" },
@@ -388,7 +388,7 @@ const wallpaper = (spec: Spec) =>
     `linear-gradient(160deg, ${spec.wall[0]} 0%, ${spec.wall[1]} 46%, ${spec.wall[2]} 100%)`,
   ].join(", ");
 
-/** How opaque cards are over the wallpaper (newui.css --panel-fill). */
+/** How opaque cards are over the wallpaper (styles/tokens.css --panel-fill). */
 export const PANEL_ALPHA = { light: 0.58, dark: 0.5 } as const;
 
 function buildTokens(spec: Spec): Record<string, string> {
@@ -422,8 +422,7 @@ function buildTokens(spec: Spec): Record<string, string> {
     "--info-bg": rgba(spec.accent, dark ? 0.16 : 0.1),
     "--water-1": spec.accent,
     "--water-2": spec.water2,
-    // Read by screen styles that keep the old value as their fallback
-    // (Home and Billing cards, light drawer buttons), so Aquakart is unchanged.
+    // Cards on Home and Billing, and light drawer buttons.
     "--theme-card-fill": rgba(s1, dark ? 0.78 : 0.9),
     "--theme-primary": spec.accent,
     "--theme-primary-2": spec.accentHover,
@@ -466,7 +465,7 @@ const declarations = (tokens: Record<string, string>) =>
  * CSS for every theme. The app takes a theme through
  * `<html data-nui-theme="id">`; a preview card through the classes
  * `nui-swatch nui-swatch-{base} nui-theme-{id}`. `:root[…] :is(…)` outranks
- * newui.css's `html.dark .nui`, whatever order the sheets load in.
+ * tokens.css's `html.dark .nui`, whatever order the sheets load in.
  */
 export function themeCss(): string {
   return APP_THEMES.filter((theme) => !theme.builtIn)

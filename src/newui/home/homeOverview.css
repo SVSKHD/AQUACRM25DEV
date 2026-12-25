@@ -1,10 +1,10 @@
-/* Home → Overview in the new UI. Tokens come from .nui (newui.css). */
+/* Home → Overview in the new UI. Tokens come from .nui (styles/tokens.css). */
 
 .nh {
   --series-2: #1b7f9e;
   --series-3: #c77a12;
   --series-4: #8a9aab;
-  --card-fill: var(--theme-card-fill, rgba(255, 255, 255, 0.9));
+  --card-fill: var(--theme-card-fill);
   --track: rgba(11, 31, 51, 0.07);
   --bar-idle: rgba(11, 31, 51, 0.1);
 }
@@ -12,7 +12,7 @@ html.dark .nh {
   --series-2: #3fb8c9;
   --series-3: #f0b44c;
   --series-4: #7d8ea3;
-  --card-fill: var(--theme-card-fill, rgba(16, 32, 56, 0.78));
+  --card-fill: var(--theme-card-fill);
   --track: rgba(255, 255, 255, 0.08);
   --bar-idle: rgba(255, 255, 255, 0.14);
 }

@@ -292,28 +292,9 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
-
-.easy-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.5rem 0;
-}
-.easy-skeleton span {
-  display: block;
-  height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--aqua-sunk);
-  animation: easy-pulse 1.4s ease-in-out infinite;
-}
 @keyframes easy-pulse {
   50% {
     opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .easy-skeleton span {
-    animation: none;
   }
 }
 
