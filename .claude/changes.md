@@ -1,5 +1,18 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-25 — Social: Publishing history (one record for each original, with every platform's result)
+
+- What: new sub-tab `/app/social/history` (needs `social.read`):
+  - Counts: unique content and total publications for the chosen dates; published today, this week and this month. A Reel live on three platforms is 1 unique and 3 publications.
+  - Chart: publications and unique content, daily, weekly or monthly.
+  - Filters: search, dates, platform, source (Claude MCP, CRM manual, CRM automation, other or not verified), topic; status switch with counts.
+  - List: thumbnail, title, format, topic, language, time, source, overall status, and each platform's own status with its live link.
+  - Drawer: video preview (or a note when the stored copy was removed), how it was released, whether the original branding was kept without an overlay, and for each platform the title, description, hashtags, times, error and live URL. "Open in Social posts" opens the post.
+- Read-only: one GET, nothing that publishes, schedules or approves.
+- Files: new src/utils/publishingHistory.ts + test, src/services/publishingHistoryService.ts, src/components/tabs/usePublishingHistoryScreen.ts, src/newui/social/{PublishingHistoryScreen.tsx,publishingHistory.css}, src/newui/social/history/{HistoryChart,HistoryFilterBar,HistoryList,HistoryDrawer}.tsx; changed src/newui/{workspaces.ts,WorkspacePanel.tsx}.
+- Why: user asked for a record of everything published through Claude and the Aquakart MCP.
+- Watch: needs the backend branch feat/publishing-history (`GET /v1/crm/social-posts/publishing-history`, docs/SOCIAL_PUBLISHING_HISTORY.md there); an older server shows a message instead. The default 30 days end today, so posts planned for later days show under All time. Checked in a browser with fixtures run through the real backend service (1440, 1280, 1024, 390, 320 px; light, dark, Coral, Ember): no overflow, and no filter moves the layout. Not checked against live data.
+
 ### 2026-12-25 — Content calendar in the new design
 
 - What: Content → Calendar is drawn like the other screens (header, view switch, filter pills, cards) and follows all 12 themes; the item drawer too. All eight views, filters, drag to move, forecast, budget, festivals and Pause / Resume are kept.
@@ -251,18 +264,3 @@
 - Files: src/utils/aureonMusic.ts (new) + aureonMusic.test.ts (new, 12), src/components/modular/social/AureonMusicPanel.tsx (new), src/components/modular/social/{AudioLibraryDrawer,ReelEditor}.tsx, src/services/socialPostsService.ts (`aureonStatus`, `aureonCategories`, `aureonTracks`, `aureonTrack`, `aureonRecommend`; `saveSlideReel` music), src/utils/socialReels.ts (`config.music`, `render.music`), src/utils/socialV2.ts (`MusicSettings`, checks), src/utils/contentAutomation.ts (`aureon` provider, `visibleProviders`), src/components/modular/content/SocialSettingsPanel.tsx, src/components/tabs/ContentAutomationTab.tsx
 - Why: user's "Integrate the Aureon Music REST API directly" request (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/social/audio/aureonMusic.js`, `src/social/reels/music.js`, docs/SOCIAL_MUSIC.md). The API key never reaches the browser.
 - Watch: needs the backend branch deployed (older servers: no Aureon tab, row or section; editor unchanged). Aureon needs `res.cloudinary.com` in its `MUSIC_FETCH_HOSTS` or every mix stays silent. Checked in a browser with a throwaway harness and mocked API answers at 390 px and 1280 px (no overflow, no console errors); not against a live Aureon.
-
-### 2026-12-19 — Blog Automation: Content Calendar (8 views, forecast, budget, festivals, occurrence actions)
-
-- What: (1) New fourth Blog Automation view "Calendar" (switch, sidebar). It is one read model from the server (`GET /content-automation/calendar*`) of real jobs, social posts, manual blogs and projections from the schedule. Views: Overview, Month, Week, Day, Agenda, Pipeline, Budget and History. They share the filters (type, platform, status, actual/projected, festival, campaign, provider, approval, search) and keep them in localStorage (not the search text). Projected entries are dashed and marked as estimates; costs are "billed / estimated / not recorded" and never shown as $0 when unknown. (2) Item drawer:
-  - details, cost lines, history
-  - Review (existing `ReviewDrawer`) or Job details (`ContentJobDrawer`)
-  - Retry and Run now (existing job actions)
-  - "Skip this one" / "Restore" (`POST /calendar/occurrences/skip|restore`)
-  - "Times for this day only" for blog slots (`/occurrences/move`) vs "Change every day (Settings)"
-  - publish-time change for scheduled posts (existing schedule call)
-  - every change is confirmed first. Week view: drag a scheduled post or blog slot (confirmed; the drawer is the keyboard alternative).
-    (3) Budget: alerts (80 %, 95 %, projected over a limit, may-have-been-billed), today/week/month spend, limit meters with projections, daily spend and projected-cost charts (SVG), breakdowns by type/model/provider, a list of what isn't tracked (Claude, Gemini, rendering), USD only. (4) Pause/Resume automation; Resume first shows the 30-day estimate (`forecast?assumeEnabled=1`). (5) Settings: per festival "Calendar details" (kind, repeats once/every year, days before, post time, creative style, date source; `FestivalExtras`); Image generation: optional Weekly and Monthly limits (`budget.weeklyUsd` / `monthlyUsd`, empty = none). (6) `LiquidPlainButton` (unstyled button primitive for chips/cells).
-- Files: src/components/tabs/ContentCalendarTab.tsx (new), src/components/modular/calendar/{CalendarItemChip,CalendarGrids,CalendarLists,CalendarBudget,CalendarOverview,CalendarItemDrawer,CalendarFilterBar}.tsx (new), src/components/modular/content/FestivalExtras.tsx (new), src/utils/contentCalendar.ts (new) + contentCalendar.test.ts (new, 17), src/services/contentCalendarService.ts (new), src/utils/{contentAutomation,imageGeneration}.ts + contentAutomation.test.ts (+1), src/components/modular/content/{ContentViewSwitch,ImageGenerationPanel}.tsx, src/components/tabs/ContentAutomationTab.tsx, src/pages/Dashboard.tsx, src/components/ui/liquid.tsx, docs/ELEMENTS.md, docs.md
-- Why: user's "Unified Content Calendar & Automation Control Center" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/calendar/*`, docs/CONTENT_CALENDAR.md).
-- Watch: needs the backend branch deployed (older servers: 404 → "isn't available on the server yet"; no festival extras / weekly-monthly fields). Moving a single day's time covers blog slots only; Instagram/festival times follow Settings. Checked in a browser with a throwaway harness and fixtures produced by the real backend calendar service on in-memory records, 390 px and 1280 px, dark and light (no overflow, no console errors); not against a live backend.

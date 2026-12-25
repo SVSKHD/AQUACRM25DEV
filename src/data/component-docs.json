@@ -368,6 +368,8 @@
       "components\\modular\\social\\PublishPanel.tsx",
       "components\\modular\\social\\ReelEditor.tsx",
       "components\\modular\\social\\SlideReelPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
       "components\\tabs\\ContentCalendarDialogs.tsx",
       "components\\tabs\\JobsDialogs.tsx",
       "components\\tabs\\SlotBoardDialogs.tsx",
@@ -769,6 +771,22 @@
     ]
   },
   {
+    "name": "YoutubeConnectionPanel",
+    "path": "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "YoutubePublishPanel",
+    "path": "components\\modular\\social\\YoutubePublishPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\SocialReviewDrawer.tsx"
+    ]
+  },
+  {
     "name": "stockDeleteDialog",
     "path": "components\\modular\\stock\\stockDeleteDialog.tsx",
     "description": "No description provided.",
@@ -1017,6 +1035,8 @@
       "components\\modular\\social\\SeoPanel.tsx",
       "components\\modular\\social\\SlideReelPanel.tsx",
       "components\\modular\\social\\ThreadsConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
       "components\\tabs\\ContentAutomationTab.tsx",
       "components\\tabs\\EnvironmentSettings.tsx",
       "components\\tabs\\SocialReviewDrawer.tsx",
@@ -1136,6 +1156,8 @@
       "components\\modular\\social\\SeoPanel.tsx",
       "components\\modular\\social\\SlideReelPanel.tsx",
       "components\\modular\\social\\ThreadsConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
       "components\\modular\\stock\\stockDeleteDialog.tsx",
       "components\\modular\\stock\\stockFormDialog.tsx",
       "components\\modular\\stock\\StockStatusSendDialog.tsx",
@@ -1240,6 +1262,7 @@
       "newui\\seo\\AutopilotScreen.tsx",
       "newui\\seo\\KeywordsScreen.tsx",
       "newui\\seo\\SiteDataScreen.tsx",
+      "newui\\social\\history\\HistoryDrawer.tsx",
       "newui\\ThemePicker.tsx"
     ]
   },

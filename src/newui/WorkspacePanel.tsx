@@ -17,6 +17,7 @@ import WhatsAppScreen from "./customers/WhatsAppScreen";
 import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsScreen from "./social/SocialPostsScreen";
+import PublishingHistoryScreen from "./social/PublishingHistoryScreen";
 import ImageStudioScreen from "./social/ImageStudioScreen";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
@@ -166,6 +167,9 @@ export default function WorkspacePanel({
       break;
     case "social/posts":
       panel = <SocialPostsScreen />;
+      break;
+    case "social/history":
+      panel = <PublishingHistoryScreen />;
       break;
     case "social/studio":
       panel = <ImageStudioScreen />;

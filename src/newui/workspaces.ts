@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   FileText,
   Grid3x3,
+  History,
   Home,
   KeyRound,
   Layers,
@@ -223,6 +224,14 @@ export const WORKSPACES: Workspace[] = [
         gate: "social",
         legacy: [{ tab: "social-posts" }],
         keywords: "instagram reels approvals",
+      },
+      {
+        id: "history",
+        label: "Publishing history",
+        icon: History,
+        gate: "social",
+        legacy: [],
+        keywords: "published instagram threads youtube claude mcp counts log",
       },
       {
         id: "studio",
