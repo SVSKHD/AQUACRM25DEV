@@ -31,6 +31,7 @@ import {
   type SocialPost,
 } from "../../utils/socialPosts";
 import JobConfirmDialog from "../modular/jobs/JobConfirmDialog";
+import YoutubePublishPanel from "../modular/social/YoutubePublishPanel";
 import ReelEditor from "../modular/social/ReelEditor";
 import PublishPanel from "../modular/social/PublishPanel";
 import SeoPanel from "../modular/social/SeoPanel";
@@ -552,6 +553,12 @@ export function ReviewDrawer({
         onBusyChange={setReelBusy}
       />
       <PublishPanel post={post} canPublish={canPublish} onChanged={onChanged} />
+      <YoutubePublishPanel
+        post={post}
+        canEdit={canEdit && can.edit}
+        canPublish={canPublish}
+        onChanged={onChanged}
+      />
 
       <JobConfirmDialog
         open={confirmPublish}
