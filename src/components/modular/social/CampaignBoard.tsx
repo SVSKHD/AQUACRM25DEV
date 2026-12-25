@@ -15,7 +15,7 @@ import {
   campaignStages,
   type StageTone,
 } from "../../../utils/socialV2";
-import { ReviewDrawer, isWorking } from "../../tabs/SocialPostsTab";
+import { ReviewDrawer, isWorking } from "../../tabs/SocialReviewDrawer";
 
 // Campaigns (Image Studio): every social post still in progress, whatever
 // made it (morning / afternoon / evening blog slots, festival greetings,

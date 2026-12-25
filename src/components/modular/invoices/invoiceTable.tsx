@@ -1,4 +1,5 @@
-import React, { ReactNode, useEffect, useMemo, useState } from "react";
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import useCardMotion from "../../ui/useCardMotion";
 import {
   ArrowDown,
   ArrowUp,
@@ -22,6 +23,8 @@ import {
   LiquidSelect,
 } from "../../ui/liquid";
 import { useDrawerLook } from "../../ui/drawerTheme";
+import { PHONE_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
+import { useDeferredList } from "../../../hooks/useDeferredList";
 
 type CellRenderer<T> = (row: T, index: number) => ReactNode;
 
@@ -119,12 +122,21 @@ const renderCellValue = <T,>(
     ? col.render(row, rowIndex)
     : String(resolveValue(row, col.key) ?? "—");
 
+/**
+ * One row (or card) as its own component: React can pause between rows
+ * while it renders a long list in the background, instead of building
+ * every row in one uninterrupted task.
+ */
+function RowSlot({ render }: { render: () => ReactNode }) {
+  return <>{render()}</>;
+}
+
 export function AquaGenericTable<T>({
   heading,
   subHeading,
   columns,
-  data,
-  isLoading = false,
+  data: incomingData,
+  isLoading: loadingProp = false,
   emptyMessage = "No records found",
   onRowClick,
   actionsLabel = "Actions",
@@ -143,12 +155,28 @@ export function AquaGenericTable<T>({
   cardView = true,
   viewKey,
 }: AquaGenericTableProps<T>) {
+  // The first rows render at background priority (React builds them in
+  // slices between frames), so opening a screen never freezes the page or
+  // its enter motion; later changes are immediate (only one page of rows
+  // renders). Until the first rows are ready the skeleton stays, so nothing
+  // flashes "No records".
+  const { shown: data, catchingUp } = useDeferredList(incomingData, 500);
+  const isLoading = loadingProp || catchingUp;
   const canCards = useDrawerLook() === "newui" && cardView;
+  // New-UI cards settle in, and glide when search, sort or filters change
+  // (useCardMotion). Classic never renders them, so this is a no-op there.
+  const cardsRef = useRef<HTMLUListElement>(null);
+  useCardMotion(cardsRef);
   const storageKey = `aquacrm:list-view:${viewKey || heading}`;
   const [listView, setListView] = useState<ListView>(() =>
     readView(storageKey),
   );
   const showCards = canCards && listView === "cards";
+  const phoneQuery = useMediaQuery(PHONE_QUERY);
+  // Without a browser (static rendering) there is no screen size: both.
+  const noScreen = typeof window === "undefined";
+  const showPhone = noScreen || phoneQuery;
+  const showDesktop = noScreen || !phoneQuery;
   const chooseView = (next: ListView) => {
     setListView(next);
     try {
@@ -345,104 +373,111 @@ export function AquaGenericTable<T>({
 
     return (
       <div className="space-y-2.5">
-        {paginatedData.map((row, rowIndex) => {
-          const rowKey = getRowKey(row, rowIndex);
-          const primary = columns[0];
-          const secondary = columns[1];
-          const remaining = columns.slice(2);
-          const isExpanded = expandedRow === rowKey;
+        {paginatedData.map((row, rowIndex) => (
+          <RowSlot
+            key={getRowKey(row, rowIndex)}
+            render={() => {
+              const rowKey = getRowKey(row, rowIndex);
+              const primary = columns[0];
+              const secondary = columns[1];
+              const remaining = columns.slice(2);
+              const isExpanded = expandedRow === rowKey;
 
-          return (
-            <div
-              key={rowKey}
-              role={onRowClick ? "button" : undefined}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`overflow-hidden rounded-[18px] border bg-aqua-card shadow-aqua-card ${
-                isExpanded ? "border-aqua-accsoft2" : "border-aqua-cardbd"
-              } ${onRowClick ? "cursor-pointer" : ""}`}
-            >
-              <div className="flex items-start gap-2.5 py-3.5 pl-4 pr-2.5">
-                {isSelectable && (
-                  <LiquidCheckbox
-                    checked={Boolean(selectedRowIds?.has(rowKey))}
-                    onChange={() => toggleSelection(rowKey)}
-                    onClick={(event) => event.stopPropagation()}
-                    wrapperClassName="mt-1 flex-shrink-0"
-                    ariaLabel={`Select row ${rowIndex + 1}`}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-aqua-tx3">
-                    {primary.header}
-                  </p>
-                  <div className="mt-0.5 truncate text-[13px] font-bold tabular-nums text-aqua-tx">
-                    {renderCellValue(row, primary, rowIndex)}
+              return (
+                <div
+                  key={rowKey}
+                  role={onRowClick ? "button" : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`overflow-hidden rounded-[18px] border bg-aqua-card shadow-aqua-card ${
+                    isExpanded ? "border-aqua-accsoft2" : "border-aqua-cardbd"
+                  } ${onRowClick ? "cursor-pointer" : ""}`}
+                >
+                  <div className="flex items-start gap-2.5 py-3.5 pl-4 pr-2.5">
+                    {isSelectable && (
+                      <LiquidCheckbox
+                        checked={Boolean(selectedRowIds?.has(rowKey))}
+                        onChange={() => toggleSelection(rowKey)}
+                        onClick={(event) => event.stopPropagation()}
+                        wrapperClassName="mt-1 flex-shrink-0"
+                        ariaLabel={`Select row ${rowIndex + 1}`}
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-aqua-tx3">
+                        {primary.header}
+                      </p>
+                      <div className="mt-0.5 truncate text-[13px] font-bold tabular-nums text-aqua-tx">
+                        {renderCellValue(row, primary, rowIndex)}
+                      </div>
+                      {secondary && (
+                        <div className="mt-1.5 min-w-0 text-xs text-aqua-tx2">
+                          <span className="font-semibold uppercase tracking-[0.06em] text-aqua-tx3">
+                            {secondary.header}:{" "}
+                          </span>
+                          <span>
+                            {renderCellValue(row, secondary, rowIndex)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    {hasActions && (
+                      <LiquidIconButton
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleRow(rowKey);
+                        }}
+                        className="aqua-ctl h-11 w-11 flex-shrink-0 text-aqua-tx2"
+                        aria-label={`${actionsLabel} menu`}
+                        aria-expanded={isExpanded}
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                      </LiquidIconButton>
+                    )}
                   </div>
-                  {secondary && (
-                    <div className="mt-1.5 min-w-0 text-xs text-aqua-tx2">
-                      <span className="font-semibold uppercase tracking-[0.06em] text-aqua-tx3">
-                        {secondary.header}:{" "}
-                      </span>
-                      <span>{renderCellValue(row, secondary, rowIndex)}</span>
+
+                  {remaining.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2 px-4 pb-3.5">
+                      {remaining.map((col) => (
+                        <div
+                          key={String(col.key)}
+                          className="min-w-0 rounded-xl bg-aqua-sunk px-3 py-2"
+                        >
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-aqua-tx3">
+                            {col.header}
+                          </p>
+                          <div className="mt-1 min-w-0 truncate text-xs font-semibold tabular-nums text-aqua-tx">
+                            {renderCellValue(row, col, rowIndex)}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
-                </div>
-                {hasActions && (
-                  <LiquidIconButton
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleRow(rowKey);
-                    }}
-                    className="aqua-ctl h-11 w-11 flex-shrink-0 text-aqua-tx2"
-                    aria-label={`${actionsLabel} menu`}
-                    aria-expanded={isExpanded}
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
+
+                  <AnimatePresence>
+                    {hasActions && isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.18 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="border-t border-aqua-line bg-aqua-sunk px-4 pb-4 pt-3">
+                          {renderActions(row, true)}
+                        </div>
+                      </motion.div>
                     )}
-                  </LiquidIconButton>
-                )}
-              </div>
-
-              {remaining.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 px-4 pb-3.5">
-                  {remaining.map((col) => (
-                    <div
-                      key={String(col.key)}
-                      className="min-w-0 rounded-xl bg-aqua-sunk px-3 py-2"
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-aqua-tx3">
-                        {col.header}
-                      </p>
-                      <div className="mt-1 min-w-0 truncate text-xs font-semibold tabular-nums text-aqua-tx">
-                        {renderCellValue(row, col, rowIndex)}
-                      </div>
-                    </div>
-                  ))}
+                  </AnimatePresence>
                 </div>
-              )}
-
-              <AnimatePresence>
-                {hasActions && isExpanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="border-t border-aqua-line bg-aqua-sunk px-4 pb-4 pt-3">
-                      {renderActions(row, true)}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+              );
+            }}
+          />
+        ))}
       </div>
     );
   };
@@ -467,52 +502,57 @@ export function AquaGenericTable<T>({
     if (filteredData.length === 0) return renderEmpty(true);
     const [primary, ...rest] = columns;
     return (
-      <ul className="aqua-gcards" aria-label={heading}>
-        {paginatedData.map((row, rowIndex) => {
-          const rowKey = getRowKey(row, rowIndex);
-          const isSelected = Boolean(selectedRowIds?.has(rowKey));
-          return (
-            <li
-              key={rowKey}
-              aria-selected={isSelectable ? isSelected : undefined}
-              className={`aqua-gcard${onRowClick ? " is-clickable" : ""}${
-                isSelected ? " is-selected" : ""
-              }`}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-            >
-              <div className="aqua-gcard-head">
-                {isSelectable && (
-                  <span onClick={(event) => event.stopPropagation()}>
-                    <LiquidCheckbox
-                      checked={isSelected}
-                      onChange={() => toggleSelection(rowKey)}
-                      onClick={(event) => event.stopPropagation()}
-                      ariaLabel={`Select row ${rowIndex + 1}`}
-                    />
-                  </span>
-                )}
-                <div className="aqua-gcard-title">
-                  {renderCellValue(row, primary, rowIndex)}
-                </div>
-              </div>
-              {rest.length > 0 && (
-                <dl className="aqua-gcard-fields">
-                  {rest.map((col) => (
-                    <div key={String(col.key)}>
-                      <dt>{col.header}</dt>
-                      <dd>{renderCellValue(row, col, rowIndex)}</dd>
+      <ul ref={cardsRef} className="aqua-gcards" aria-label={heading}>
+        {paginatedData.map((row, rowIndex) => (
+          <RowSlot
+            key={getRowKey(row, rowIndex)}
+            render={() => {
+              const rowKey = getRowKey(row, rowIndex);
+              const isSelected = Boolean(selectedRowIds?.has(rowKey));
+              return (
+                <li
+                  key={rowKey}
+                  aria-selected={isSelectable ? isSelected : undefined}
+                  className={`aqua-gcard${onRowClick ? " is-clickable" : ""}${
+                    isSelected ? " is-selected" : ""
+                  }`}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                >
+                  <div className="aqua-gcard-head">
+                    {isSelectable && (
+                      <span onClick={(event) => event.stopPropagation()}>
+                        <LiquidCheckbox
+                          checked={isSelected}
+                          onChange={() => toggleSelection(rowKey)}
+                          onClick={(event) => event.stopPropagation()}
+                          ariaLabel={`Select row ${rowIndex + 1}`}
+                        />
+                      </span>
+                    )}
+                    <div className="aqua-gcard-title">
+                      {renderCellValue(row, primary, rowIndex)}
                     </div>
-                  ))}
-                </dl>
-              )}
-              {rowFooter ? (
-                <div className="aqua-gcard-foot">{rowFooter(row)}</div>
-              ) : hasActions ? (
-                <div className="aqua-gcard-foot">{renderActions(row)}</div>
-              ) : null}
-            </li>
-          );
-        })}
+                  </div>
+                  {rest.length > 0 && (
+                    <dl className="aqua-gcard-fields">
+                      {rest.map((col) => (
+                        <div key={String(col.key)}>
+                          <dt>{col.header}</dt>
+                          <dd>{renderCellValue(row, col, rowIndex)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {rowFooter ? (
+                    <div className="aqua-gcard-foot">{rowFooter(row)}</div>
+                  ) : hasActions ? (
+                    <div className="aqua-gcard-foot">{renderActions(row)}</div>
+                  ) : null}
+                </li>
+              );
+            }}
+          />
+        ))}
       </ul>
     );
   };
@@ -587,256 +627,283 @@ export function AquaGenericTable<T>({
         </div>
       </div>
 
-      <div className="block p-3 md:hidden">{renderMobileCards()}</div>
+      {/* Only the layout on screen is rendered (phone cards or the
+          desktop table / cards), not both hidden by CSS. */}
+      {showPhone && (
+        <div className="block p-3 md:hidden">{renderMobileCards()}</div>
+      )}
 
-      {showCards && (
+      {showCards && showDesktop && (
         <div className="hidden p-3 md:block">{renderDesktopCards()}</div>
       )}
 
-      <div className={showCards ? "hidden" : "hidden overflow-x-auto md:block"}>
-        <table className="w-full min-w-[900px] table-auto border-collapse">
-          <thead className="border-b border-aqua-line bg-aqua-sunk">
-            <tr>
-              {isSelectable && (
-                <th className="w-12 py-2.5 pl-5 pr-0 text-left">
-                  <LiquidCheckbox
-                    checked={allVisibleSelected}
-                    indeterminate={someVisibleSelected}
-                    onChange={toggleAllVisible}
-                    ariaLabel="Select all visible rows"
-                  />
-                </th>
-              )}
-              {columns.map((col) => {
-                const key = String(col.key);
-                const direction = sort?.key === key ? sort.direction : null;
-                const right = col.align === "right";
-                return (
-                  <th
-                    key={key}
-                    aria-sort={
-                      direction === "asc"
-                        ? "ascending"
-                        : direction === "desc"
-                          ? "descending"
-                          : undefined
-                    }
-                    className={`whitespace-nowrap ${headerCell} ${right ? "text-right" : "text-left"} ${col.headerClassName ?? ""}`}
-                  >
-                    {col.sortValue ? (
-                      <LiquidButton
-                        type="button"
-                        variant="ghost"
-                        onClick={() => toggleSort(key)}
-                        className={`!-mx-1 !min-h-0 !gap-1 !rounded-md !border-transparent !bg-transparent !px-1 !py-0.5 !text-[11px] !font-semibold uppercase !tracking-[0.08em] !shadow-none hover:!translate-y-0 hover:!scale-100 hover:!bg-aqua-ctlhov ${
-                          direction
-                            ? "!text-aqua-acctx"
-                            : "!text-aqua-tx3 hover:!text-aqua-tx"
-                        }`}
-                      >
-                        {col.header}
-                        {direction === "asc" ? (
-                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : direction === "desc" ? (
-                          <ArrowDown
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <ArrowUpDown
-                            className="h-3.5 w-3.5 opacity-45"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </LiquidButton>
-                    ) : (
-                      col.header
-                    )}
-                  </th>
-                );
-              })}
-              {hasActionColumn && (
-                <th
-                  className={`whitespace-nowrap ${headerCell} !pr-5 text-right`}
-                >
-                  {actionsLabel}
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              [0, 1, 2, 3, 4, 5].map((item) => (
-                <tr
-                  key={item}
-                  aria-busy="true"
-                  className="border-t border-aqua-line first:border-t-0"
-                >
-                  {isSelectable && (
-                    <td className="py-3.5 pl-5">
-                      <span className="aqua-skeleton h-[18px] w-[18px]" />
-                    </td>
-                  )}
-                  {columns.map((col) => (
-                    <td key={String(col.key)} className="px-4 py-3.5">
-                      <span className="aqua-skeleton h-2.5 w-[70%]" />
-                      <span className="aqua-skeleton mt-1.5 h-2 w-[45%]" />
-                    </td>
-                  ))}
-                  {hasActionColumn && (
-                    <td className="py-3.5 pr-5">
-                      <span className="aqua-skeleton ml-auto h-7 w-[84px] !rounded-[10px]" />
-                    </td>
-                  )}
-                </tr>
-              ))
-            ) : filteredData.length === 0 ? (
+      {showDesktop && (
+        <div
+          className={showCards ? "hidden" : "hidden overflow-x-auto md:block"}
+        >
+          <table className="w-full min-w-[900px] table-auto border-collapse">
+            <thead className="border-b border-aqua-line bg-aqua-sunk">
               <tr>
-                <td colSpan={colSpan}>{renderEmpty()}</td>
-              </tr>
-            ) : (
-              paginatedData.map((row, rowIndex) => {
-                const rowKey = getRowKey(row, rowIndex);
-                const isExpanded = expandedRow === rowKey;
-                const isSelected = Boolean(selectedRowIds?.has(rowKey));
-
-                return (
-                  <React.Fragment key={rowKey}>
-                    <tr
-                      aria-selected={isSelectable ? isSelected : undefined}
-                      className={`aqua-row border-t border-aqua-line first:border-t-0 ${
-                        onRowClick ? "aqua-row-clickable cursor-pointer" : ""
-                      }`}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                {isSelectable && (
+                  <th className="w-12 py-2.5 pl-5 pr-0 text-left">
+                    <LiquidCheckbox
+                      checked={allVisibleSelected}
+                      indeterminate={someVisibleSelected}
+                      onChange={toggleAllVisible}
+                      ariaLabel="Select all visible rows"
+                    />
+                  </th>
+                )}
+                {columns.map((col) => {
+                  const key = String(col.key);
+                  const direction = sort?.key === key ? sort.direction : null;
+                  const right = col.align === "right";
+                  return (
+                    <th
+                      key={key}
+                      aria-sort={
+                        direction === "asc"
+                          ? "ascending"
+                          : direction === "desc"
+                            ? "descending"
+                            : undefined
+                      }
+                      className={`whitespace-nowrap ${headerCell} ${right ? "text-right" : "text-left"} ${col.headerClassName ?? ""}`}
                     >
-                      {isSelectable && (
-                        // The click toggles the box; letting it reach the row
-                        // would toggle the row selection back.
-                        <td
-                          className="w-12 py-3.5 pl-5 pr-0 align-top"
-                          onClick={(event) => event.stopPropagation()}
+                      {col.sortValue ? (
+                        <LiquidButton
+                          type="button"
+                          variant="ghost"
+                          onClick={() => toggleSort(key)}
+                          className={`!-mx-1 !min-h-0 !gap-1 !rounded-md !border-transparent !bg-transparent !px-1 !py-0.5 !text-[11px] !font-semibold uppercase !tracking-[0.08em] !shadow-none hover:!translate-y-0 hover:!scale-100 hover:!bg-aqua-ctlhov ${
+                            direction
+                              ? "!text-aqua-acctx"
+                              : "!text-aqua-tx3 hover:!text-aqua-tx"
+                          }`}
                         >
-                          <LiquidCheckbox
-                            checked={isSelected}
-                            onChange={() => toggleSelection(rowKey)}
-                            onClick={(event) => event.stopPropagation()}
-                            ariaLabel={`Select row ${rowIndex + 1}`}
-                          />
-                        </td>
+                          {col.header}
+                          {direction === "asc" ? (
+                            <ArrowUp
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          ) : direction === "desc" ? (
+                            <ArrowDown
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ArrowUpDown
+                              className="h-3.5 w-3.5 opacity-45"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </LiquidButton>
+                      ) : (
+                        col.header
                       )}
-                      {columns.map((col) => (
-                        <td
-                          key={String(col.key)}
-                          className={`${col.wrap ? "" : "max-w-[240px]"} px-4 py-3.5 align-top text-[13px] leading-[18px] tabular-nums text-aqua-tx ${
-                            col.align === "right" ? "text-right" : ""
-                          } ${col.className ?? ""}`}
-                        >
-                          <div
-                            className={
-                              col.wrap
-                                ? "min-w-0 break-words"
-                                : "min-w-0 truncate"
+                    </th>
+                  );
+                })}
+                {hasActionColumn && (
+                  <th
+                    className={`whitespace-nowrap ${headerCell} !pr-5 text-right`}
+                  >
+                    {actionsLabel}
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                [0, 1, 2, 3, 4, 5].map((item) => (
+                  <tr
+                    key={item}
+                    aria-busy="true"
+                    className="border-t border-aqua-line first:border-t-0"
+                  >
+                    {isSelectable && (
+                      <td className="py-3.5 pl-5">
+                        <span className="aqua-skeleton h-[18px] w-[18px]" />
+                      </td>
+                    )}
+                    {columns.map((col) => (
+                      <td key={String(col.key)} className="px-4 py-3.5">
+                        <span className="aqua-skeleton h-2.5 w-[70%]" />
+                        <span className="aqua-skeleton mt-1.5 h-2 w-[45%]" />
+                      </td>
+                    ))}
+                    {hasActionColumn && (
+                      <td className="py-3.5 pr-5">
+                        <span className="aqua-skeleton ml-auto h-7 w-[84px] !rounded-[10px]" />
+                      </td>
+                    )}
+                  </tr>
+                ))
+              ) : filteredData.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan}>{renderEmpty()}</td>
+                </tr>
+              ) : (
+                paginatedData.map((row, rowIndex) => (
+                  <RowSlot
+                    key={getRowKey(row, rowIndex)}
+                    render={() => {
+                      const rowKey = getRowKey(row, rowIndex);
+                      const isExpanded = expandedRow === rowKey;
+                      const isSelected = Boolean(selectedRowIds?.has(rowKey));
+
+                      return (
+                        <React.Fragment key={rowKey}>
+                          <tr
+                            aria-selected={
+                              isSelectable ? isSelected : undefined
+                            }
+                            className={`aqua-row border-t border-aqua-line first:border-t-0 ${
+                              onRowClick
+                                ? "aqua-row-clickable cursor-pointer"
+                                : ""
+                            }`}
+                            onClick={
+                              onRowClick ? () => onRowClick(row) : undefined
                             }
                           >
-                            {renderCellValue(row, col, rowIndex)}
-                          </div>
-                        </td>
-                      ))}
-                      {hasActionColumn && (
-                        <td className="py-3.5 pl-4 pr-5 text-right align-top">
-                          <LiquidButton
-                            type="button"
-                            variant="soft"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleRow(rowKey);
-                            }}
-                            aria-expanded={isExpanded}
-                            className="aqua-ctl !min-h-8 !gap-1.5 !py-0 !pl-3 !pr-2.5 text-xs"
-                          >
-                            <span>{actionsLabel}</span>
-                            {isExpanded ? (
-                              <ChevronUp className="h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronDown className="h-3.5 w-3.5" />
+                            {isSelectable && (
+                              // The click toggles the box; letting it reach the row
+                              // would toggle the row selection back.
+                              <td
+                                className="w-12 py-3.5 pl-5 pr-0 align-top"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <LiquidCheckbox
+                                  checked={isSelected}
+                                  onChange={() => toggleSelection(rowKey)}
+                                  onClick={(event) => event.stopPropagation()}
+                                  ariaLabel={`Select row ${rowIndex + 1}`}
+                                />
+                              </td>
                             )}
-                          </LiquidButton>
-                        </td>
-                      )}
-                    </tr>
-                    {rowFooter && (
-                      <tr
-                        className="aqua-row-footer"
-                        aria-selected={isSelectable ? isSelected : undefined}
-                      >
-                        <td colSpan={colSpan} className="px-5 pb-2.5 pt-0">
-                          {rowFooter(row)}
-                        </td>
-                      </tr>
-                    )}
-                    {hasActions && actionsBelowRow && (
-                      <tr className="bg-aqua-sunk">
-                        <td colSpan={colSpan} className="px-5 py-2">
-                          <div className="flex min-h-10 flex-wrap items-center gap-2">
-                            <LiquidButton
-                              type="button"
-                              variant="soft"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                toggleRow(rowKey);
-                              }}
-                              className="aqua-ctl sticky left-4 !min-h-8 !py-0 !pl-3 !pr-2.5 text-xs"
-                              aria-expanded={isExpanded}
-                            >
-                              <span>{actionsLabel}</span>
-                              {isExpanded ? (
-                                <ChevronUp className="h-3.5 w-3.5" />
-                              ) : (
-                                <ChevronDown className="h-3.5 w-3.5" />
-                              )}
-                            </LiquidButton>
-                            <AnimatePresence>
-                              {isExpanded && (
-                                <motion.div
-                                  initial={{ opacity: 0, x: -8 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -8 }}
-                                  transition={{ duration: 0.16 }}
+                            {columns.map((col) => (
+                              <td
+                                key={String(col.key)}
+                                className={`${col.wrap ? "" : "max-w-[240px]"} px-4 py-3.5 align-top text-[13px] leading-[18px] tabular-nums text-aqua-tx ${
+                                  col.align === "right" ? "text-right" : ""
+                                } ${col.className ?? ""}`}
+                              >
+                                <div
+                                  className={
+                                    col.wrap
+                                      ? "min-w-0 break-words"
+                                      : "min-w-0 truncate"
+                                  }
                                 >
-                                  {renderActions(row)}
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                    <AnimatePresence>
-                      {hasActionColumn && isExpanded && (
-                        <tr className="bg-aqua-sunk">
-                          <td colSpan={colSpan} className="p-0">
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: "auto", opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.18 }}
-                              className="overflow-hidden"
+                                  {renderCellValue(row, col, rowIndex)}
+                                </div>
+                              </td>
+                            ))}
+                            {hasActionColumn && (
+                              <td className="py-3.5 pl-4 pr-5 text-right align-top">
+                                <LiquidButton
+                                  type="button"
+                                  variant="soft"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleRow(rowKey);
+                                  }}
+                                  aria-expanded={isExpanded}
+                                  className="aqua-ctl !min-h-8 !gap-1.5 !py-0 !pl-3 !pr-2.5 text-xs"
+                                >
+                                  <span>{actionsLabel}</span>
+                                  {isExpanded ? (
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                  )}
+                                </LiquidButton>
+                              </td>
+                            )}
+                          </tr>
+                          {rowFooter && (
+                            <tr
+                              className="aqua-row-footer"
+                              aria-selected={
+                                isSelectable ? isSelected : undefined
+                              }
                             >
-                              <div className="border-t border-dashed border-aqua-line px-5 pb-3 pt-2.5">
-                                {renderActions(row)}
-                              </div>
-                            </motion.div>
-                          </td>
-                        </tr>
-                      )}
-                    </AnimatePresence>
-                  </React.Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                              <td
+                                colSpan={colSpan}
+                                className="px-5 pb-2.5 pt-0"
+                              >
+                                {rowFooter(row)}
+                              </td>
+                            </tr>
+                          )}
+                          {hasActions && actionsBelowRow && (
+                            <tr className="bg-aqua-sunk">
+                              <td colSpan={colSpan} className="px-5 py-2">
+                                <div className="flex min-h-10 flex-wrap items-center gap-2">
+                                  <LiquidButton
+                                    type="button"
+                                    variant="soft"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      toggleRow(rowKey);
+                                    }}
+                                    className="aqua-ctl sticky left-4 !min-h-8 !py-0 !pl-3 !pr-2.5 text-xs"
+                                    aria-expanded={isExpanded}
+                                  >
+                                    <span>{actionsLabel}</span>
+                                    {isExpanded ? (
+                                      <ChevronUp className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <ChevronDown className="h-3.5 w-3.5" />
+                                    )}
+                                  </LiquidButton>
+                                  <AnimatePresence>
+                                    {isExpanded && (
+                                      <motion.div
+                                        initial={{ opacity: 0, x: -8 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: -8 }}
+                                        transition={{ duration: 0.16 }}
+                                      >
+                                        {renderActions(row)}
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                          <AnimatePresence>
+                            {hasActionColumn && isExpanded && (
+                              <tr className="bg-aqua-sunk">
+                                <td colSpan={colSpan} className="p-0">
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.18 }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="border-t border-dashed border-aqua-line px-5 pb-3 pt-2.5">
+                                      {renderActions(row)}
+                                    </div>
+                                  </motion.div>
+                                </td>
+                              </tr>
+                            )}
+                          </AnimatePresence>
+                        </React.Fragment>
+                      );
+                    }}
+                  />
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
       {!isLoading && filteredData.length > 0 && (
         <div className="flex flex-col gap-3 border-t border-aqua-line px-4 py-3 text-xs sm:flex-row sm:items-center sm:px-5">
           <p className="font-semibold tabular-nums text-aqua-tx3">

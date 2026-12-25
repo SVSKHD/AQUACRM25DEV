@@ -9,10 +9,11 @@ import {
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import {
   Ellipsis,
-  History,
+  Keyboard,
   Lock,
   LogOut,
   Moon,
+  Palette,
   Search,
   ShieldCheck,
   Sun,
@@ -23,8 +24,6 @@ import { useTheme } from "../contexts/ThemeContext";
 import CrmPanelErrorBoundary from "../components/CrmPanelErrorBoundary";
 import CommandPalette, { type PaletteItem } from "./CommandPalette";
 import WorkspacePanel from "./WorkspacePanel";
-import { newToLegacyPath } from "./legacyRoutes";
-import { setUiPreference } from "./uiPreference";
 import { isSubtabAllowed, useWorkspaceGates } from "./useWorkspaceGates";
 import {
   DEFAULT_PATH,
@@ -35,11 +34,37 @@ import {
   type Workspace,
 } from "./workspaces";
 import { DrawerLookContext } from "../components/ui/drawerTheme";
+import KeyboardShortcutsDialog from "../components/KeyboardShortcutsDialog";
+import ThemePicker, { ThemePreviewBar } from "./ThemePicker";
+import GlassFieldPopovers from "./GlassFieldPopovers";
+import TaskWatcher from "./notifications/TaskWatcher";
+import {
+  NotificationBell,
+  NotificationToasts,
+} from "./notifications/Notifications";
+import useNavHotkeys, { menuArrowKeyHandler } from "../hooks/useNavHotkeys";
+import { lastScreenPath, lastSubtab, rememberScreen } from "./resume";
+import useChangeMotion, {
+  prefersReducedMotion,
+} from "../components/ui/useChangeMotion";
+
+/** Position of a screen in menu order, to tell which way a switch goes. */
+const screenOrder = (workspaceId?: string, subtabId?: string) => {
+  const wsIndex = WORKSPACES.findIndex((ws) => ws.id === workspaceId);
+  if (wsIndex < 0) return -1;
+  const subIndex = WORKSPACES[wsIndex].subtabs.findIndex(
+    (item) => item.id === subtabId,
+  );
+  return wsIndex * 100 + Math.max(0, subIndex);
+};
 import "./newui.css";
+import { VersionBadge } from "./VersionBadge";
 import "./drawers.css";
 import "./dialogs.css";
 import "./drawerContents.css";
 import "./tableCards.css";
+import "./cardMotion.css";
+import "./glassControls.css";
 
 /*
  * New UI shell (from the "Aquakart CRM prototype 1" design): floating glass
@@ -98,12 +123,14 @@ export default function NewApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Themes: the drawer, or a full-screen preview with its bar (ThemePicker).
+  const [themes, setThemes] = useState<"closed" | "open" | "preview">("closed");
+  const closeThemes = useCallback(() => setThemes("closed"), []);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const profileRef = useClickAway(profileOpen, closeProfile);
   const moreRef = useClickAway(moreOpen, closeMore);
-
-  useEffect(() => setUiPreference("new"), []);
 
   const workspace = findWorkspace(workspaceId);
   const subtab = findSubtab(workspace, subtabId);
@@ -121,14 +148,62 @@ export default function NewApp() {
     [visibleSubtabs],
   );
 
-  const openClassic = useCallback(() => {
-    setUiPreference("classic");
-    navigate(
-      workspace && subtab
-        ? newToLegacyPath(workspace.id, subtab.id, location.search)
-        : "/dashboard",
-    );
-  }, [location.search, navigate, subtab, workspace]);
+  // The dock reopens the sub-tab last used in that workspace (resume.ts),
+  // unless the login can no longer open it.
+  const resumePath = useCallback(
+    (ws: Workspace) => {
+      const id = lastSubtab(ws.id);
+      const item = id
+        ? visibleSubtabs(ws).find((entry) => entry.id === id)
+        : undefined;
+      return item ? appPath(ws.id, item.id) : firstPath(ws);
+    },
+    [firstPath, visibleSubtabs],
+  );
+
+  // Screen switch: the new screen fades in from the side it came from
+  // (a later tab or workspace from the right). Enter only, nothing remounts.
+  const screenRef = useRef<HTMLDivElement>(null);
+  const subtabsRef = useRef<HTMLElement>(null);
+  const order = screenOrder(workspace?.id, subtab?.id);
+  const previousOrder = useRef(order);
+  useChangeMotion(screenRef, `${workspace?.id}/${subtab?.id}`, () => {
+    const before = previousOrder.current;
+    previousOrder.current = order;
+    if (before < 0 || order < 0 || before === order) return null;
+    return { opacity: 0, x: order > before ? 10 : -10 };
+  });
+
+  // Keep the current sub-tab in view when the row scrolls sideways (phones),
+  // e.g. after [ or ].
+  useEffect(() => {
+    const row = subtabsRef.current;
+    const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !current || row.scrollWidth <= row.clientWidth) return;
+    const rowBox = row.getBoundingClientRect();
+    const box = current.getBoundingClientRect();
+    const left = box.left - rowBox.left + row.scrollLeft;
+    const right = left + box.width;
+    const target =
+      left < row.scrollLeft
+        ? left - 8
+        : right > row.scrollLeft + row.clientWidth
+          ? right - row.clientWidth + 8
+          : null;
+    if (target === null) return;
+    row.scrollTo({
+      left: target,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [workspace?.id, subtab?.id]);
+
+  const screenAllowed =
+    Boolean(workspace && subtab) &&
+    (subtab?.gate ? gates[subtab.gate] === true : true);
+  useEffect(() => {
+    if (workspace && subtab && screenAllowed)
+      rememberScreen(workspace.id, subtab.id);
+  }, [workspace, subtab, screenAllowed]);
 
   const go = useCallback((path: string) => navigate(path), [navigate]);
 
@@ -162,6 +237,43 @@ export default function NewApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, lock]);
 
+  // Alt ↑/↓ and Alt 1–8: workspaces in dock order; [ and ]: sub-tabs;
+  // ?: shortcuts manual (hooks/useNavHotkeys.ts).
+  const dockList = useMemo(() => WORKSPACES.filter((ws) => ws.inDock), []);
+  const stepWorkspace = (step: -1 | 1) => {
+    if (!workspace) return;
+    const index = dockList.findIndex((ws) => ws.id === workspace.id);
+    const next =
+      index < 0
+        ? step === 1
+          ? 0
+          : dockList.length - 1
+        : (index + step + dockList.length) % dockList.length;
+    go(resumePath(dockList[next]));
+  };
+  const stepSubtab = (step: -1 | 1) => {
+    if (!workspace || !subtab) return;
+    const list = visibleSubtabs(workspace);
+    if (list.length < 2) return;
+    const index = Math.max(
+      0,
+      list.findIndex((item) => item.id === subtab.id),
+    );
+    const next = list[(index + step + list.length) % list.length];
+    go(appPath(workspace.id, next.id));
+  };
+  useNavHotkeys({
+    onPrevMain: () => stepWorkspace(-1),
+    onNextMain: () => stepWorkspace(1),
+    onJumpMain: (index) => {
+      const ws = dockList[index];
+      if (ws) go(resumePath(ws));
+    },
+    onPrevSub: () => stepSubtab(-1),
+    onNextSub: () => stepSubtab(1),
+    onHelp: () => setShortcutsOpen(true),
+  });
+
   const paletteItems = useMemo<PaletteItem[]>(() => {
     const screens: PaletteItem[] = WORKSPACES.flatMap((ws) =>
       visibleSubtabs(ws).map((item) => ({
@@ -192,12 +304,21 @@ export default function NewApp() {
         run: toggleTheme,
       },
       {
-        id: "classic",
+        id: "themes",
         group: "Commands",
-        label: "Open this screen in the classic UI",
-        icon: History,
-        keywords: "old classic switch",
-        run: openClassic,
+        label: "Themes",
+        icon: Palette,
+        keywords: "theme colour color palette light dark colourful appearance",
+        run: () => setThemes("open"),
+      },
+      {
+        id: "shortcuts",
+        group: "Commands",
+        label: "Keyboard shortcuts",
+        icon: Keyboard,
+        hint: "?",
+        keywords: "keys hotkeys help manual arrows",
+        run: () => setShortcutsOpen(true),
       },
       {
         id: "lock",
@@ -216,9 +337,17 @@ export default function NewApp() {
       },
     ];
     return [...screens, ...commands];
-  }, [go, lock, openClassic, signOut, theme, toggleTheme, visibleSubtabs]);
+  }, [go, lock, signOut, theme, toggleTheme, visibleSubtabs]);
 
-  if (!workspace) return <Navigate to={DEFAULT_PATH} replace />;
+  // /app alone reopens the last screen (resume.ts); an unknown workspace goes
+  // Home.
+  if (!workspace)
+    return (
+      <Navigate
+        to={(!workspaceId && lastScreenPath()) || DEFAULT_PATH}
+        replace
+      />
+    );
   if (!subtab) return <Navigate to={firstPath(workspace)} replace />;
 
   const gate = subtab.gate ? gates[subtab.gate] : true;
@@ -254,6 +383,7 @@ export default function NewApp() {
             >
               <img src="/aquakart.png" alt="" />
             </Link>
+            <VersionBadge />
             <nav aria-label="Breadcrumb" className="nui-crumbs">
               <Link to={firstPath(workspace)}>{workspace.label}</Link>
               <span aria-hidden="true">/</span>
@@ -277,13 +407,29 @@ export default function NewApp() {
               >
                 <Search aria-hidden="true" />
               </button>
+              <NotificationBell />
+              <button
+                type="button"
+                className="nui-icon-btn nui-theme-btn"
+                aria-label="Themes"
+                title="Themes"
+                onClick={() => setThemes("open")}
+              >
+                <Palette aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 className="nui-icon-btn"
                 aria-label={
                   theme === "dark" ? "Use light theme" : "Use dark theme"
                 }
-                onClick={toggleTheme}
+                onClick={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  toggleTheme({
+                    x: box.left + box.width / 2,
+                    y: box.top + box.height / 2,
+                  });
+                }}
               >
                 {theme === "dark" ? (
                   <Sun aria-hidden="true" />
@@ -297,7 +443,7 @@ export default function NewApp() {
                   className="nui-avatar"
                   aria-haspopup="menu"
                   aria-expanded={profileOpen}
-                  aria-label={`Profile: ${user?.email ?? "signed in"}. Lock, sign out and classic UI`}
+                  aria-label={`Profile: ${user?.email ?? "signed in"}. Lock and sign out`}
                   onClick={() => setProfileOpen((open) => !open)}
                 >
                   {initials(user?.email)}
@@ -320,10 +466,21 @@ export default function NewApp() {
                       type="button"
                       onClick={() => {
                         closeProfile();
-                        openClassic();
+                        setThemes("open");
                       }}
                     >
-                      <History aria-hidden="true" /> Classic UI
+                      <Palette aria-hidden="true" /> Themes
+                    </button>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={() => {
+                        closeProfile();
+                        setShortcutsOpen(true);
+                      }}
+                    >
+                      <Keyboard aria-hidden="true" /> Keyboard shortcuts{" "}
+                      <kbd>?</kbd>
                     </button>
                     <hr />
                     <button
@@ -357,8 +514,10 @@ export default function NewApp() {
         <div className="nui-toolbar">
           <LayoutGroup id="nui-subtabs">
             <nav
+              ref={subtabsRef}
               className="nui-subtabs nui-glass"
               aria-label={`${workspace.label} screens`}
+              onKeyDown={menuArrowKeyHandler("a.nui-subtab")}
             >
               {subtabs.map((item) => {
                 const Icon = item.icon;
@@ -397,22 +556,31 @@ export default function NewApp() {
               Checking your access…
             </p>
           ) : (
-            <CrmPanelErrorBoundary resetKey={location.pathname}>
-              <WorkspacePanel workspaceId={workspace.id} subtabId={subtab.id} />
-            </CrmPanelErrorBoundary>
+            <div ref={screenRef}>
+              <CrmPanelErrorBoundary resetKey={location.pathname}>
+                <WorkspacePanel
+                  workspaceId={workspace.id}
+                  subtabId={subtab.id}
+                />
+              </CrmPanelErrorBoundary>
+            </div>
           )}
         </main>
 
         <div className="nui-dock-wrap">
           <LayoutGroup id="nui-dock">
-            <nav className="nui-dock nui-glass" aria-label="Workspaces">
+            <nav
+              className="nui-dock nui-glass"
+              aria-label="Workspaces"
+              onKeyDown={menuArrowKeyHandler("a.nui-dock-btn")}
+            >
               {dockItems.map((ws) => {
                 const Icon = ws.icon;
                 const current = ws.id === workspace.id;
                 return (
                   <Link
                     key={ws.id}
-                    to={firstPath(ws)}
+                    to={resumePath(ws)}
                     className={`nui-dock-btn${PHONE_DOCK.includes(ws.id) ? "" : " is-desktop-only"}`}
                     aria-current={current ? "page" : undefined}
                     aria-label={ws.label}
@@ -461,7 +629,7 @@ export default function NewApp() {
                             }
                             onClick={() => {
                               closeMore();
-                              go(firstPath(ws));
+                              go(resumePath(ws));
                             }}
                           >
                             <Icon aria-hidden="true" /> {ws.label}
@@ -484,6 +652,32 @@ export default function NewApp() {
           </Link>
         </div>
 
+        {/* Mounted only while open: closed, they rebuilt their whole
+            contents on every screen switch. The drawer's exit ghost still
+            animates the close. */}
+        {shortcutsOpen && (
+          <KeyboardShortcutsDialog
+            open
+            onClose={() => setShortcutsOpen(false)}
+            ui="new"
+          />
+        )}
+        <GlassFieldPopovers />
+        <TaskWatcher />
+        <NotificationToasts />
+        {themes === "open" && (
+          <ThemePicker
+            open
+            onClose={closeThemes}
+            onFullPreview={() => setThemes("preview")}
+          />
+        )}
+        {themes === "preview" && (
+          <ThemePreviewBar
+            onBack={() => setThemes("open")}
+            onDone={closeThemes}
+          />
+        )}
         {paletteOpen && (
           <CommandPalette
             items={paletteItems}

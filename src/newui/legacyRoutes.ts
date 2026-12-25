@@ -2,15 +2,12 @@ import {
   DEFAULT_PATH,
   WORKSPACES,
   appPath,
-  findSubtab,
-  findWorkspace,
   type LegacyAddress,
 } from "./workspaces";
 
 /*
- * Maps classic `/dashboard?tab=…` addresses to new-UI paths and back, so old
- * links (bookmarks, navigate() calls inside classic tabs, Quick nav) keep
- * working in the new UI and "Classic UI" opens the same screen.
+ * Maps the old `/dashboard?tab=…` addresses (the removed classic app) to app
+ * paths, so bookmarks and older links keep working.
  */
 
 const RECORD_PARAMS = ["preInvoice", "quotation", "productId", "entityId"];
@@ -63,24 +60,4 @@ export function legacyToNewPath(search: URLSearchParams | string): string {
     }
   }
   return DEFAULT_PATH;
-}
-
-/** New-UI screen → the classic `/dashboard?tab=…` address it came from. */
-export function newToLegacyPath(
-  workspaceId: string,
-  subtabId: string,
-  search: URLSearchParams | string = "",
-): string {
-  const subtab = findSubtab(findWorkspace(workspaceId), subtabId);
-  const address = subtab?.legacy[0];
-  if (!address) return "/dashboard";
-  const params = new URLSearchParams({ tab: address.tab });
-  if (address.view) params.set("view", address.view);
-  const current =
-    typeof search === "string" ? new URLSearchParams(search) : search;
-  const record = current.get("record");
-  if (record && address.tab === "pre-invoices")
-    params.set("preInvoice", record);
-  if (record && address.tab === "quotations") params.set("quotation", record);
-  return `/dashboard?${params.toString()}`;
 }

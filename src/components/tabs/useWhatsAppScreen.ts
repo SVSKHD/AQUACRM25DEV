@@ -130,14 +130,6 @@ export const selectionFromDraft = (draft: TemplateDraft): TemplateSelection => {
   };
 };
 
-export const statusClass = (status?: string) => {
-  if (status === "read" || status === "delivered")
-    return "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300";
-  if (status === "failed")
-    return "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300";
-  return "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/70";
-};
-
 /**
  * Conversations, messages, template sending and status changes for the
  * WhatsApp inbox, shared by the classic WhatsAppTab and the new UI's
@@ -217,8 +209,7 @@ export function useWhatsAppScreen() {
 
     if (!detailResponse.error) {
       const detail = unwrapData(detailResponse.data, "falsy") as
-        | Conversation
-        | undefined;
+        Conversation | undefined;
       if (detail) {
         setSelected(withId(detail));
       }
@@ -291,8 +282,7 @@ export function useWhatsAppScreen() {
     }
     showToast(`Conversation ${status}`, "success");
     const updated = unwrapData(response.data, "falsy") as
-      | Conversation
-      | undefined;
+      Conversation | undefined;
     if (updated) setSelected(withId(updated));
     fetchConversations();
   };

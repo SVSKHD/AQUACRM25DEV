@@ -20,7 +20,7 @@ import {
   StatCard,
   TypeBadge,
 } from "../../components/modular/ai/SiteParts";
-import { PageDetail } from "../../components/modular/ai/SiteDataView";
+import { PageDetail } from "../../components/modular/ai/PageDetail";
 import { SiteUiContext } from "../../components/modular/ai/siteUi";
 import {
   PAGE_TYPE_OPTIONS,
@@ -35,6 +35,8 @@ import type {
 } from "../../utils/siteAnalysis";
 import { useSlashFocus } from "./useSlashFocus";
 import "./seoScreens.css";
+
+import { inr } from "../../utils/intlCache";
 
 /**
  * SEO → Site data in the new UI. Filters, look-ups and Claude fill come
@@ -292,7 +294,7 @@ export default function SiteDataScreen({
 
       <AquaGenericTable
         heading="Pages"
-        subHeading={`${s.rows.length.toLocaleString("en-IN")} of ${analysis.pages.length.toLocaleString("en-IN")} pages · select a row for details`}
+        subHeading={`${inr(s.rows.length)} of ${inr(analysis.pages.length)} pages · select a row for details`}
         columns={columns}
         data={s.rows}
         emptyMessage="No pages match these filters"

@@ -14,7 +14,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { SeoControlDialogs } from "../../components/tabs/SeoTab";
+import { SeoControlDialogs } from "../../components/tabs/SeoControlDialogs";
 import {
   ENTITY_LABELS,
   SEO_STATUS_OPTIONS,
@@ -26,6 +26,8 @@ import {
 } from "../../components/tabs/useSeoControl";
 import "../billing/invoicesScreen.css";
 import "./seoScreens.css";
+
+import { inr } from "../../utils/intlCache";
 
 type Filter = "all" | "complete" | "incomplete" | "missing";
 
@@ -363,7 +365,7 @@ export default function SeoControlScreen() {
             >
               <p className="ni-stat-label">{stat.label}</p>
               <p className={`ni-stat-value ${stat.value ? stat.tone : ""}`}>
-                {s.loading ? "…" : stat.value.toLocaleString("en-IN")}
+                {s.loading ? "…" : inr(stat.value)}
               </p>
             </button>
           </li>

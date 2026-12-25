@@ -33,11 +33,7 @@ export type ItemType =
   | "studio";
 
 export type Platform =
-  | "website"
-  | "instagram"
-  | "instagram_story"
-  | "threads"
-  | "facebook";
+  "website" | "instagram" | "instagram_story" | "threads" | "facebook";
 
 export type Stage =
   | "planned"
@@ -105,20 +101,19 @@ export const STAGE_LABELS: Record<Stage, string> = {
 };
 export const STAGES = Object.keys(STAGE_LABELS) as Stage[];
 
-// Theme-aware status chips (aqua-tone-* in liquidControls.css; they override
-// the .liquid-badge colours).
+// Tone of a status chip: goes next to `ni-chip` (invoicesScreen.css).
 export const STAGE_TONES: Record<Stage, string> = {
-  planned: "aqua-tone-muted",
-  scheduled: "aqua-tone-muted",
-  generating: "aqua-tone-info",
-  rendering: "aqua-tone-info",
-  validating: "aqua-tone-info",
-  awaiting_approval: "aqua-tone-warn",
-  approved: "aqua-tone-info",
-  publishing: "aqua-tone-info",
-  published: "aqua-tone-good",
-  failed: "aqua-tone-bad",
-  cancelled: "aqua-tone-muted line-through",
+  planned: "",
+  scheduled: "",
+  generating: "is-info",
+  rendering: "is-info",
+  validating: "is-info",
+  awaiting_approval: "is-warn",
+  approved: "is-info",
+  publishing: "is-info",
+  published: "is-good",
+  failed: "is-bad",
+  cancelled: "line-through",
 };
 
 export const CERTAINTY_LABELS: Record<Certainty, string> = {

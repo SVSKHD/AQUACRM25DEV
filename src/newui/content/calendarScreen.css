@@ -1,0 +1,1170 @@
+/* Content → Calendar (ncal-*). Builds on invoicesScreen.css (ni-*). The
+   item drawer (components/modular/calendar) uses the ncal-dr-* part. */
+
+.ncal-lede {
+  max-width: 80ch;
+}
+.ncal-refresh {
+  min-width: 118px;
+  justify-content: center;
+}
+.ncal-toggle {
+  min-width: 196px;
+  justify-content: center;
+}
+
+/* ---------- Shared pieces ---------- */
+.ncal-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--theme-card-fill);
+  box-shadow: var(--shadow-1);
+}
+.ncal-dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ncal-dot.is-projected,
+.is-projected > .ncal-dot {
+  opacity: 0.6;
+}
+.ncal-count {
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+  color: var(--neutral);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-note,
+.ncal-none {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ncal-note strong {
+  color: var(--text);
+}
+.ncal-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ncal-link:hover {
+  text-decoration: underline;
+}
+.ncal-loading {
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  margin: 0;
+  color: var(--text-2);
+}
+.ncal-alerts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ncal-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  color: var(--text);
+  font-size: 13px;
+}
+.ni > .ncal-alert {
+  margin-bottom: 12px;
+}
+.ncal-alert svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.ncal-alert.is-bad {
+  background: var(--bad-bg);
+}
+.ncal-alert.is-bad svg {
+  color: var(--bad);
+}
+.ncal-alert.is-warn {
+  background: var(--warn-bg);
+}
+.ncal-alert.is-warn svg {
+  color: var(--warn);
+}
+:is(
+  .ncal-chip,
+  .ncal-row,
+  .ncal-stage-item,
+  .ncal-daynum,
+  .ncal-dayname,
+  .ncal-link,
+  .ncal-pipeline
+):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ---------- Views, period, filters ---------- */
+.ncal-select select {
+  field-sizing: fixed !important;
+  width: 128px;
+}
+.ncal-more {
+  min-width: 126px;
+  justify-content: center;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ncal-filter-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 16px;
+}
+.ncal-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 46px;
+  margin-bottom: 10px;
+}
+.ncal-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ncal-period-label {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.ncal-horizon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.ni .ncal-date input {
+  min-height: 28px;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  outline: none;
+}
+.ncal-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  list-style: none;
+}
+.ncal-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ncal-key-projected {
+  width: 20px;
+  height: 12px;
+  border: 1px dashed var(--text-2);
+  border-radius: 4px;
+}
+
+/* ---------- One entry ---------- */
+.ncal-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.ncal-chip.is-compact {
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.ncal-chip:hover {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+.ncal-chip.is-projected {
+  border-color: var(--line-2);
+  border-style: dashed;
+  background: none;
+  color: var(--text-2);
+}
+.ncal-chip.is-projected:hover {
+  background: var(--control-fill-hover);
+}
+.ncal-chip.is-failed {
+  border-color: transparent;
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.ncal-chip.is-draggable {
+  cursor: grab;
+}
+.ncal-chip.is-draggable:active {
+  cursor: grabbing;
+}
+.ncal-chip-time {
+  flex: none;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ncal-chip.is-failed .ncal-chip-time {
+  color: inherit;
+}
+.ncal-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-cancelled :is(.ncal-chip-title, .ncal-row-title) {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+
+.ncal-fests {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ncal-fest {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--bad);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ncal-fest span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncal-fest svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.ncal-fest.is-off {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+
+/* ---------- Month ---------- */
+.ncal-month {
+  overflow: hidden;
+}
+.ncal-weekdays,
+.ncal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.ncal-weekdays {
+  border-bottom: 1px solid var(--line);
+  background: var(--th-fill);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.ncal-weekdays > div {
+  padding: 8px 0;
+}
+.ncal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 136px;
+  padding: 6px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.ncal-cell:nth-child(7n) {
+  border-right: 0;
+}
+.ncal-cell:nth-last-child(-n + 7) {
+  border-bottom: 0;
+}
+.ncal-cell.is-outside {
+  background: var(--neutral-bg);
+}
+.ncal-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ncal-daynum {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ncal-cell.is-outside .ncal-daynum {
+  color: var(--text-2);
+  font-weight: 400;
+}
+.ncal-daynum:hover {
+  background: var(--control-fill-hover);
+}
+.ncal-cell .ncal-daynum[aria-current="date"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.ncal-cell-items {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ncal-cell-more {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.ncal-cell-dots {
+  display: none;
+}
+
+/* ---------- Week and day ---------- */
+.ncal-week {
+  overflow: hidden;
+}
+.ncal-week-grid {
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+}
+.ncal-week-head {
+  min-width: 0;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--th-fill);
+}
+.ncal-week-head + .ncal-week-head,
+.ncal-slot {
+  border-left: 1px solid var(--line);
+}
+.ncal-dayname {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ncal-dayname:hover {
+  text-decoration: underline;
+}
+.ncal-dayname[aria-current="date"] {
+  color: var(--accent-text);
+}
+.ncal-hour {
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ncal-week-grid > .ncal-hour {
+  padding: 8px;
+}
+.ncal-week-grid > :is(.ncal-hour, .ncal-slot):not(:nth-last-child(-n + 8)) {
+  border-bottom: 1px solid var(--line);
+}
+.ncal-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+}
+.ncal-slot.is-over {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.ncal-week-hint {
+  margin-top: 8px;
+}
+.ncal-week-list {
+  display: none;
+}
+.ncal-week-day {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+}
+.ncal-week-day header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ncal-day > .ncal-none {
+  padding: 32px 16px;
+  font-size: 14px;
+  text-align: center;
+}
+.ncal-day-fests {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ncal-day-hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ncal-day-hours > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 16px;
+}
+.ncal-day-hours > li + li {
+  border-top: 1px solid var(--line);
+}
+.ncal-day-hours .ncal-hour {
+  line-height: 32px;
+}
+.ncal-day-rows {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ncal-day-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.ncal-event {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-event.is-info {
+  color: var(--info);
+}
+.ncal-event.is-warn {
+  color: var(--warn);
+}
+.ncal-event.is-good {
+  color: var(--good);
+}
+
+/* ---------- Rows: agenda, history, overview ---------- */
+.ncal-rows {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ncal-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.ncal-row.has-date {
+  grid-template-columns: 168px minmax(0, 1fr) auto;
+}
+.ncal-row:hover {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+.ncal-row.is-projected {
+  border-color: var(--line-2);
+  border-style: dashed;
+  background: none;
+}
+.ncal-row.is-projected:hover {
+  background: var(--control-fill-hover);
+}
+.ncal-row-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-row.is-projected .ncal-dot {
+  opacity: 0.6;
+}
+.ncal-row-text {
+  min-width: 0;
+}
+.ncal-row-title,
+.ncal-row-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncal-row-title {
+  font-weight: 600;
+}
+.ncal-row-meta,
+.ncal-certainty {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ncal-row-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+.ncal-row-error {
+  width: 16px;
+  height: 16px;
+  color: var(--bad);
+}
+.ncal-failure {
+  margin: 4px 0 2px 14px;
+  padding-left: 10px;
+  border-left: 2px solid var(--bad);
+  color: var(--bad);
+  font-size: 12px;
+}
+.ncal-agenda {
+  display: grid;
+  gap: 18px;
+}
+.ncal-agenda h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Pipeline ---------- */
+.ncal-pipeline {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 2px 2px 12px;
+  overflow-x: auto;
+}
+.ncal-stage {
+  flex: none;
+  width: 248px;
+}
+.ncal-stage header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ncal-stage-items {
+  display: grid;
+  gap: 6px;
+  max-height: 520px;
+  padding: 8px;
+  overflow-y: auto;
+}
+.ncal-stage-items .ncal-none {
+  padding: 4px;
+}
+.ncal-stage-item {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ncal-stage-item:hover {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+.ncal-stage-item.is-projected {
+  border-color: var(--line-2);
+  border-style: dashed;
+  background: none;
+}
+.ncal-stage-type,
+.ncal-stage-time {
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-stage-type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ncal-stage-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Overview and budget ---------- */
+.ncal-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.ncal-stats {
+  margin: 0;
+}
+.ncal-stats .ni-stat {
+  min-height: 0;
+}
+.ncal-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.ncal-block {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+}
+.ncal-blocks > .ncal-block {
+  height: 100%;
+}
+.ncal-block-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Two columns: the state goes under the title so the title keeps its room. */
+.ncal-block .ncal-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ncal-block .ncal-row-time {
+  grid-column: 1;
+}
+.ncal-block .ncal-row-text {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.ncal-block .ncal-row-state {
+  grid-row: 1;
+  grid-column: 2;
+}
+.ncal-open-day {
+  justify-self: start;
+}
+.ncal-needs-date {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--warn);
+  font-size: 12px;
+}
+.ncal-needs-date svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.ncal-festivals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ncal-festivals li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+.ncal-festivals li + li {
+  border-top: 1px solid var(--line);
+}
+.ncal-festivals svg {
+  width: 16px;
+  height: 16px;
+  color: var(--bad);
+}
+.ncal-festival-name {
+  color: var(--text);
+}
+
+.ncal-limits {
+  display: grid;
+  gap: 16px;
+}
+.ncal-limit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-size: 13px;
+}
+.ncal-limit-head span {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ncal-meter {
+  --meter: var(--accent);
+  position: relative;
+  height: 10px;
+  margin: 6px 0 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--neutral-bg);
+}
+.ncal-meter.is-warn {
+  --meter: var(--warn);
+}
+.ncal-meter.is-bad {
+  --meter: var(--bad);
+}
+.ncal-meter span {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.ncal-meter .is-projected {
+  background: color-mix(in srgb, var(--meter) 32%, transparent);
+}
+.ncal-meter .is-used {
+  background: var(--meter);
+}
+.ncal-meter i {
+  position: absolute;
+  inset: 0 auto 0 auto;
+  width: 1px;
+  background: var(--text-2);
+}
+
+.ncal-chart {
+  min-width: 0;
+  margin: 0;
+}
+.ncal-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ncal-chart figcaption strong {
+  flex-basis: 100%;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ncal-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ncal-chart-max {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ncal-chart-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ncal-mark {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+}
+.ncal-mark.is-billed,
+.ncal-mark.is-planned {
+  background: var(--accent);
+}
+.ncal-mark.is-estimate {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ncal-mark.is-reserved {
+  background: var(--neutral);
+}
+.ncal-mark.is-total {
+  height: 2px;
+  background: var(--text);
+}
+.ncal-mark.is-cap {
+  height: 0;
+  border-top: 2px dashed var(--bad);
+  border-radius: 0;
+}
+.ncal-bar.is-billed,
+.ncal-bar.is-planned {
+  fill: var(--accent);
+}
+.ncal-bar.is-estimate {
+  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ncal-bar.is-reserved {
+  fill: var(--neutral);
+}
+.ncal-axis {
+  stroke: var(--line-2);
+}
+.ncal-cap-line {
+  stroke: var(--bad);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+}
+.ncal-total-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.ncal-forecast-days {
+  justify-self: start;
+}
+
+.ncal-breakdowns {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.ncal-breakdown {
+  position: relative;
+  min-width: 0;
+}
+.ncal-breakdown h3 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ncal-breakdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.ncal-breakdown td {
+  padding: 5px 0;
+  vertical-align: middle;
+}
+.ncal-breakdown-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ncal-breakdown-bar {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+}
+.ncal-breakdown :is(.is-amount, .is-count) {
+  padding-left: 10px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ncal-breakdown .is-amount {
+  font-weight: 600;
+}
+.ncal-breakdown .is-count {
+  color: var(--text-2);
+}
+.ncal-unknown {
+  display: block;
+  color: var(--warn);
+  font-weight: 400;
+}
+.ncal-untracked {
+  grid-template-columns: 16px minmax(0, 1fr);
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ncal-untracked svg {
+  width: 16px;
+  height: 16px;
+}
+.ncal-untracked strong {
+  color: var(--text);
+}
+.ncal-untracked p {
+  margin: 0;
+}
+.ncal-untracked ul {
+  margin: 4px 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+
+/* ---------- Item drawer ---------- */
+.ncal-dr {
+  display: grid;
+  gap: 20px;
+  color: var(--text);
+}
+.ncal-dr-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ncal-dr-projected {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ncal-dr-image {
+  width: 100%;
+  max-height: 288px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  object-fit: contain;
+}
+.ncal-dr-failure {
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 13px;
+}
+.ncal-dr-failure p {
+  margin: 0;
+}
+.ncal-dr-facts {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.ncal-dr-facts dt {
+  color: var(--text-2);
+}
+.ncal-dr-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ncal-dr-section {
+  display: grid;
+  gap: 8px;
+}
+.ncal-dr-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ncal-dr-section > p:not(.ncal-note) {
+  margin: 0;
+  font-size: 13px;
+}
+.ncal-dr-lines {
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  list-style: none;
+}
+.ncal-dr-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 5px 0;
+}
+.ncal-dr-lines li + li {
+  border-top: 1px solid var(--line);
+}
+.ncal-dr-lines li > :last-child {
+  text-align: right;
+}
+.ncal-dr-lines.is-history li {
+  grid-template-columns: 132px minmax(0, 1fr);
+}
+.ncal-dr-lines.is-history li > :last-child {
+  text-align: left;
+}
+.ncal-dr-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ncal-dr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ncal-dr-buttons.is-foot {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1100px) {
+  .ncal-filter-panel,
+  .ncal-breakdowns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .ncal-week,
+  .ncal-week-hint {
+    display: none;
+  }
+  .ncal-week-list {
+    display: grid;
+    gap: 10px;
+  }
+}
+@media (max-width: 767px) {
+  .ncal-views .nui-segmented {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ncal-views .nui-segmented button {
+    flex: none;
+  }
+  .ncal-blocks,
+  .ncal-filter-panel,
+  .ncal-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ncal-period-label {
+    font-size: 15px;
+  }
+  .ncal-horizon {
+    margin-left: 0;
+  }
+  .ncal-cell {
+    min-height: 76px;
+    padding: 4px;
+  }
+  .ncal-cell-items,
+  .ncal-cell .ncal-count {
+    display: none;
+  }
+  .ncal-cell-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .ncal-cell-dots .ncal-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .ncal-day-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ncal-day-hours .ncal-hour {
+    line-height: 18px;
+  }
+  .ncal-row,
+  .ncal-row.has-date {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ncal-row .ncal-row-text {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .ncal-row .ncal-row-state {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

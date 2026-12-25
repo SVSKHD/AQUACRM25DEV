@@ -3,7 +3,7 @@ import SalesReportScreen from "./home/SalesReportScreen";
 import GstScreen from "./billing/GstScreen";
 import { useCallback, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { type PaymentFilter } from "../components/tabs/LeadsTab";
+import { type PaymentFilter } from "../components/tabs/LeadDialogs";
 import LeadsScreen from "./sales/LeadsScreen";
 import DealsScreen from "./sales/DealsScreen";
 import ActivitiesScreen from "./sales/ActivitiesScreen";
@@ -11,12 +11,13 @@ import ProductsScreen from "./catalog/ProductsScreen";
 import TaxonomyScreen from "./catalog/TaxonomyScreen";
 import StockScreen from "./catalog/StockScreen";
 import OrdersScreen from "./sales/OrdersScreen";
-import { type CustomerSourceTab } from "../components/tabs/CustomersTab";
+import { type CustomerSourceTab } from "../components/tabs/CustomerDialogs";
 import CustomersScreen from "./customers/CustomersScreen";
 import WhatsAppScreen from "./customers/WhatsAppScreen";
 import BroadcastsScreen from "./customers/BroadcastsScreen";
 import ServiceRemindersScreen from "./customers/ServiceRemindersScreen";
 import SocialPostsScreen from "./social/SocialPostsScreen";
+import PublishingHistoryScreen from "./social/PublishingHistoryScreen";
 import ImageStudioScreen from "./social/ImageStudioScreen";
 import JobsScreen from "./admin/JobsScreen";
 import EnvironmentScreen from "./admin/EnvironmentScreen";
@@ -25,6 +26,7 @@ import CommerceAdminScreen, {
 } from "./admin/CommerceAdminScreen";
 import BlogsScreen from "./content/BlogsScreen";
 import SlotBoardScreen from "./content/SlotBoardScreen";
+import ContentCalendarScreen from "./content/ContentCalendarScreen";
 import AutomationSettingsScreen from "./content/AutomationSettingsScreen";
 import SiteToolsScreen from "./seo/SiteToolsScreen";
 import SeoControlScreen from "./seo/SeoControlScreen";
@@ -166,6 +168,9 @@ export default function WorkspacePanel({
     case "social/posts":
       panel = <SocialPostsScreen />;
       break;
+    case "social/history":
+      panel = <PublishingHistoryScreen />;
+      break;
     case "social/studio":
       panel = <ImageStudioScreen />;
       break;
@@ -180,6 +185,9 @@ export default function WorkspacePanel({
       break;
     case "content/slots":
       panel = <SlotBoardScreen />;
+      break;
+    case "content/calendar":
+      panel = <ContentCalendarScreen />;
       break;
     case "content/assistant":
       panel = <SiteToolsScreen view="chat" />;

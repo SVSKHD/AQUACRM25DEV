@@ -1,0 +1,291 @@
+/*
+ * Themes drawer, theme swatches, the full-screen preview bar and the
+ * theme reveal (ThemePicker.tsx, contexts/ThemeContext.tsx).
+ */
+
+/* Header button: on phones Themes is in the profile menu (room for the
+   breadcrumb). */
+@media (max-width: 640px) {
+  .nui-icon-btn.nui-theme-btn {
+    display: none;
+  }
+}
+
+/* ---------- Drawer ---------- */
+.ntp {
+  display: grid;
+  gap: 22px;
+}
+.ntp-heading {
+  margin: 0 0 10px;
+  font-size: var(--type-title);
+  font-weight: 650;
+  color: var(--text);
+}
+.ntp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ntp-option {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    translate var(--dur-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ntp-option:hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-2);
+  }
+}
+.ntp-option:active {
+  scale: 0.985;
+}
+.ntp-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.ntp-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.ntp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-weight: 650;
+}
+.ntp-desc {
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: var(--type-table);
+  line-height: 1.4;
+}
+.ntp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+.ntp-tag svg {
+  width: 12px;
+  height: 12px;
+}
+.ntp-tag.is-preview {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.ntp-status {
+  margin-right: auto;
+  color: var(--text-2);
+  font-size: var(--type-table);
+}
+
+/* ---------- Swatch: the app in miniature ---------- */
+.ntp-swatch {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--wallpaper, var(--bg));
+  background-size: cover;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ntp-swatch i {
+  display: block;
+}
+.ntp-bar {
+  position: absolute;
+  inset: 7px 7px auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--glass-strong);
+}
+.ntp-logo {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ntp-line {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-2);
+  opacity: 0.6;
+}
+.ntp-line.is-short {
+  width: 26%;
+}
+.ntp-pill {
+  width: 18%;
+  height: 8px;
+  margin-left: auto;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.ntp-card {
+  position: absolute;
+  inset: 30px 7px 28px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--panel-fill, var(--surface));
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ntp-label {
+  color: var(--text-2);
+  font-size: 10px;
+  line-height: 1.2;
+}
+.ntp-figure {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ntp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+.ntp-btn {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.ntp-chip {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+}
+.ntp-chip.is-good {
+  background: var(--good);
+}
+.ntp-chip.is-warn {
+  background: var(--warn);
+}
+.ntp-chip.is-bad {
+  background: var(--bad);
+}
+.ntp-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: flex;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: var(--r-pill);
+  background: var(--glass-strong);
+  transform: translateX(-50%);
+}
+.ntp-dock i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-2);
+  opacity: 0.45;
+}
+.ntp-dock i.is-on {
+  background: var(--accent);
+  opacity: 1;
+}
+
+/* ---------- Full-screen preview bar ---------- */
+.ntp-preview-bar {
+  position: fixed;
+  /* Just above the dock, clear of the header and the sub-tab row. */
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-sheet);
+  color: var(--text);
+  transform: translateX(-50%);
+  animation: ntp-bar-in var(--dur-base) var(--ease-out);
+}
+.ntp-preview-text {
+  margin-right: 4px;
+}
+.ntp-preview-note {
+  color: var(--text-2);
+}
+@keyframes ntp-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* ---------- Theme reveal (View Transitions) ----------
+   The new theme spreads out in a circle from where it was picked. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-reveal::view-transition-new(root) {
+  animation: ntp-reveal 560ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes ntp-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntp-option,
+  .ntp-preview-bar {
+    transition: none;
+    animation: none;
+    translate: none !important;
+    scale: none !important;
+  }
+  html.theme-reveal::view-transition-new(root) {
+    animation: none;
+  }
+}

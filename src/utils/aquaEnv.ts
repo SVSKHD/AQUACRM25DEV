@@ -16,6 +16,12 @@ export type EnvVariable = {
   updatedBy: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /** "server": from the server's own environment, not stored in aqua-env. */
+  source?: "server";
+  /** The server never shows this value (its encryption key). */
+  withheld?: boolean;
+  /** Can only be set on the server (DB_URL, PORT, the encryption key…). */
+  reserved?: boolean;
 };
 
 export type EnvLastLoad = {
@@ -192,6 +198,9 @@ export const normalizeEnvVariable = (raw: unknown): EnvVariable | null => {
     updatedBy: text(item.updatedBy),
     createdAt: text(item.createdAt),
     updatedAt: text(item.updatedAt),
+    ...(item.source === "server" && { source: "server" as const }),
+    ...(item.withheld === true && { withheld: true }),
+    ...(item.reserved === true && { reserved: true }),
   };
 };
 

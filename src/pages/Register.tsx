@@ -20,7 +20,7 @@ export default function Register() {
 
     try {
       await signUp(email, password, fullName);
-      navigate("/dashboard");
+      navigate("/app");
     } catch (err: any) {
       setError(err.message || "Failed to create account");
     } finally {

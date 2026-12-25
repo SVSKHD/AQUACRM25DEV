@@ -10,12 +10,17 @@ import {
 } from "lucide-react";
 import SidebarDialog from "../../ui/SidebarDialog";
 import JobConfirmDialog from "../jobs/JobConfirmDialog";
-import { LiquidBadge, LiquidButton, LiquidInput } from "../../ui/liquid";
+import { LiquidButton, LiquidInput } from "../../ui/liquid";
 import { useToast } from "../../Toast";
 import { contentAutomationService } from "../../../services/contentAutomationService";
 import { contentCalendarService } from "../../../services/contentCalendarService";
 import { socialPostsService } from "../../../services/socialPostsService";
 import { ACTION_ERRORS } from "../../../utils/contentBoard";
+import {
+  studioHref,
+  watchContentJob,
+  watchTask,
+} from "../../../utils/backgroundTasks";
 import {
   CERTAINTY_LABELS,
   COST_PROVIDER_LABELS,
@@ -72,7 +77,7 @@ export const describeChange = (change: PendingChange, timeZone: string) => {
     case "move-occurrence":
       return {
         title: "Move this day's slot?",
-        message: `Generation for "${item.title}" on ${item.date} will start at ${change.prepareAt} with the draft due by ${change.draftBy}. Other days keep the times in Settings → Slots.`,
+        message: `Generation for "${item.title}" on ${item.date} will start at ${change.prepareAt} with the draft due by ${change.draftBy}. Other days keep the times in Automation settings → Slots.`,
         confirm: "Move",
       };
     case "reschedule-post":
@@ -156,9 +161,28 @@ export const applyChange = async (
     action,
     item.rawStatus || "",
   );
-  return result.error
-    ? fail(result)
-    : { ok: true, message: "Done. The calendar updates in a moment." };
+  if (result.error) return fail(result);
+  if (action !== "skip" && item.refs.jobKey && item.type === "studio")
+    watchTask({
+      kind: "studio",
+      key: item.refs.jobKey,
+      label: `Picture: ${item.title}`,
+      href: studioHref(item.refs.jobKey),
+      detail: "Queued",
+    });
+  else if (action !== "skip" && item.refs.jobKey)
+    watchContentJob({
+      key: item.refs.jobKey,
+      kind:
+        item.source === "post" || /instagram|festival/.test(item.type)
+          ? "social"
+          : "slot",
+      title: item.title,
+      topic: null,
+      slot: null,
+      date: item.date,
+    });
+  return { ok: true, message: "Done. The calendar updates in a moment." };
 };
 
 const BASIS_TEXT: Record<string, string> = {
@@ -300,20 +324,18 @@ export default function CalendarItemDrawer({
         title={item?.title || ""}
         description={
           item ? (
-            <span className="flex flex-wrap items-center gap-1.5">
+            <span className="ncal-dr-sub">
               <span
                 aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${TYPE_COLORS[item.type]}`}
+                className={`ncal-dot ${TYPE_COLORS[item.type]}`}
               />
               {TYPE_LABELS[item.type]}
-              <LiquidBadge
-                className={`border text-[11px] ${STAGE_TONES[item.stage]}`}
-              >
+              <span className={`ni-chip ${STAGE_TONES[item.stage]}`}>
                 {STAGE_LABELS[item.stage]}
-              </LiquidBadge>
-              <LiquidBadge className="text-[11px]">
+              </span>
+              <span className="ni-chip">
                 {CERTAINTY_LABELS[item.certainty]}
-              </LiquidBadge>
+              </span>
             </span>
           ) : undefined
         }
@@ -321,9 +343,9 @@ export default function CalendarItemDrawer({
         widthStorageKey="aquacrm:calendar-item-width"
       >
         {item && (
-          <div className="space-y-5">
+          <div className="ncal-dr">
             {item.source === "projected" && (
-              <p className="rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-600 dark:border-white/20 dark:text-white/60">
+              <p className="ncal-dr-projected">
                 Projected from the schedule. Nothing has been made or paid for;
                 times and costs are estimates until the job is created.
               </p>
@@ -332,12 +354,12 @@ export default function CalendarItemDrawer({
               <img
                 src={item.imageUrl}
                 alt={item.title}
-                className="max-h-72 w-full rounded-xl bg-slate-100 object-contain dark:bg-white/5"
+                className="ncal-dr-image"
                 loading="lazy"
               />
             )}
             {item.failure && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-100">
+              <div className="ncal-dr-failure">
                 <p className="font-semibold">
                   Failed{item.failure.stage ? ` at ${item.failure.stage}` : ""}
                   {item.failure.code ? ` (${item.failure.code})` : ""}
@@ -345,36 +367,25 @@ export default function CalendarItemDrawer({
                 <p className="mt-0.5 text-xs">{item.failure.message}</p>
               </div>
             )}
-            <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
+            <dl className="ncal-dr-facts">
               {rows
                 .filter(([, value]) => value)
                 .map(([label, value]) => (
                   <div key={label} className="contents">
-                    <dt className="text-slate-500 dark:text-white/50">
-                      {label}
-                    </dt>
-                    <dd className="min-w-0 break-words text-slate-900 dark:text-white/85">
-                      {value}
-                    </dd>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
                   </div>
                 ))}
             </dl>
 
-            <section aria-label="Cost">
-              <h3 className="mb-1.5 text-sm font-bold text-slate-950 dark:text-white">
-                Cost
-              </h3>
-              <p className="text-sm text-slate-800 dark:text-white/80">
-                {costSummary(item.cost)}
-              </p>
+            <section aria-label="Cost" className="ncal-dr-section">
+              <h3>Cost</h3>
+              <p>{costSummary(item.cost)}</p>
               {item.cost.lines && item.cost.lines.length > 0 && (
-                <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-white/60">
+                <ul className="ncal-dr-lines">
                   {item.cost.lines.map((line, index) => (
-                    <li
-                      key={index}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 border-b border-slate-100 pb-1 last:border-0 dark:border-white/5"
-                    >
-                      <span className="min-w-0">
+                    <li key={index}>
+                      <span>
                         {line.item}
                         {line.model ? ` · ${line.model}` : ""}
                         {line.reason ? ` — ${line.reason}` : ""}
@@ -391,7 +402,7 @@ export default function CalendarItemDrawer({
                 </ul>
               )}
               {item.cost.unavailable.length > 0 && (
-                <p className="mt-1 text-xs text-slate-500 dark:text-white/45">
+                <p className="ncal-note">
                   Not recorded (not counted as $0):{" "}
                   {item.cost.unavailable
                     .map((p) => COST_PROVIDER_LABELS[p] || p)
@@ -402,11 +413,12 @@ export default function CalendarItemDrawer({
             </section>
 
             {actions.includes("move-occurrence") && canManage && (
-              <section aria-label="Times for this day" className="space-y-2">
-                <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                  Times for this day only
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
+              <section
+                aria-label="Times for this day"
+                className="ncal-dr-section"
+              >
+                <h3>Times for this day only</h3>
+                <div className="ncal-dr-times">
                   <LiquidInput
                     type="time"
                     label="Start generating"
@@ -420,7 +432,7 @@ export default function CalendarItemDrawer({
                     onChange={(e) => setDraftBy(e.target.value)}
                   />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="ncal-dr-buttons">
                   <LiquidButton
                     type="button"
                     variant="soft"
@@ -449,10 +461,8 @@ export default function CalendarItemDrawer({
             )}
 
             {actions.includes("reschedule-post") && (
-              <section aria-label="Publish time" className="space-y-2">
-                <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                  Publish time
-                </h3>
+              <section aria-label="Publish time" className="ncal-dr-section">
+                <h3>Publish time</h3>
                 <LiquidInput
                   type="datetime-local"
                   label={`Publish at (${timeZone})`}
@@ -479,16 +489,17 @@ export default function CalendarItemDrawer({
             )}
 
             {item.history && item.history.length > 0 && (
-              <section aria-label="Execution history">
-                <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-slate-950 dark:text-white">
+              <section
+                aria-label="Execution history"
+                className="ncal-dr-section"
+              >
+                <h3>
                   <History className="h-4 w-4" aria-hidden="true" /> History
                 </h3>
-                <ol className="space-y-1 text-xs text-slate-600 dark:text-white/60">
+                <ol className="ncal-dr-lines is-history">
                   {item.history.map((entry, index) => (
-                    <li key={index} className="flex gap-2">
-                      <span className="w-28 shrink-0 tabular-nums">
-                        {dateTimeLabel(entry.at, timeZone)}
-                      </span>
+                    <li key={index}>
+                      <span>{dateTimeLabel(entry.at, timeZone)}</span>
                       <span>
                         {entry.status}
                         {entry.note ? ` — ${entry.note}` : ""}
@@ -499,7 +510,7 @@ export default function CalendarItemDrawer({
               </section>
             )}
 
-            <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
+            <div className="ncal-dr-buttons is-foot">
               {actions.includes("review") && item.refs.postId && (
                 <LiquidButton
                   type="button"
@@ -568,7 +579,7 @@ export default function CalendarItemDrawer({
               )}
             </div>
             {!canManage && item.source !== "post" && (
-              <p className="text-xs text-slate-500 dark:text-white/45">
+              <p className="ncal-note">
                 Changing the schedule needs the settings.manage permission.
               </p>
             )}

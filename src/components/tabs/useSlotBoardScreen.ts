@@ -11,6 +11,7 @@ import {
   type SlotBoard,
 } from "../../utils/contentBoard";
 import type { RequestState } from "../ui/liquid";
+import { watchContentJob } from "../../utils/backgroundTasks";
 
 // Content Automation → Slot board state: the day's board, 30-second refresh,
 // retry / run now / skip (skip asks first) and the open detail / banner
@@ -96,6 +97,7 @@ export function useSlotBoardScreen() {
       : result.data.run && !result.data.run.started
         ? " It starts on the next run (within 5 minutes)."
         : "";
+    if (action !== "skip") watchContentJob(job);
     showToast(`${ACTION_DONE[action]}${extra}`, "success");
     void load(true);
     // The blog job takes a moment; refresh again shortly.

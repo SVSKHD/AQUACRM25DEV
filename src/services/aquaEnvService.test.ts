@@ -6,10 +6,12 @@ const transport = (responses: {
   get?: object;
   put?: object;
   delete?: object;
+  post?: object;
 }) => ({
   get: vi.fn().mockResolvedValue(responses.get ?? {}),
   put: vi.fn().mockResolvedValue(responses.put ?? {}),
   delete: vi.fn().mockResolvedValue(responses.delete ?? {}),
+  post: vi.fn().mockResolvedValue(responses.post ?? {}),
 });
 
 const VARIABLE = {
@@ -25,6 +27,43 @@ const VARIABLE = {
 };
 
 describe("aquaEnvService", () => {
+  it("reveal sends the password in the body and keeps only well-formed rows", async () => {
+    const t = transport({
+      post: {
+        data: {
+          success: true,
+          data: [
+            { key: "SMTP_PASSWORD", value: "fixture-secret", readable: true },
+            { key: "BROKEN", value: null, readable: false },
+            { value: "no key" },
+          ],
+        },
+      },
+    });
+    const result = await createAquaEnvService(t).reveal("pw");
+    expect(t.post).toHaveBeenCalledWith("/env/reveal", { password: "pw" });
+    expect(result.data).toEqual([
+      { key: "SMTP_PASSWORD", value: "fixture-secret", readable: true },
+      { key: "BROKEN", value: null, readable: false },
+    ]);
+  });
+
+  it("reveal passes the server's refusal through", async () => {
+    const t = transport({
+      post: {
+        error: "That password is not right.",
+        status: 403,
+        code: "WRONG_PASSWORD",
+      },
+    });
+    const result = await createAquaEnvService(t).reveal("bad");
+    expect(result).toEqual({
+      error: "That password is not right.",
+      status: 403,
+      code: "WRONG_PASSWORD",
+    });
+  });
+
   it("lists variables and status", async () => {
     const t = transport({
       get: {
@@ -39,6 +78,31 @@ describe("aquaEnvService", () => {
     expect(t.get).toHaveBeenCalledWith("/env");
     expect(result.data?.variables).toHaveLength(1);
     expect(result.data?.status.keyConfigured).toBe(true);
+  });
+
+  it("lists server-only variables separately, skipping stored keys", async () => {
+    const t = transport({
+      get: {
+        data: {
+          success: true,
+          data: [VARIABLE],
+          server: [
+            { ...VARIABLE, key: "SMTP_PASSWORD" },
+            { ...VARIABLE, key: "SERVER_TOKEN", source: "server" },
+            { ...VARIABLE, key: "AQUA_ENV_ENCRYPTION_KEY", withheld: true },
+          ],
+          status: { keyConfigured: true, lastLoad: null },
+        },
+      },
+    });
+    const result = await createAquaEnvService(t).list();
+    expect(
+      result.data?.server.map((v) => [v.key, v.source, !!v.withheld]),
+    ).toEqual([
+      ["SERVER_TOKEN", "server", false],
+      ["AQUA_ENV_ENCRYPTION_KEY", "server", true],
+    ]);
+    expect(result.data?.variables[0].source).toBeUndefined();
   });
 
   it("URL-encodes the key and sends the value only in the body", async () => {

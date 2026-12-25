@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PaymentLinkView, type PaymentLinkViewProps } from "./PaymentLinkPanel";
 import { PaymentLinkUrlBody } from "./PaymentLinkUrlDialog";
 import { MovedToPreInvoiceNote } from "./QuotationPreInvoiceSection";
-import { PreInvoicesNoAccess } from "../../tabs/PreInvoicesTab";
+import { PreInvoicesNoAccess } from "../../tabs/PreInvoiceDialogs";
 import { resolvePreInvoiceAccess } from "../../../hooks/usePreInvoiceAccess";
 import { filterGatedItems } from "../../../utils/permissions";
 import {

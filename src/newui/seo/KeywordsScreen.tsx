@@ -31,7 +31,7 @@ import {
 import {
   KeywordDetail,
   PageRankDetail,
-} from "../../components/modular/ai/SeoView";
+} from "../../components/modular/ai/KeywordDetails";
 import { SiteUiContext } from "../../components/modular/ai/siteUi";
 import {
   KEYWORD_PAGE_TYPE_OPTIONS,
@@ -65,6 +65,8 @@ import type { SeoReadinessItem } from "../../services/seoService";
 import type { KeywordRow, KeywordStatus } from "../../utils/siteAnalysis";
 import { useSlashFocus } from "./useSlashFocus";
 import "./seoScreens.css";
+
+import { inr } from "../../utils/intlCache";
 
 type Segment = "coverage" | "keywords" | "pages";
 
@@ -302,14 +304,14 @@ function CoveragePanel({
       <p className="nkw-legend">
         <span>
           <CheckCircle2 aria-hidden="true" className="nkw-good-icon" />
-          {coverage.filled.toLocaleString("en-IN")} filled
+          {inr(coverage.filled)} filled
         </span>
         <span>
           <XCircle aria-hidden="true" className="nkw-bad-icon" />
-          {coverage.missing.toLocaleString("en-IN")} missing
+          {inr(coverage.missing)} missing
         </span>
         <span>
-          {total.toLocaleString("en-IN")} checks · {coverage.percent}% complete
+          {inr(total)} checks · {coverage.percent}% complete
         </span>
       </p>
 
@@ -861,7 +863,7 @@ function KeywordRankings({
 
       <AquaGenericTable
         heading="Keyword rankings"
-        subHeading={`${k.rows.length.toLocaleString("en-IN")} of ${analysis.keywords.length.toLocaleString("en-IN")} keywords · select a row for its checks`}
+        subHeading={`${inr(k.rows.length)} of ${inr(analysis.keywords.length)} keywords · select a row for its checks`}
         columns={columns}
         data={k.rows}
         emptyMessage={
@@ -1150,7 +1152,7 @@ function PageRankings({
 
       <AquaGenericTable
         heading="Page rankings"
-        subHeading={`${p.rows.length.toLocaleString("en-IN")} of ${p.ranked.length.toLocaleString("en-IN")} pages · report generated ${new Date(readiness.generatedAt).toLocaleString("en-IN")}`}
+        subHeading={`${inr(p.rows.length)} of ${inr(p.ranked.length)} pages · report generated ${new Date(readiness.generatedAt).toLocaleString("en-IN")}`}
         columns={columns}
         data={p.rows}
         emptyMessage="No pages match these filters"

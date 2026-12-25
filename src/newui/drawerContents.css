@@ -9,7 +9,9 @@
  * buttons. Only appearance changes; the markup and behaviour are the
  * classic ones. Classic drawers and dialogs never get these classes.
  *
- * No backdrop blur and no hover lift: these surfaces are opaque and scroll.
+ * Fields are liquid glass (glassControls.css tokens): a translucent theme
+ * fill, a bright top rim and a soft sheen. No backdrop blur and no hover
+ * lift: these surfaces are opaque and scroll.
  */
 
 /* ---------- Fields ---------- */
@@ -30,9 +32,9 @@
 :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
   border-radius: var(--r-input) !important;
   border: 1px solid var(--line-2) !important;
-  background: var(--surface) !important;
+  background: var(--field-sheen), var(--field-fill) !important;
   color: var(--text) !important;
-  box-shadow: 0 1px 2px var(--edge) !important;
+  box-shadow: var(--field-rim) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transform: none !important;
@@ -56,7 +58,7 @@ html.dark
     select
   ),
 html.dark :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
-  background: var(--control-fill) !important;
+  background: var(--field-sheen), var(--field-fill) !important;
 }
 
 :is(.nui-drawer, .nui-modal)
@@ -74,6 +76,7 @@ html.dark :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
   ):hover:not(:focus):not(:disabled),
 :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger:hover {
   border-color: color-mix(in srgb, var(--text-2) 55%, var(--line-2)) !important;
+  background: var(--field-sheen), var(--field-fill-hover) !important;
 }
 
 :is(.nui-drawer, .nui-modal)
@@ -91,7 +94,9 @@ html.dark :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger {
   ):focus,
 :is(.nui-drawer, .nui-modal) .liquid-dropdown-trigger-open {
   border-color: var(--focus) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
+  box-shadow:
+    var(--field-rim),
+    0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent) !important;
 }
 
 :is(.nui-drawer, .nui-modal) :is(input, textarea, select):disabled,

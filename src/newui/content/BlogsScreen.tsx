@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { useDeferredList } from "../../hooks/useDeferredList";
+import useCardMotion from "../../components/ui/useCardMotion";
 import { useNavigate } from "react-router-dom";
 import {
   Bot,
@@ -23,7 +25,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { BlogDialogs } from "../../components/modular/products/tabInnerContent/ProductInnerBlog";
+import { BlogDialogs } from "../../components/modular/products/tabInnerContent/BlogDialogs";
 import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
@@ -43,6 +45,7 @@ import { useImageLightbox } from "../useImageLightbox";
 import "../billing/invoicesScreen.css";
 import "../catalog/catalogScreens.css";
 import "./contentScreens.css";
+import { inr } from "../../utils/intlCache";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -139,7 +142,13 @@ export default function BlogsScreen() {
     runBulk,
     initialLoading,
   } = s;
+  // Cards render at background priority (slices between frames).
+  const { shown: shownBlogs, catchingUp: blogsCatchingUp } =
+    useDeferredList(visibleBlogs);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Cards settle in, and glide when search or filters change (useCardMotion).
+  const gridRef = useRef<HTMLUListElement>(null);
+  useCardMotion(gridRef);
 
   // "/" focuses search and "N" starts a new blog (not while typing, with
   // modifiers, or while a dialog is open).
@@ -411,7 +420,7 @@ export default function BlogsScreen() {
             <>
               <p className="ni-stat-label">{stat.label}</p>
               <p className={`ni-stat-value ${stat.tone || ""}`}>
-                {initialLoading ? "—" : stat.value.toLocaleString("en-IN")}
+                {initialLoading ? "—" : inr(stat.value)}
               </p>
             </>
           );
@@ -649,7 +658,7 @@ export default function BlogsScreen() {
           }
           pageSizeOptions={[25, 50, 100]}
         />
-      ) : initialLoading ? (
+      ) : initialLoading || blogsCatchingUp ? (
         <ul className="ncat-grid" aria-busy="true" aria-label="Loading blogs">
           {Array.from({ length: 8 }, (_, index) => (
             <li key={index} className="ncat-card is-skeleton" />
@@ -679,8 +688,8 @@ export default function BlogsScreen() {
           </div>
         )
       ) : (
-        <ul className="ncat-grid" aria-label="Blogs">
-          {visibleBlogs.map((blog) => {
+        <ul ref={gridRef} className="ncat-grid" aria-label="Blogs">
+          {shownBlogs.map((blog) => {
             const busy = busyIds.has(blog._id);
             const draft = draftOf(blog);
             const category = referenceTitle(blog.category);

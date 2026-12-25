@@ -33,6 +33,8 @@ import {
 } from "../../utils/quotationPreInvoice";
 import "./invoicesScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -310,12 +312,12 @@ export default function QuotationsScreen(props: QuotationsScreenProps = {}) {
   );
 
   const stats = [
-    { label: "Total quotations", value: totals.count.toLocaleString("en-IN") },
+    { label: "Total quotations", value: inr(totals.count) },
     { label: "Quotation value", value: formatCurrency(totals.value) },
-    { label: "Drafts", value: totals.drafts.toLocaleString("en-IN") },
+    { label: "Drafts", value: inr(totals.drafts) },
     {
       label: "Accepted",
-      value: totals.accepted.toLocaleString("en-IN"),
+      value: inr(totals.accepted),
       good: totals.accepted > 0,
     },
   ];

@@ -43,6 +43,18 @@ export default function useExitGhost(
     return () => {
       node.removeEventListener("scroll", onScroll, true);
       if (prefersReducedMotion()) return;
+      // Decide once React has finished this commit: a drawer that is still
+      // on the page wasn't closed (React Strict Mode re-runs effects on
+      // mount in development), so no closing copy, which would otherwise
+      // animate out on top of every drawer as it opens.
+      queueMicrotask(() => {
+        if (node.isConnected) return;
+        showGhost();
+      });
+    };
+
+    function showGhost() {
+      if (!node || !parent) return;
       const ghost = node.cloneNode(true) as HTMLElement;
       ghost.classList.add("is-closing");
       ghost.setAttribute("inert", "");
@@ -82,6 +94,6 @@ export default function useExitGhost(
         }
       });
       window.setTimeout(() => ghost.remove(), durationMs);
-    };
+    }
   }, [active, durationMs, ref]);
 }

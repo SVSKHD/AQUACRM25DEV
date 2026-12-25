@@ -25,6 +25,8 @@ import "../billing/invoicesScreen.css";
 import "../sales/salesScreens.css";
 import "./customersScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -308,9 +310,7 @@ export default function ServiceRemindersScreen() {
           <li key={stat.label} className="ni-stat">
             <p className="ni-stat-label">{stat.label}</p>
             <p className={`ni-stat-value ${stat.value ? stat.tone : ""}`}>
-              {loading && !items.length
-                ? "…"
-                : stat.value.toLocaleString("en-IN")}
+              {loading && !items.length ? "…" : inr(stat.value)}
             </p>
             {stat.foot && <p className="ni-stat-foot">{stat.foot}</p>}
           </li>
@@ -371,7 +371,7 @@ export default function ServiceRemindersScreen() {
 
       <AquaGenericTable
         heading="Reminders"
-        subHeading={`${total.toLocaleString("en-IN")} reminders · press Enter in search to search`}
+        subHeading={`${inr(total)} reminders · press Enter in search to search`}
         columns={columns}
         data={items}
         isLoading={loading}

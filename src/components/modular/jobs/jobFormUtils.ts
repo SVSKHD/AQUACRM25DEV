@@ -13,9 +13,6 @@ import {
   type CronPreset,
   type CronPresetMode,
 } from "../../../utils/jobSchedule";
-
-export const jobFieldClass =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white";
 export const jobLabelClass =
   "mb-1.5 block text-sm font-medium text-black dark:text-white/70";
 

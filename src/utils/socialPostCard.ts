@@ -8,6 +8,7 @@ import {
 } from "./socialPosts";
 import { SLOT_LABELS, STORY_LABELS, THREADS_LABELS } from "./socialV2";
 import { RENDER_LABELS, SCHEDULE_LABELS, istLabel } from "./socialReels";
+import { YOUTUBE_LABELS } from "./youtube";
 
 export type CardTone = "good" | "warn" | "bad" | "info" | "neutral" | "accent";
 
@@ -98,6 +99,12 @@ export const postBadges = (post: SocialPost): CardBadge[] => {
       key: "threads",
       label: THREADS_LABELS[post.threads.state] || post.threads.state,
       tone: stateTone(post.threads.state, "published"),
+    });
+  if (post.youtube && post.youtube.state !== "skipped")
+    badges.push({
+      key: "youtube",
+      label: YOUTUBE_LABELS[post.youtube.state],
+      tone: stateTone(post.youtube.state, "published"),
     });
   return badges;
 };
