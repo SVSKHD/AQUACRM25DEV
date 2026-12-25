@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-25 — Content calendar in the new design
+
+- What: Content → Calendar is drawn like the other screens (header, view switch, filter pills, cards) and follows all 12 themes; the item drawer too. All eight views, filters, drag to move, forecast, budget, festivals and Pause / Resume are kept.
+- Changed: the Slot board / Calendar / Image studio / Settings buttons are gone from this page (the tabs above and "New studio post" open the same screens). A new filter starts History again at page 1.
+- How: state in `tabs/useContentCalendarScreen.ts`, drawers in `tabs/ContentCalendarDialogs.tsx`, views in `newui/content/calendar/`, styles in `newui/content/calendarScreen.css` (theme tokens only). Results use `useHoldHeight`; control widths are fixed.
+- Checked in a browser with fixtures: all views at 1440, 1024, 390 and 320 px, light, night, Coral and Ember; no page overflow, results never shrink on a filter or period change. Not checked: dragging itself, real data.
+
 ### 2026-12-25 — One theme system
 
 - What: every colour token is in `src/styles/tokens.css` (loaded first); the 10 extra themes override them in `src/utils/appThemes.ts`. Removed the classic shell's CSS (crmShell, crmTabViewport, dashboardTabs), unused rules in index / liquidControls / easyInvoice, and tokens nobody read.
@@ -255,10 +262,3 @@
 - Files: src/utils/reelSlides.ts (new) + reelSlides.test.ts (new, 7), src/components/modular/social/SlideReelPanel.tsx (new), src/components/modular/social/ReelEditor.tsx, src/services/socialPostsService.ts (`saveSlideReel`, `previewSlides`, `setSlideArt`, `setReelMode`), src/utils/socialReels.ts (`reel.slides`), src/utils/socialV2.ts (`ReelSlideSettings`, checks) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
 - Why: user's "Multi-slide educational Reel engine" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/slides.js`, `src/social/reels/slideEditor.js`, docs/SOCIAL_SLIDES.md).
 - Watch: needs the backend branch deployed (older servers: no `slides`, so the editor is unchanged). Only Reels made by Blog Automation have slides. Each new photo is one paid picture plus one Claude check. Checked in a browser with a throwaway harness and fake post data at 390 px and 1280 px (no overflow, no console errors); not against a live backend.
-
-### 2026-12-19 — Image Studio and Settings: creative system v2 (style, people, close-up, picture check)
-
-- What: (1) Image Studio cards show Claude's creative direction for v2 concepts: style (one of eight: product showcase, technical spotlight, problem and solution, comparison, installation, human interaction, maintenance and education, seasonal and festival) with the reason, the message, People (Yes/None with the reason), the close-up and why, the Reel motion ("title and logo stay still"), and which real catalogue photos GPT Image was given. (2) Under the pictures: "Picture check passed / failed / off · score/10", Claude's summary, and "Check details" listing warnings and earlier pictures it turned down (reasons, link). (3) Blog Automation → Settings → Social media → "Picture design": Editorial layout, Give GPT Image the real catalogue photo, Check each picture with Claude, Pictures to try (1–3); shown only when the server sends `social.creative`. New `StudioDirection`, `StudioVisualCheck`, `compositionLabel`, `COMPOSITION_LABELS`, `MOTION_LABELS`.
-- Files: src/utils/imageStudio.ts + test (+1), src/components/tabs/ImageStudioTab.tsx (`DirectionSummary`, `VisualCheckLine`), src/utils/socialV2.ts (`creative`, check) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
-- Why: user's "Dynamic Social Creative Engine V2" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/*`, docs/SOCIAL_CREATIVE.md).
-- Watch: needs the backend branch deployed (older servers: no direction / visualCheck / `social.creative`, so nothing new shows). Each check is one extra Claude call; each extra try one paid picture. Not checked in a browser (no logged-in backend here); no DOM tests.

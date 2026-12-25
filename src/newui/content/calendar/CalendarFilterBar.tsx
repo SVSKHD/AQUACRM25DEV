@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Filter, Search, X } from "lucide-react";
+import { ChevronDown, Filter, Search, X } from "lucide-react";
 import {
-  LiquidButton,
   LiquidInput,
   LiquidMultiSelect,
   LiquidSelect,
-} from "../../ui/liquid";
+} from "../../../components/ui/liquid";
 import {
   CERTAINTY_LABELS,
   EMPTY_FILTERS,
@@ -36,58 +35,59 @@ export default function CalendarFilterBar({
     value: CalendarFilters[K],
   ) => onChange({ ...filters, [key]: value });
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:max-w-md">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
-          <LiquidInput
+    <>
+      <div className="ni-filterbar" role="group" aria-label="Find content">
+        <label className="ni-search">
+          <Search aria-hidden="true" />
+          <input
+            type="search"
             aria-label="Search title, campaign, festival or job id"
-            placeholder="Search title, campaign, festival, job"
+            placeholder="Title, campaign, festival, job"
             value={filters.q}
-            onChange={(e) => set("q", e.target.value)}
-            className="!pl-9"
+            onChange={(event) => set("q", event.target.value)}
           />
-        </div>
-        <LiquidSelect
-          aria-label="Actual or projected"
-          value={filters.source}
-          onChange={(e) =>
-            set("source", e.target.value as CalendarFilters["source"])
-          }
-          wrapperClassName="w-48"
-        >
-          <option value="">Everything</option>
-          <option value="actual">Actual only</option>
-          <option value="projected">Projected only</option>
-        </LiquidSelect>
-        <LiquidButton
-          type="button"
-          variant={open || count ? "primary" : "soft"}
-          aria-expanded={open}
-          aria-controls="calendar-filters"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <Filter className="h-4 w-4" aria-hidden="true" />
-          Filters{count ? ` (${count})` : ""}
-        </LiquidButton>
-        {count > 0 && (
-          <LiquidButton
-            type="button"
-            variant="ghost"
-            onClick={() => onChange({ ...EMPTY_FILTERS, q: filters.q })}
+        </label>
+        <div className="ni-filters">
+          <label
+            className={`ni-filter ncal-select${filters.source ? " is-active" : ""}`}
           >
-            <X className="h-4 w-4" aria-hidden="true" /> Clear
-          </LiquidButton>
-        )}
+            <span className="ni-filter-label">Show:</span>
+            <select
+              aria-label="Actual or projected"
+              value={filters.source}
+              onChange={(event) =>
+                set("source", event.target.value as CalendarFilters["source"])
+              }
+            >
+              <option value="">Everything</option>
+              <option value="actual">Actual only</option>
+              <option value="projected">Projected only</option>
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </label>
+          <button
+            type="button"
+            className={`ni-filter ncal-more${open || count ? " is-active" : ""}`}
+            aria-expanded={open}
+            aria-controls="calendar-filters"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Filter aria-hidden="true" />
+            Filters{count ? ` (${count})` : ""}
+          </button>
+          {count > 0 && (
+            <button
+              type="button"
+              className="ni-text-btn"
+              onClick={() => onChange({ ...EMPTY_FILTERS, q: filters.q })}
+            >
+              <X aria-hidden="true" /> Clear
+            </button>
+          )}
+        </div>
       </div>
       {open && (
-        <div
-          id="calendar-filters"
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10"
-        >
+        <div id="calendar-filters" className="ncal-card ncal-filter-panel">
           <LiquidMultiSelect
             label="Content type"
             values={filters.types}
@@ -165,6 +165,6 @@ export default function CalendarFilterBar({
           />
         </div>
       )}
-    </div>
+    </>
   );
 }

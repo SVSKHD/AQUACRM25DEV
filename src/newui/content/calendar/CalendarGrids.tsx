@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from "react";
+import { Fragment, useMemo, useState, type DragEvent } from "react";
 import { Flag } from "lucide-react";
 import CalendarItemChip from "./CalendarItemChip";
 import {
@@ -14,7 +14,6 @@ import {
   type CalendarItem,
   type FestivalMarker,
 } from "../../../utils/contentCalendar";
-import { LiquidPlainButton } from "../../ui/liquid";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DRAG_TYPE = "application/x-aquacrm-calendar-item";
@@ -39,19 +38,15 @@ const festivalsByDate = (festivals: FestivalMarker[]) => {
 function FestivalTags({ list }: { list: FestivalMarker[] | undefined }) {
   if (!list?.length) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="ncal-fests">
       {list.map((f) => (
         <span
           key={f.name}
-          className={`flex min-w-0 items-center gap-1 truncate text-[11px] font-semibold ${
-            f.enabled
-              ? "text-rose-700 dark:text-rose-300"
-              : "text-slate-400 line-through dark:text-white/35"
-          }`}
+          className={f.enabled ? "ncal-fest" : "ncal-fest is-off"}
           title={`${f.name}${f.enabled ? "" : " (greeting off)"}`}
         >
-          <Flag className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">{f.name}</span>
+          <Flag aria-hidden="true" />
+          <span>{f.name}</span>
         </span>
       ))}
     </div>
@@ -82,61 +77,46 @@ export function MonthView({
   const fests = useMemo(() => festivalsByDate(festivals), [festivals]);
   const month = anchor.slice(0, 7);
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
-      <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-semibold text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-white/50">
+    <div className="ncal-card ncal-month">
+      <div className="ncal-weekdays">
         {WEEKDAYS.map((day) => (
-          <div key={day} className="py-2">
-            {day}
-          </div>
+          <div key={day}>{day}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="ncal-month-grid">
         {grid.map((date) => {
           const list = byDate.get(date) || [];
-          const inMonth = date.slice(0, 7) === month;
           const shown = list.slice(0, 3);
           return (
             <div
               key={date}
-              className={`flex min-h-[4.5rem] min-w-0 flex-col gap-1 border-b border-r border-slate-100 p-1 sm:min-h-[7.5rem] sm:p-1.5 dark:border-white/[0.06] ${
-                inMonth ? "" : "bg-slate-50/60 dark:bg-black/20"
-              }`}
+              className={`ncal-cell${date.slice(0, 7) === month ? "" : " is-outside"}`}
             >
-              <div className="flex items-center justify-between gap-1">
-                <LiquidPlainButton
+              <div className="ncal-cell-head">
+                <button
                   type="button"
                   onClick={() => onOpenDay(date)}
                   aria-label={`Open ${dayLabel(date, { weekday: "long" })}, ${list.length} item${list.length === 1 ? "" : "s"}`}
-                  className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-500 ${
-                    date === today
-                      ? "bg-cyan-600 font-bold text-white"
-                      : inMonth
-                        ? "font-semibold text-slate-800 hover:bg-slate-100 dark:text-white/85 dark:hover:bg-white/10"
-                        : "text-slate-400 dark:text-white/35"
-                  }`}
+                  aria-current={date === today ? "date" : undefined}
+                  className="ncal-daynum"
                 >
                   {Number(date.slice(8))}
-                </LiquidPlainButton>
+                </button>
                 {list.length > 0 && (
-                  <span className="rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-white/10 dark:text-white/60">
-                    {list.length}
-                  </span>
+                  <span className="ncal-count">{list.length}</span>
                 )}
               </div>
               <FestivalTags list={fests.get(date)} />
               {/* Phones: coloured dots only; the day view has the details. */}
-              <div
-                className="flex flex-wrap gap-0.5 sm:hidden"
-                aria-hidden="true"
-              >
+              <div className="ncal-cell-dots" aria-hidden="true">
                 {list.slice(0, 6).map((item) => (
                   <span
                     key={item.id}
-                    className={`h-1.5 w-1.5 rounded-full ${TYPE_COLORS[item.type]} ${item.source === "projected" ? "opacity-50" : ""}`}
+                    className={`ncal-dot ${TYPE_COLORS[item.type]}${item.source === "projected" ? " is-projected" : ""}`}
                   />
                 ))}
               </div>
-              <div className="hidden min-w-0 flex-col gap-0.5 sm:flex">
+              <div className="ncal-cell-items">
                 {shown.map((item) => (
                   <CalendarItemChip
                     key={item.id}
@@ -147,13 +127,13 @@ export function MonthView({
                   />
                 ))}
                 {list.length > shown.length && (
-                  <LiquidPlainButton
+                  <button
                     type="button"
                     onClick={() => onOpenDay(date)}
-                    className="rounded px-1 text-left text-[11px] font-semibold text-cyan-700 hover:underline dark:text-cyan-300"
+                    className="ncal-link ncal-cell-more"
                   >
                     +{list.length - shown.length} more
-                  </LiquidPlainButton>
+                  </button>
                 )}
               </div>
             </div>
@@ -232,39 +212,33 @@ export function WeekView({
   return (
     <>
       {/* Phones and narrow screens: one list per day. */}
-      <div className="space-y-3 lg:hidden">
+      <div className="ncal-week-list">
         {days.map((date) => {
           const list = items.filter((item) => item.date === date);
           return (
-            <section
-              key={date}
-              className="rounded-2xl border border-slate-200 p-3 dark:border-white/10"
-            >
-              <header className="mb-2 flex items-center justify-between gap-2">
-                <LiquidPlainButton
+            <section key={date} className="ncal-card ncal-week-day">
+              <header>
+                <button
                   type="button"
                   onClick={() => onOpenDay(date)}
-                  className={`text-sm font-bold ${date === today ? "text-cyan-700 dark:text-cyan-300" : "text-slate-900 dark:text-white"}`}
+                  aria-current={date === today ? "date" : undefined}
+                  className="ncal-dayname"
                 >
                   {dayLabel(date)}
-                </LiquidPlainButton>
+                </button>
                 <FestivalTags list={fests.get(date)} />
               </header>
               {list.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-white/45">
-                  Nothing planned.
-                </p>
+                <p className="ncal-none">Nothing planned.</p>
               ) : (
-                <div className="flex flex-col gap-1">
-                  {list.map((item) => (
-                    <CalendarItemChip
-                      key={item.id}
-                      item={item}
-                      timeZone={timeZone}
-                      onOpen={onOpen}
-                    />
-                  ))}
-                </div>
+                list.map((item) => (
+                  <CalendarItemChip
+                    key={item.id}
+                    item={item}
+                    timeZone={timeZone}
+                    onOpen={onOpen}
+                  />
+                ))
               )}
             </section>
           );
@@ -272,27 +246,25 @@ export function WeekView({
       </div>
 
       {/* Desktop: time slots by hour, columns per day; drag to reschedule. */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 lg:block dark:border-white/10">
-        <div className="grid min-w-[56rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-          <div className="border-b border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]" />
+      <div className="ncal-card ncal-week">
+        <div className="ncal-week-grid">
+          <div className="ncal-week-head" />
           {days.map((date) => (
-            <div
-              key={date}
-              className="min-w-0 border-b border-l border-slate-200 bg-slate-50 px-2 py-2 dark:border-white/10 dark:bg-white/[0.03]"
-            >
-              <LiquidPlainButton
+            <div key={date} className="ncal-week-head">
+              <button
                 type="button"
                 onClick={() => onOpenDay(date)}
-                className={`text-xs font-bold ${date === today ? "text-cyan-700 dark:text-cyan-300" : "text-slate-800 dark:text-white/85"}`}
+                aria-current={date === today ? "date" : undefined}
+                className="ncal-dayname"
               >
                 {dayLabel(date)}
-              </LiquidPlainButton>
+              </button>
               <FestivalTags list={fests.get(date)} />
             </div>
           ))}
           {cells.hours.map((hour) => (
-            <div key={hour} className="contents">
-              <div className="border-b border-slate-100 px-2 py-1.5 text-right text-[11px] tabular-nums text-slate-400 dark:border-white/[0.06] dark:text-white/40">
+            <Fragment key={hour}>
+              <div className="ncal-hour">
                 {String(hour).padStart(2, "0")}:00
               </div>
               {days.map((date) => {
@@ -313,11 +285,7 @@ export function WeekView({
                       )
                     }
                     onDrop={(event) => drop(event, date, hour)}
-                    className={`flex min-h-[2.5rem] min-w-0 flex-col gap-0.5 border-b border-l border-slate-100 p-1 dark:border-white/[0.06] ${
-                      dragOver === key
-                        ? "bg-cyan-50 ring-2 ring-inset ring-cyan-400 dark:bg-cyan-400/10"
-                        : ""
-                    }`}
+                    className={`ncal-slot${dragOver === key ? " is-over" : ""}`}
                   >
                     {list.map((item) => (
                       <CalendarItemChip
@@ -333,14 +301,14 @@ export function WeekView({
                   </div>
                 );
               })}
-            </div>
+            </Fragment>
           ))}
         </div>
       </div>
-      <p className="mt-2 hidden text-xs text-slate-500 lg:block dark:text-white/45">
-        Drag a scheduled post or a blog slot to another time to move it; you'll
-        be asked to confirm. Without a mouse, open the item and use its time
-        controls.
+      <p className="ncal-note ncal-week-hint">
+        Drag a scheduled post or a blog slot to another time to move it;
+        you&apos;ll be asked to confirm. Without a mouse, open the item and use
+        its time controls.
       </p>
     </>
   );
@@ -348,12 +316,11 @@ export function WeekView({
 
 // ---------------------------------------------------------------- Day
 
-const EVENT_LABEL_TONE: Record<string, string> = {
-  generate: "text-cyan-700 dark:text-cyan-300",
-  deadline: "text-slate-600 dark:text-white/60",
-  review: "text-amber-700 dark:text-amber-300",
-  render: "text-cyan-700 dark:text-cyan-300",
-  publish: "text-emerald-700 dark:text-emerald-300",
+const EVENT_TONE: Record<string, string> = {
+  generate: " is-info",
+  review: " is-warn",
+  render: " is-info",
+  publish: " is-good",
 };
 
 export function DayTimeline({
@@ -401,45 +368,38 @@ export function DayTimeline({
   const todays = festivals.filter((f) => f.date === date);
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-white/10">
+    <div className="ncal-card ncal-day">
       {todays.length > 0 && (
-        <div className="border-b border-slate-200 px-4 py-2 dark:border-white/10">
+        <div className="ncal-day-fests">
           <FestivalTags list={todays} />
         </div>
       )}
       {rows.length === 0 ? (
-        <p className="p-6 text-sm text-slate-500 dark:text-white/50">
+        <p className="ncal-none">
           Nothing happens on this day with the current filters.
         </p>
       ) : (
-        <ol className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+        <ol className="ncal-day-hours">
           {HOURS.filter((h) => byHour.has(h)).map((hour) => (
-            <li
-              key={hour}
-              className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 px-3 py-2"
-            >
-              <span className="pt-1 text-right text-xs tabular-nums text-slate-400 dark:text-white/40">
+            <li key={hour}>
+              <span className="ncal-hour">
                 {String(hour).padStart(2, "0")}:00
               </span>
-              <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="ncal-day-rows">
                 {byHour.get(hour)!.map((row) => (
                   <div
                     key={`${row.item.id}-${row.kind}`}
-                    className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
+                    className="ncal-day-row"
                   >
-                    <span
-                      className={`w-36 shrink-0 text-xs font-semibold ${EVENT_LABEL_TONE[row.kind] || ""}`}
-                    >
+                    <span className={`ncal-event${EVENT_TONE[row.kind] || ""}`}>
                       {timeLabel(row.at, timeZone)} · {row.label}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <CalendarItemChip
-                        item={row.item}
-                        timeZone={timeZone}
-                        onOpen={onOpen}
-                        showTime={false}
-                      />
-                    </div>
+                    <CalendarItemChip
+                      item={row.item}
+                      timeZone={timeZone}
+                      onOpen={onOpen}
+                      showTime={false}
+                    />
                   </div>
                 ))}
               </div>

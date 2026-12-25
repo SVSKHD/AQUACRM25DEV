@@ -83,7 +83,6 @@
     "description": "No description provided.",
     "usages": [
       "components\\tabs\\ContentAutomationTab.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx",
       "components\\tabs\\EnvironmentSettings.tsx",
       "components\\tabs\\PreInvoiceDialogs.tsx"
     ]
@@ -177,63 +176,12 @@
     ]
   },
   {
-    "name": "CalendarBudget",
-    "path": "components\\modular\\calendar\\CalendarBudget.tsx",
-    "description": "No description provided.",
-    "usages": [
-      "components\\modular\\calendar\\CalendarOverview.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx"
-    ]
-  },
-  {
-    "name": "CalendarFilterBar",
-    "path": "components\\modular\\calendar\\CalendarFilterBar.tsx",
-    "description": "No description provided.",
-    "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx"
-    ]
-  },
-  {
-    "name": "CalendarGrids",
-    "path": "components\\modular\\calendar\\CalendarGrids.tsx",
-    "description": "Items that can be moved by dragging (posts with a publish time, blog slots).",
-    "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx"
-    ]
-  },
-  {
-    "name": "CalendarItemChip",
-    "path": "components\\modular\\calendar\\CalendarItemChip.tsx",
-    "description": "No description provided.",
-    "usages": [
-      "components\\modular\\calendar\\CalendarGrids.tsx"
-    ]
-  },
-  {
     "name": "CalendarItemDrawer",
     "path": "components\\modular\\calendar\\CalendarItemDrawer.tsx",
     "description": "Sends a confirmed change to the existing backend actions.",
     "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx"
-    ]
-  },
-  {
-    "name": "CalendarLists",
-    "path": "components\\modular\\calendar\\CalendarLists.tsx",
-    "description": "No description provided.",
-    "usages": [
-      "components\\modular\\calendar\\CalendarOverview.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx"
-    ]
-  },
-  {
-    "name": "CalendarOverview",
-    "path": "components\\modular\\calendar\\CalendarOverview.tsx",
-    "description": "No description provided.",
-    "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx",
-      "services\\contentCalendarService.ts",
-      "utils\\contentCalendar.ts"
+      "components\\tabs\\ContentCalendarDialogs.tsx",
+      "components\\tabs\\useContentCalendarScreen.ts"
     ]
   },
   {
@@ -249,7 +197,7 @@
     "path": "components\\modular\\content\\ContentJobDrawer.tsx",
     "description": "No description provided.",
     "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx",
+      "components\\tabs\\ContentCalendarDialogs.tsx",
       "components\\tabs\\SlotBoardDialogs.tsx",
       "newui\\social\\ImageStudioScreen.tsx"
     ]
@@ -259,8 +207,7 @@
     "path": "components\\modular\\content\\ContentViewSwitch.tsx",
     "description": "No description provided.",
     "usages": [
-      "components\\tabs\\ContentAutomationTab.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx"
+      "components\\tabs\\ContentAutomationTab.tsx"
     ]
   },
   {
@@ -421,7 +368,7 @@
       "components\\modular\\social\\PublishPanel.tsx",
       "components\\modular\\social\\ReelEditor.tsx",
       "components\\modular\\social\\SlideReelPanel.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx",
+      "components\\tabs\\ContentCalendarDialogs.tsx",
       "components\\tabs\\JobsDialogs.tsx",
       "components\\tabs\\SlotBoardDialogs.tsx",
       "components\\tabs\\SocialReviewDrawer.tsx",
@@ -902,17 +849,16 @@
     "path": "components\\tabs\\ContentAutomationTab.tsx",
     "description": "\"newui\": the /app frame (left-aligned header, section index, plain cards). */ export type ContentSettingsLayout = \"classic\" | \"newui\"; const LayoutContext = createContext<ContentSettingsLayout>(\"classic\"); const sectionId = (title: string) => \"nset-\" + title .toLowerCase() .replace(/[^a-z0-9]+/g, \"-\") .replace(/^-|-$/g, \"\"); function Section({ title, description, children, }: { title: string; description?: string; children: ReactNode; }) { const layout = useContext(LayoutContext); if (layout === \"newui\") { const id = sectionId(title); return ( <section id={id} className=\"nset-section\" aria-labelledby={`${id}-h`}> <h2 id={`${id}-h`} className=\"nset-section-title\"> {title} </h2> {description && <p className=\"nset-section-text\">{description}</p>} <div className=\"nset-section-body\">{children}</div> </section> ); } return ( <LiquidPanel className=\"mb-5 p-4 sm:p-5\"> <h3 className=\"text-lg font-bold text-neutral-950 dark:text-white\"> {title} </h3> {description && ( <p className=\"mt-1 text-sm text-neutral-600 dark:text-white/60\"> {description} </p> )} <div className=\"mt-4 min-w-0\">{children}</div> </LiquidPanel> ); } /** Classic: TabInnerContent. New UI: header, then a jump list of the sections.",
     "usages": [
-      "components\\tabs\\ContentCalendarTab.tsx",
-      "newui\\content\\AutomationSettingsScreen.tsx",
-      "newui\\content\\ContentCalendarScreen.tsx"
+      "newui\\content\\AutomationSettingsScreen.tsx"
     ]
   },
   {
-    "name": "ContentCalendarTab",
-    "path": "components\\tabs\\ContentCalendarTab.tsx",
+    "name": "ContentCalendarDialogs",
+    "path": "components\\tabs\\ContentCalendarDialogs.tsx",
     "description": "No description provided.",
     "usages": [
-      "newui\\content\\ContentCalendarScreen.tsx"
+      "newui\\content\\ContentCalendarScreen.tsx",
+      "components\\tabs\\useContentCalendarScreen.ts"
     ]
   },
   {
@@ -1018,7 +964,7 @@
     "description": "No description provided.",
     "usages": [
       "components\\modular\\social\\CampaignBoard.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx",
+      "components\\tabs\\ContentCalendarDialogs.tsx",
       "newui\\social\\SocialPostsScreen.tsx"
     ]
   },
@@ -1072,7 +1018,6 @@
       "components\\modular\\social\\SlideReelPanel.tsx",
       "components\\modular\\social\\ThreadsConnectionPanel.tsx",
       "components\\tabs\\ContentAutomationTab.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx",
       "components\\tabs\\EnvironmentSettings.tsx",
       "components\\tabs\\SocialReviewDrawer.tsx",
       "components\\tabs\\useCatalogScreen.tsx",
@@ -1088,6 +1033,7 @@
       "components\\tabs\\useActivitiesScreen.ts",
       "components\\tabs\\useBroadcastsScreen.ts",
       "components\\tabs\\useCommerceAdminScreen.ts",
+      "components\\tabs\\useContentCalendarScreen.ts",
       "components\\tabs\\useCustomersScreen.ts",
       "components\\tabs\\useDealsScreen.ts",
       "components\\tabs\\useImageStudio.ts",
@@ -1130,13 +1076,7 @@
       "components\\modular\\ai\\KeyphrasePanel.tsx",
       "components\\modular\\ai\\KeywordSuggestions.tsx",
       "components\\modular\\ai\\PageFixPanel.tsx",
-      "components\\modular\\calendar\\CalendarBudget.tsx",
-      "components\\modular\\calendar\\CalendarFilterBar.tsx",
-      "components\\modular\\calendar\\CalendarGrids.tsx",
-      "components\\modular\\calendar\\CalendarItemChip.tsx",
       "components\\modular\\calendar\\CalendarItemDrawer.tsx",
-      "components\\modular\\calendar\\CalendarLists.tsx",
-      "components\\modular\\calendar\\CalendarOverview.tsx",
       "components\\modular\\content\\BannerRequestDrawer.tsx",
       "components\\modular\\content\\ContentJobDrawer.tsx",
       "components\\modular\\content\\ContentViewSwitch.tsx",
@@ -1203,7 +1143,6 @@
       "components\\tabs\\ActivityDialogs.tsx",
       "components\\tabs\\CommerceAdminForms.tsx",
       "components\\tabs\\ContentAutomationTab.tsx",
-      "components\\tabs\\ContentCalendarTab.tsx",
       "components\\tabs\\CustomerDialogs.tsx",
       "components\\tabs\\DealDialogs.tsx",
       "components\\tabs\\EnvironmentSettings.tsx",
@@ -1221,6 +1160,7 @@
       "newui\\billing\\InvoicesScreen.tsx",
       "newui\\billing\\InvoiceViewDialog.tsx",
       "newui\\catalog\\StockStatusDialog.tsx",
+      "newui\\content\\calendar\\CalendarFilterBar.tsx",
       "newui\\customers\\BroadcastsDialogs.tsx",
       "newui\\seo\\KeywordsScreen.tsx",
       "newui\\seo\\SiteDataScreen.tsx",
@@ -1233,7 +1173,8 @@
       "components\\tabs\\useOrdersScreen.ts",
       "components\\tabs\\useQuotationsScreen.ts",
       "components\\tabs\\useSlotBoardScreen.ts",
-      "utils\\contentCalendar.ts"
+      "utils\\appThemes.test.ts",
+      "utils\\appThemes.ts"
     ]
   },
   {
