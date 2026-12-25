@@ -692,13 +692,10 @@ button.nui-dock-btn[aria-current="page"] {
   flex-direction: column;
   border-radius: var(--r-sheet);
   border: 1px solid var(--rim);
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  background: var(--palette-fill);
   box-shadow: var(--shadow-3);
   overflow: hidden;
   animation: nui-pop var(--dur-base) var(--ease-out);
-}
-html.dark .nui .nui-palette {
-  background: rgba(14, 28, 50, 0.96);
 }
 
 .nui-palette-field {

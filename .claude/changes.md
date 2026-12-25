@@ -1,5 +1,12 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-25 — One theme system
+
+- What: every colour token is in `src/styles/tokens.css` (loaded first); the 10 extra themes override them in `src/utils/appThemes.ts`. Removed the classic shell's CSS (crmShell, crmTabViewport, dashboardTabs), unused rules in index / liquidControls / easyInvoice, and tokens nobody read.
+- The shared controls (`--aqua-*`, `--liquid-*`: tables, tick boxes, fields) and the Ctrl K palette now take the chosen theme's colours (`sharedControlTokens`); before, they stayed blue / navy. Aquakart light and night are unchanged.
+- Why: user asked to combine the old and new CSS into one theme system, keeping all 12 themes.
+- Checked in a browser (fixtures only): token merge, 51 pages x 12 themes identical (phone: 3 themes); theme colours, Aquakart identical, other themes change colours only, no layout change. Contrast tests extended.
+
 ### 2026-12-25 — One app: old screens removed, shared drawers in their own files
 
 - What: removed the classic screens that nothing displayed (Leads, Deals, Activities, Orders, Customers, Products, Stock, Jobs, SEO, Pre-invoices, Social posts, Image studio, Slot board, GST, Blogs, and the classic Keywords / Autopilot / Interlinking / Site data views) and the parts only they used. No change to what the app shows.
@@ -255,33 +262,3 @@
 - Files: src/utils/imageStudio.ts + test (+1), src/components/tabs/ImageStudioTab.tsx (`DirectionSummary`, `VisualCheckLine`), src/utils/socialV2.ts (`creative`, check) + test (+1), src/components/modular/content/SocialSettingsPanel.tsx
 - Why: user's "Dynamic Social Creative Engine V2" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/*`, docs/SOCIAL_CREATIVE.md).
 - Watch: needs the backend branch deployed (older servers: no direction / visualCheck / `social.creative`, so nothing new shows). Each check is one extra Claude call; each extra try one paid picture. Not checked in a browser (no logged-in backend here); no DOM tests.
-
-### 2026-12-17 — New UI: GST filing, Live analytics and Sales report rebuilt in the prototype design; Sales report load fix
-
-- What:
-  - `/app/billing/gst` renders `GstScreen`:
-    - Header "GST filing" with Refresh invoices and Export working paper (same export, same disabled rules).
-    - "Period and settings" card: financial year, period, month or quarter, supplier GSTIN, default rate, price basis, HSN digits, the ledger tick box and the note. Same fields; changing a setting clears the tick as before.
-    - The load error with Retry and the "Check the settings" notice.
-    - 4 summary cards: Reviewed sales (with B2B / B2CL / B2CS counts), Needs invoice review (amber; with the excluded count), Taxable sales, GST on reviewed sales (with cess). The IGST / CGST / SGST / Cess line under them.
-    - Sales register (N) | GSTR-3B reconciliation switch.
-      - Register: search ("/" focuses it; invoice, date, customer or GSTIN) and a Review pill (All / Needs review / Reviewed / Excluded with counts; the classic filter buttons). Table with Invoice, Customer, Recipient GSTIN, Place of supply, Saved value and Review status (Reviewed / Needs review / Excluded chip with the issues or reason). "Review tax details" under each row; a row click opens the same review drawer.
-      - GSTR-3B: the four totals, then each "amounts from your books" row with what was entered ("Blank, counts as zero" when empty) and Enter / Edit (same drawer), the reconciled tick box and the warning.
-    - The draft / reviewed status line and the guidance links.
-  - `/app/home/analytics` renders `AnalyticsScreen`: header with "last updated" and Refresh; 4 cards (Active now, Page views today, Visitors today, Avg engagement); Live visitors and Top pages tables (sortable, paged; side by side from 1600px). Still refreshes every 15 seconds.
-  - `/app/home/sales-report` renders `SalesReportScreen`: header with Refresh (new; reloads with the same four calls); 8 cards (won green, lost red); Deal conversion rate with a meter; Average deal value; Pipeline summary; Deals by stage (new: count and amount per stage as bars, from the same deals). "Open pipeline" (open deal amounts) is new; "Total pipeline value" keeps the classic figure (closed-won amounts).
-- Fix (both UIs): the Sales report read each list as `response.data`, but the API wraps lists (`{ success, data: [...] }`), so `deals.reduce` threw and the report stayed on its spinner. It now reads them with `extractArrayPayload`, like the Leads, Deals and Activities screens; a bare array still works.
-- How:
-  - `modular/reports/useGSTFiling.ts` holds the GST state, invoice load, reviews, GSTR-3B amounts and export, moved unchanged from `GSTFilingReport`; `GSTDialogs` (exported from GSTFilingReport.tsx) holds the review and GSTR-3B drawers.
-  - `tabs/useLiveAnalytics.ts` (from AnalyticsTab) and `tabs/useSalesStats.ts` (from ReportsTab's SalesAnalytics).
-  - ReportsTab is classic only again (its `view` prop is gone). The classic tabs keep their layout.
-  - Styles: `newui/home/reportScreens.css`.
-- Files:
-  - New: src/newui/billing/GstScreen.tsx, src/newui/home/{AnalyticsScreen.tsx,SalesReportScreen.tsx,reportScreens.css}, src/components/modular/reports/useGSTFiling.ts, src/components/tabs/{useLiveAnalytics.ts,useSalesStats.ts}.
-  - Changed: src/components/modular/reports/GSTFilingReport.tsx, src/components/tabs/{AnalyticsTab.tsx,ReportsTab.tsx}, src/newui/WorkspacePanel.tsx.
-- Why: user asked to rebuild GST and the reports.
-- Watch:
-  - Review and GSTR-3B changes still stay on the screen only and never change invoices, as classic.
-  - The prototype's GSTR-1 tab and calendar view aren't built (classic has no GSTR-1 view; the export holds it).
-  - SalesAnalytics' 4 existing `any` lint errors moved into useSalesStats.ts.
-  - Checked in a browser with fixture data only (desktop light and dark, phone; review drawer, GSTR-3B drawer, "/" search; classic Reports and Live Analytics). Nothing was saved or exported. No DOM tests.

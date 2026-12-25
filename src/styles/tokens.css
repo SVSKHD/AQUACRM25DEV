@@ -292,6 +292,7 @@
   --theme-primary: #0550a2;
   --theme-primary-2: #0a62b8;
   --theme-focus-ring: rgba(25, 103, 188, 0.3);
+  --palette-fill: color-mix(in srgb, var(--surface) 96%, transparent);
 }
 
 html.dark .nui,
@@ -390,6 +391,7 @@ html.dark .nui-layer,
   --e2: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
   --e3: 0 28px 72px -16px rgba(0, 0, 0, 0.7);
   --theme-card-fill: rgba(16, 32, 56, 0.78);
+  --palette-fill: rgba(14, 28, 50, 0.96);
 }
 
 /* ---------- 3. Shared controls inside /app ---------- */
@@ -398,8 +400,8 @@ html.dark .nui-layer,
 html:not(.dark) .nui {
   --aqua-tx3: #4f5f71;
   --liquid-control-muted: var(--text-2);
-  --liquid-primary-a: #0550a2;
-  --liquid-primary-b: #0a62b8;
+  --liquid-primary-a: var(--theme-primary);
+  --liquid-primary-b: var(--theme-primary-2);
   --liquid-danger-a: #b42323;
   --liquid-danger-b: #c53030;
 }

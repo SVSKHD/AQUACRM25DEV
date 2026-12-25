@@ -62,6 +62,15 @@ describe("app themes", () => {
       need("text", theme.text, [s1, s2, s3, ...cards]);
       need("text-2", theme.text2, [s1, s2, ...cards]);
       need("accent-text", theme.accentText, [s1, s2, soft, ...cards]);
+      need(
+        "accent-text on shared info chips",
+        theme.accentText,
+        cards.map((card) => composite(theme.tokens["--aqua-infobg"], card)),
+      );
+      need("white", "#ffffff", [
+        theme.tokens["--liquid-primary-a"],
+        theme.tokens["--liquid-primary-b"],
+      ]);
       need("on-accent", theme.onAccent, [theme.accent, theme.accentHover]);
       for (const [name, color] of Object.entries(STATUS[theme.base]))
         need(name, color, [s1, s2, ...cards]);

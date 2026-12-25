@@ -378,7 +378,57 @@ export function contrast(a: string, b: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
+/** The colour, darkened just enough for white text on it (4.5:1). */
+export function forWhiteText(color: string): string {
+  let result = composite(color, "#000000");
+  for (let i = 0; i < 40 && contrast("#ffffff", result) < 4.5; i += 1)
+    result = composite("rgba(0, 0, 0, 0.05)", result);
+  return result;
+}
+
 // ---------- Tokens ----------
+
+/**
+ * The shared controls' tokens (--aqua-*, --liquid-*; styles/tokens.css) in the
+ * theme's colours, so tables, tick boxes and fields match the rest of /app.
+ */
+function sharedControlTokens(spec: Spec): Record<string, string> {
+  const dark = spec.base === "dark";
+  const [s1] = spec.surface;
+  const tokens: Record<string, string> = {
+    "--aqua-tx": spec.text,
+    "--aqua-tx2": spec.text2,
+    "--aqua-tx3": spec.text2,
+    "--aqua-acc": spec.accent,
+    "--aqua-acctx": spec.accentText,
+    "--aqua-accsoft": rgba(spec.accent, dark ? 0.12 : 0.08),
+    "--aqua-accsoft2": rgba(spec.accent, dark ? 0.3 : 0.22),
+    "--aqua-sel": rgba(spec.accent, dark ? 0.09 : 0.06),
+    "--aqua-neufg": spec.text2,
+    "--aqua-infofg": spec.accentText,
+    "--aqua-infobg": rgba(spec.accent, dark ? 0.15 : 0.1),
+    // Under white text (tick boxes, the invoice mode switch).
+    "--liquid-primary-a": forWhiteText(spec.accent),
+    "--liquid-primary-b": forWhiteText(spec.accentHover),
+    "--liquid-control-text": spec.text,
+    "--liquid-control-focus": rgba(spec.accent, 0.3),
+    "--liquid-control-option-bg": s1,
+    "--liquid-control-option-text": spec.text,
+  };
+  if (!dark) {
+    tokens["--aqua-hov"] = rgba(spec.accent, 0.04);
+    tokens["--aqua-card"] = rgba(s1, 0.88);
+    tokens["--aqua-cardbd"] = rgba(spec.text, 0.06);
+    tokens["--aqua-ctl"] = rgba(s1, 0.9);
+    tokens["--aqua-ctlhov"] = s1;
+    tokens["--aqua-ctlbd"] = rgba(spec.text, 0.1);
+    tokens["--aqua-sunk"] = rgba(spec.text, 0.045);
+    tokens["--aqua-line"] = rgba(spec.text, 0.07);
+    tokens["--aqua-line2"] = rgba(spec.text, 0.14);
+    tokens["--aqua-neubg"] = rgba(spec.text, 0.06);
+  }
+  return tokens;
+}
 
 const wallpaper = (spec: Spec) =>
   [
@@ -427,6 +477,8 @@ function buildTokens(spec: Spec): Record<string, string> {
     "--theme-primary": spec.accent,
     "--theme-primary-2": spec.accentHover,
     "--theme-focus-ring": rgba(spec.accent, 0.3),
+    "--palette-fill": rgba(s1, 0.96),
+    ...sharedControlTokens(spec),
   };
   if (!dark) {
     tokens["--line"] = rgba(spec.text, 0.09);
