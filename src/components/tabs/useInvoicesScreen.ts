@@ -47,6 +47,8 @@ import {
   parseInvoiceDate,
 } from "../modular/invoices/mapInvoice";
 
+import { numberFormat } from "../../utils/intlCache";
+
 export const initialFormData = initialInvoiceForm;
 
 export const initialProductForm = {
@@ -93,7 +95,7 @@ export const ENRICHMENT_ORDER: EnrichmentStatus[] = [
 
 export function formatAmount(value: number) {
   return Number.isFinite(value)
-    ? new Intl.NumberFormat("en-IN", {
+    ? numberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 0,

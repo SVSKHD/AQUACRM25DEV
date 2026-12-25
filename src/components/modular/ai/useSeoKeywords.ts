@@ -25,8 +25,6 @@ import {
   type CoverageSnapshot,
 } from "../../../utils/seoCoverage";
 
-export const PAGE_SIZE = 50;
-
 export const KEYWORD_STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
   { value: "failing", label: "Failing" },

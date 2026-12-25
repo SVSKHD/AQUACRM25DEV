@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { legacyToNewPath, newToLegacyPath } from "./legacyRoutes";
-import { WORKSPACES } from "./workspaces";
+import { legacyToNewPath } from "./legacyRoutes";
+import { WORKSPACES, appPath } from "./workspaces";
 
 describe("legacyToNewPath", () => {
   it("maps plain classic tabs", () => {
     expect(legacyToNewPath("?tab=invoices")).toBe("/app/billing/invoices");
     expect(legacyToNewPath("?tab=social-posts")).toBe("/app/social/posts");
+    expect(legacyToNewPath("?tab=content-automation&sub=calendar")).toBe(
+      "/app/content/calendar",
+    );
     expect(legacyToNewPath("?tab=content-automation")).toBe(
       "/app/content/slots",
     );
@@ -37,26 +40,16 @@ describe("legacyToNewPath", () => {
   });
 });
 
-describe("newToLegacyPath", () => {
-  it("returns the classic address and the record", () => {
-    expect(newToLegacyPath("catalog", "categories")).toBe(
-      "/dashboard?tab=products&view=categories",
-    );
-    expect(newToLegacyPath("billing", "quotations", "?record=q1")).toBe(
-      "/dashboard?tab=quotations&quotation=q1",
-    );
-    expect(newToLegacyPath("admin", "overview")).toBe("/dashboard");
-  });
-
-  it("round-trips every classic tab address", () => {
-    for (const workspace of WORKSPACES) {
+describe("old addresses", () => {
+  it("every screen's first old address opens that screen", () => {
+    for (const workspace of WORKSPACES)
       for (const subtab of workspace.subtabs) {
-        const legacy = newToLegacyPath(workspace.id, subtab.id);
-        if (legacy === "/dashboard" || subtab.legacy[0]?.sub) continue;
-        expect(legacyToNewPath(legacy.split("?")[1])).toBe(
-          `/app/${workspace.id}/${subtab.id}`,
-        );
+        const address = subtab.legacy[0];
+        if (!address) continue;
+        const params = new URLSearchParams({ tab: address.tab });
+        if (address.view) params.set("view", address.view);
+        if (address.sub) params.set("sub", address.sub);
+        expect(legacyToNewPath(params)).toBe(appPath(workspace.id, subtab.id));
       }
-    }
   });
 });

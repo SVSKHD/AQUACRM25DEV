@@ -66,6 +66,8 @@ import { parseInvoiceDate } from "../../components/modular/invoices/mapInvoice";
 import { LiquidButton, LiquidCheckbox } from "../../components/ui/liquid";
 import "./invoicesScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 const EASY_INVOICE_PATH = "/invoice/easy";
 
 /** "15 Dec 2026", as in the prototype (the classic tab keeps 15/12/2026). */
@@ -479,7 +481,7 @@ export default function InvoicesScreen() {
       value: formatAmount(totalValue),
       foot: `Current filters · ${periodLabel}`,
     },
-    { label: "Invoices", value: totalInvoices.toLocaleString("en-IN") },
+    { label: "Invoices", value: inr(totalInvoices) },
     { label: "Average sale", value: formatAmount(averageSale) },
     {
       label: "Profit",
@@ -863,7 +865,7 @@ export default function InvoicesScreen() {
         ) : (
           <>
             <p className="ni-cards-count">
-              {listedInvoices.length.toLocaleString("en-IN")} invoice
+              {inr(listedInvoices.length)} invoice
               {listedInvoices.length === 1 ? "" : "s"} · long-press a card to
               select
             </p>

@@ -19,12 +19,14 @@ import {
 import "../billing/invoicesScreen.css";
 import "./customersScreen.css";
 
+import { inr } from "../../utils/intlCache";
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+const rupees = (value: number) => `₹${inr(value)}`;
 
 const RECIPIENT_LABEL: Record<string, string> = {
   selected: "Selected",
@@ -219,9 +221,7 @@ export default function BroadcastsScreen() {
         {stats.map((stat) => (
           <li key={stat.label} className="ni-stat">
             <p className="ni-stat-label">{stat.label}</p>
-            <p className="ni-stat-value">
-              {loading ? "…" : stat.value.toLocaleString("en-IN")}
-            </p>
+            <p className="ni-stat-value">{loading ? "…" : inr(stat.value)}</p>
             {stat.foot && <p className="ni-stat-foot">{stat.foot}</p>}
           </li>
         ))}
@@ -266,7 +266,7 @@ export default function BroadcastsScreen() {
 
       <AquaGenericTable
         heading="Customers"
-        subHeading={`${filteredCustomers.length.toLocaleString("en-IN")} customers from invoices · highest spend first`}
+        subHeading={`${inr(filteredCustomers.length)} customers from invoices · highest spend first`}
         columns={columns}
         data={filteredCustomers}
         isLoading={loading}

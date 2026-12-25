@@ -13,7 +13,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { ActivityDialogs } from "../../components/tabs/ActivitiesTab";
+import { ActivityDialogs } from "../../components/tabs/ActivityDialogs";
 import {
   activityIcon,
   activityTypeOptions,
@@ -26,6 +26,8 @@ import {
 } from "../../components/tabs/useActivitiesScreen";
 import "../billing/invoicesScreen.css";
 import "./salesScreens.css";
+
+import { inr } from "../../utils/intlCache";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -281,9 +283,7 @@ export default function ActivitiesScreen() {
           <li key={stat.label} className="ni-stat">
             <p className="ni-stat-label">{stat.label}</p>
             <p className={`ni-stat-value ${stat.tone}`}>
-              {loading && !activities.length
-                ? "…"
-                : stat.value.toLocaleString("en-IN")}
+              {loading && !activities.length ? "…" : inr(stat.value)}
             </p>
           </li>
         ))}
@@ -357,7 +357,7 @@ export default function ActivitiesScreen() {
 
       <AquaGenericTable
         heading="Activities"
-        subHeading={`${listed.length.toLocaleString("en-IN")} records · select a row to edit it`}
+        subHeading={`${inr(listed.length)} records · select a row to edit it`}
         columns={columns}
         data={listed}
         isLoading={loading}

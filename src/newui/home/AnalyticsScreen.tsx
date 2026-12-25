@@ -11,6 +11,8 @@ import type { LiveAnalyticsResponse } from "../../services/analyticsService";
 import "../billing/invoicesScreen.css";
 import "./reportScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 type Visitor = LiveAnalyticsResponse["liveVisitors"][number];
 type TopPage = LiveAnalyticsResponse["topPages"][number];
 
@@ -119,14 +121,14 @@ export default function AnalyticsScreen() {
       key: "views",
       header: "Views",
       align: "right",
-      render: (row) => <strong>{row.views.toLocaleString("en-IN")}</strong>,
+      render: (row) => <strong>{inr(row.views)}</strong>,
       sortValue: (row) => row.views,
     },
     {
       key: "users",
       header: "Visitors",
       align: "right",
-      render: (row) => row.users.toLocaleString("en-IN"),
+      render: (row) => inr(row.users),
       sortValue: (row) => row.users,
     },
     {

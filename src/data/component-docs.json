@@ -1,239 +1,1278 @@
 [
   {
-    "name": "AquaToast",
-    "path": "components/AquaToast.tsx",
+    "name": "AIAssist",
+    "path": "components\\ai\\AIAssist.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/Toast.tsx",
-      "pages/InvoicePage.tsx"
+      "components\\ai\\AIFieldAnimation.tsx",
+      "components\\ai\\aiFieldWorking.tsx",
+      "components\\modular\\jobs\\JobParamsForm.tsx",
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "newui\\seo\\SiteToolsScreen.tsx",
+      "components\\modular\\ai\\siteUi.ts"
+    ]
+  },
+  {
+    "name": "AICatalogSuggestions",
+    "path": "components\\ai\\AICatalogSuggestions.tsx",
+    "description": "Fields worth proofreading: non-empty text only (form values can be undefined or arrays).",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx"
+    ]
+  },
+  {
+    "name": "AIFieldAnimation",
+    "path": "components\\ai\\AIFieldAnimation.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\ai\\AICatalogSuggestions.tsx",
+      "components\\ai\\aiFieldWorking.tsx",
+      "components\\modular\\invoices\\QuickInvoiceTab.tsx",
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogSeoPanel.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx"
+    ]
+  },
+  {
+    "name": "aiFieldWorking",
+    "path": "components\\ai\\aiFieldWorking.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\ai\\AIAssist.tsx",
+      "components\\ai\\AIFieldAnimation.tsx"
+    ]
+  },
+  {
+    "name": "AquaToast",
+    "path": "components\\AquaToast.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\Toast.tsx",
+      "pages\\InvoicePage.tsx"
+    ]
+  },
+  {
+    "name": "ArrowScrollArea",
+    "path": "components\\ArrowScrollArea.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\ai\\AICatalogSuggestions.tsx"
+    ]
+  },
+  {
+    "name": "CrmPanelErrorBoundary",
+    "path": "components\\CrmPanelErrorBoundary.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\NewApp.tsx"
+    ]
+  },
+  {
+    "name": "KeyboardShortcutsDialog",
+    "path": "components\\KeyboardShortcutsDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\NewApp.tsx"
     ]
   },
   {
     "name": "tabInnerlayout",
-    "path": "components/Layout/tabInnerlayout.tsx",
+    "path": "components\\Layout\\tabInnerlayout.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/tabs/ActivitiesTab.tsx",
-      "components/tabs/CustomersTab.tsx",
-      "components/tabs/DashboardOverview.tsx",
-      "components/tabs/DealsTab.tsx",
-      "components/tabs/InvoicesTab.tsx",
-      "components/tabs/LeadsTab.tsx",
-      "components/tabs/NotificationsTab.tsx",
-      "components/tabs/OrdersTab.tsx",
-      "components/tabs/ProductsTab.tsx",
-      "components/tabs/ReportsTab.tsx",
-      "components/tabs/StockTab.tsx"
+      "components\\tabs\\ContentAutomationTab.tsx",
+      "components\\tabs\\EnvironmentSettings.tsx",
+      "components\\tabs\\PreInvoiceDialogs.tsx"
     ]
   },
   {
     "name": "LockScreen",
-    "path": "components/LockScreen.tsx",
+    "path": "components\\LockScreen.tsx",
     "description": "No description provided.",
     "usages": [
       "App.tsx"
     ]
   },
   {
-    "name": "ProtectedRoute",
-    "path": "components/ProtectedRoute.tsx",
+    "name": "AIChat",
+    "path": "components\\modular\\ai\\AIChat.tsx",
     "description": "No description provided.",
     "usages": [
-      "App.tsx"
+      "components\\tabs\\AIAssistantTab.tsx",
+      "services\\aiService.ts"
     ]
   },
   {
-    "name": "Toast",
-    "path": "components/Toast.tsx",
+    "name": "ChangeBanner",
+    "path": "components\\modular\\ai\\ChangeBanner.tsx",
     "description": "No description provided.",
     "usages": [
-      "App.tsx",
-      "components/tabs/ActivitiesTab.tsx",
-      "components/tabs/CustomersTab.tsx",
-      "components/tabs/DealsTab.tsx",
-      "components/tabs/InvoicesTab.tsx",
-      "components/tabs/LeadsTab.tsx",
-      "components/tabs/OrdersTab.tsx",
-      "components/tabs/ProductsTab.tsx",
-      "components/tabs/StockTab.tsx",
-      "pages/InvoicePage.tsx"
+      "newui\\seo\\AutopilotScreen.tsx",
+      "newui\\seo\\KeywordsScreen.tsx"
+    ]
+  },
+  {
+    "name": "KeyphrasePanel",
+    "path": "components\\modular\\ai\\KeyphrasePanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\ai\\KeywordDetails.tsx"
+    ]
+  },
+  {
+    "name": "KeywordDetails",
+    "path": "components\\modular\\ai\\KeywordDetails.tsx",
+    "description": "A ranked page's keyphrases, fix panel, readiness issues and keywords.",
+    "usages": [
+      "newui\\seo\\KeywordsScreen.tsx"
+    ]
+  },
+  {
+    "name": "KeywordSuggestions",
+    "path": "components\\modular\\ai\\KeywordSuggestions.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\ai\\KeywordDetails.tsx"
+    ]
+  },
+  {
+    "name": "PageDetail",
+    "path": "components\\modular\\ai\\PageDetail.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\seo\\SiteDataScreen.tsx"
+    ]
+  },
+  {
+    "name": "PageFixPanel",
+    "path": "components\\modular\\ai\\PageFixPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\ai\\KeywordDetails.tsx"
+    ]
+  },
+  {
+    "name": "PlanDetail",
+    "path": "components\\modular\\ai\\PlanDetail.tsx",
+    "description": "The changes, copy issues and catalog edits for one page (shared).",
+    "usages": [
+      "newui\\seo\\AutopilotScreen.tsx"
+    ]
+  },
+  {
+    "name": "SiteParts",
+    "path": "components\\modular\\ai\\SiteParts.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\ai\\KeywordDetails.tsx",
+      "components\\modular\\ai\\KeywordSuggestions.tsx",
+      "components\\modular\\ai\\PageDetail.tsx",
+      "newui\\seo\\AutopilotScreen.tsx",
+      "newui\\seo\\InterlinkingScreen.tsx",
+      "newui\\seo\\KeywordsScreen.tsx",
+      "newui\\seo\\SiteDataScreen.tsx"
+    ]
+  },
+  {
+    "name": "CalendarItemDrawer",
+    "path": "components\\modular\\calendar\\CalendarItemDrawer.tsx",
+    "description": "Sends a confirmed change to the existing backend actions.",
+    "usages": [
+      "components\\tabs\\ContentCalendarDialogs.tsx",
+      "components\\tabs\\useContentCalendarScreen.ts"
+    ]
+  },
+  {
+    "name": "BannerRequestDrawer",
+    "path": "components\\modular\\content\\BannerRequestDrawer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\SlotBoardDialogs.tsx"
+    ]
+  },
+  {
+    "name": "ContentJobDrawer",
+    "path": "components\\modular\\content\\ContentJobDrawer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\ContentCalendarDialogs.tsx",
+      "components\\tabs\\SlotBoardDialogs.tsx",
+      "newui\\social\\ImageStudioScreen.tsx"
+    ]
+  },
+  {
+    "name": "ContentViewSwitch",
+    "path": "components\\modular\\content\\ContentViewSwitch.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\ContentAutomationTab.tsx"
+    ]
+  },
+  {
+    "name": "FestivalExtras",
+    "path": "components\\modular\\content\\FestivalExtras.tsx",
+    "description": "Optional per-festival fields used by the Content Calendar. Empty = follow the festival section's defaults (lead days, post time).",
+    "usages": [
+      "components\\tabs\\ContentAutomationTab.tsx"
+    ]
+  },
+  {
+    "name": "ImageGenerationPanel",
+    "path": "components\\modular\\content\\ImageGenerationPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\ContentAutomationTab.tsx"
+    ]
+  },
+  {
+    "name": "SocialSettingsPanel",
+    "path": "components\\modular\\content\\SocialSettingsPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\ContentAutomationTab.tsx"
+    ]
+  },
+  {
+    "name": "TopicMixPanel",
+    "path": "components\\modular\\content\\TopicMixPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\ContentAutomationTab.tsx"
+    ]
+  },
+  {
+    "name": "EasyAttachment",
+    "path": "components\\modular\\invoices\\EasyAttachment.tsx",
+    "description": "Object URL for an image preview; \"\" for PDFs, HEIC, or once discarded. */ previewUrl: string; stage: AttachmentStage; error?: string; } const STAGE_TEXT: Record<AttachmentStage, string> = { reading: \"Reading the file…\", formatting: \"Read. Formatting the invoice…\", done: \"Done. The file was discarded; only the text was kept.\", error: \"Couldn't read this file.\", }; const sizeText = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; /** The photo / PDF being read. It is shown only while it is used: once the text is read and formatted, the page drops the file and this card says so.",
+    "usages": [
+      "pages\\EasyInvoicePage.tsx"
+    ]
+  },
+  {
+    "name": "EasyDraftsDrawer",
+    "path": "components\\modular\\invoices\\EasyDraftsDrawer.tsx",
+    "description": "Words of the search must all appear in the title, phone or staff names.",
+    "usages": [
+      "pages\\EasyInvoicePage.tsx"
+    ]
+  },
+  {
+    "name": "EasyDraftsList",
+    "path": "components\\modular\\invoices\\EasyDraftsList.tsx",
+    "description": "Shown when nothing matches (e.g. a search in the drawer). */ emptyText?: string; }; /** \"Drafts left off\": every open Easy invoice draft, shared by all staff.",
+    "usages": [
+      "components\\modular\\invoices\\EasyDraftsDrawer.tsx",
+      "pages\\EasyInvoicePage.tsx",
+      "hooks\\useSharedEasyDraft.ts"
+    ]
+  },
+  {
+    "name": "InvoiceBackfillPanel",
+    "path": "components\\modular\\invoices\\InvoiceBackfillPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\billing\\InvoicesScreen.tsx"
+    ]
+  },
+  {
+    "name": "InvoiceCalendar",
+    "path": "components\\modular\\invoices\\InvoiceCalendar.tsx",
+    "description": "₹1.2L / ₹45K for the small day cells.",
+    "usages": [
+      "newui\\billing\\InvoicesScreen.tsx"
     ]
   },
   {
     "name": "invoiceDialog",
-    "path": "components/modular/invoices/invoiceDialog.tsx",
-    "description": "No description provided.",
+    "path": "components\\modular\\invoices\\invoiceDialog.tsx",
+    "description": "What the field held before (restored by Undo). */ previous: string; source: \"portal\" | \"invoice\"; }; type GstFills = Partial<Record<GstDetailField, GstFill>>; type PortalLookup = | { state: \"loading\" } | { state: \"found\"; taxpayer: GstTaxpayer } | { state: \"error\"; message: string; code?: string }; /** What the form says under the GSTIN after a complete GSTIN is typed. */ type GstLookupStatus = | { kind: \"invalid\"; reason: string } | { kind: \"valid\"; gstin: string; state: string; pan: string; match: GstMatch | null; /** null when no portal lookup is wired in. */ portal: PortalLookup | null; /** Fields this lookup changed (for the note and Undo). */ filled: GstFills; }; const toFills = ( patch: Partial<GstDetails>, form: Partial<Record<GstDetailField, unknown>>, source: GstFill[\"source\"], ): GstFills => Object.fromEntries( Object.entries(patch).map(([field, value]) => [ field, { value, previous: String(form[field as GstDetailField] ?? \"\"), source, }, ]), ); const fillValues = (fills: GstFills): Partial<GstDetails> => Object.fromEntries( Object.entries(fills).map(([field, fill]) => [field, fill!.value]), ); const fieldList = (fills: GstFills, source: GstFill[\"source\"]) => (Object.keys(fills) as GstDetailField[]) .filter((field) => fills[field]?.source === source) .map((field) => GST_FIELD_LABELS[field]) .join(\", \"); /** \"Filled name, address from the GST portal; phone from invoice AQ-205 (2026-10-02).\"",
     "usages": [
-      "components/tabs/InvoicesTab.tsx"
+      "main.tsx",
+      "newui\\billing\\InvoicesScreen.tsx"
+    ]
+  },
+  {
+    "name": "invoiceFormParts",
+    "path": "components\\modular\\invoices\\invoiceFormParts.tsx",
+    "description": "Rupee amount typed with Indian digit grouping (1,25,000) as you type.",
+    "usages": [
+      "components\\modular\\invoices\\invoiceDialog.tsx"
+    ]
+  },
+  {
+    "name": "InvoiceListParts",
+    "path": "components\\modular\\invoices\\InvoiceListParts.tsx",
+    "description": "Line items listed per row/card before collapsing into \"+N more\".",
+    "usages": [
+      "newui\\billing\\InvoicesScreen.tsx"
     ]
   },
   {
     "name": "invoiceTable",
-    "path": "components/modular/invoices/invoiceTable.tsx",
-    "description": "No description provided.",
+    "path": "components\\modular\\invoices\\invoiceTable.tsx",
+    "description": "Text the filter box matches; needed when `render` returns JSX. */ filterValue?: (row: T) => string; /** Makes the header a sort control for this value. */ sortValue?: (row: T) => string | number; /** Lets the cell grow and wrap onto several lines instead of truncating at 240px. */ wrap?: boolean; /** Classes for the header cell, e.g. a minimum width for a wrapping column. */ headerClassName?: string; /** Right-align numbers and money (header and cell). */ align?: \"left\" | \"right\"; } type SortState = { key: string; direction: \"asc\" | \"desc\" } | null; export interface AquaTableAction<T> { label: string; onClick: (row: T) => void; icon?: ReactNode; /** \"danger\" styles destructive actions such as Delete. */ tone?: \"danger\"; /** Hides the action for rows where it doesn't apply. */ hidden?: (row: T) => boolean; } export interface AquaGenericTableProps<T> { heading: string; subHeading?: string; columns: AquaTableColumn<T>[]; data: T[]; isLoading?: boolean; emptyMessage?: string; onRowClick?: (row: T) => void; actionsLabel?: string; actions?: AquaTableAction<T>[]; enableFilter?: boolean; filterPlaceholder?: string; actionsBelowRow?: boolean; getRowId?: (row: T, rowIndex: number) => string | number; selectedRowIds?: ReadonlySet<string | number>; onSelectionChange?: (selectedRowIds: Set<string | number>) => void; pageSizeOptions?: number[]; /** Controls shown next to the record count (e.g. a \"Select\" mode toggle). */ headerActions?: ReactNode; /** Existing filter controls (dropdowns) placed in the header, before the search box. */ headerFilters?: ReactNode; /** Second line of the empty state; defaults to a search hint while filtering. */ emptyHint?: string; /** Optional full-width line under each desktop row (e.g. always-visible actions). */ rowFooter?: (row: T) => ReactNode; /** New UI only: offer a Cards | Table switch (default on). Turn it off where the screen has its own cards. Classic always shows the table. / cardView?: boolean; /** Where the chosen view is remembered (default: the heading). */ viewKey?: string; } type ListView = \"table\" | \"cards\"; const readView = (key: string): ListView => { try { return localStorage.getItem(key) === \"cards\" ? \"cards\" : \"table\"; } catch { return \"table\"; } }; const resolveValue = <T,>(row: T, key: AquaTableColumn<T>[\"key\"]) => { if (!key) return undefined; if (typeof key === \"string\" && key.includes(\".\")) { return key .split(\".\") .reduce( (value: any, part) => (value ? value[part] : undefined), row as any, ); } return (row as any)?.[key as keyof T]; }; const renderCellValue = <T,>( row: T, col: AquaTableColumn<T>, rowIndex: number, ) => col.render ? col.render(row, rowIndex) : String(resolveValue(row, col.key) ?? \"—\"); /** One row (or card) as its own component: React can pause between rows while it renders a long list in the background, instead of building every row in one uninterrupted task.",
     "usages": [
-      "components/tabs/InvoicesTab.tsx"
+      "components\\tabs\\EnvironmentSettings.tsx",
+      "newui\\admin\\CommerceAdminScreen.tsx",
+      "newui\\admin\\EnvironmentScreen.tsx",
+      "newui\\admin\\JobsScreen.tsx",
+      "newui\\billing\\GstScreen.tsx",
+      "newui\\billing\\InvoicesScreen.tsx",
+      "newui\\billing\\PreInvoicesScreen.tsx",
+      "newui\\billing\\QuotationsScreen.tsx",
+      "newui\\catalog\\ProductsScreen.tsx",
+      "newui\\catalog\\StockScreen.tsx",
+      "newui\\catalog\\TaxonomyScreen.tsx",
+      "newui\\content\\BlogsScreen.tsx",
+      "newui\\customers\\BroadcastsScreen.tsx",
+      "newui\\customers\\CustomersScreen.tsx",
+      "newui\\customers\\ServiceRemindersScreen.tsx",
+      "newui\\home\\AnalyticsScreen.tsx",
+      "newui\\sales\\ActivitiesScreen.tsx",
+      "newui\\sales\\DealsScreen.tsx",
+      "newui\\sales\\LeadsScreen.tsx",
+      "newui\\sales\\OrdersScreen.tsx",
+      "newui\\seo\\AutopilotScreen.tsx",
+      "newui\\seo\\InterlinkingScreen.tsx",
+      "newui\\seo\\KeywordsScreen.tsx",
+      "newui\\seo\\SeoControlScreen.tsx",
+      "newui\\seo\\SiteDataScreen.tsx"
     ]
   },
   {
-    "name": "invoiceView",
-    "path": "components/modular/invoices/invoiceView.tsx",
-    "description": "No description provided.",
+    "name": "QuickInvoiceTab",
+    "path": "components\\modular\\invoices\\QuickInvoiceTab.tsx",
+    "description": "GST details found in a photo, PDF or the text, editable before applying. */ type GstReview = { use: boolean; gstin: string; name: string; address: string }; type QuickInvoiceTabProps<F extends FormDataLike> = { formData: F; setFormData: React.Dispatch<React.SetStateAction<F>>; availableProducts: CatalogProduct[]; onBusyChange?: (busy: boolean) => void; }; type Notice = { tone: \"ok\" | \"warn\" | \"error\"; text: string } | null; const PLACEHOLDER = `Paste or speak a WhatsApp message, contact block or GSTIN, e.g. Hithesh, 95534 19654 Flat 12, Janapriya Utopia, Miyapur 500049 bathroom softener 14950`; const FIELD_LABELS: Record<string, string> = { customer_name: \"name\", customer_phone: \"phone\", customer_email: \"email\", customer_address: \"address\", }; const CONFIDENCE_LABEL: Record<QuickReviewLine[\"confidence\"], string> = { high: \"\", ai: \"AI pick · check\", low: \"Best guess · check\", none: \"Not in catalog\", }; /** A short vibration on phones that support it.",
     "usages": [
-      "components/tabs/InvoicesTab.tsx"
+      "components\\modular\\invoices\\invoiceDialog.tsx"
     ]
   },
   {
-    "name": "PhotoCarousel",
-    "path": "components/modular/products/PhotoCarousel.tsx",
+    "name": "ChipInput",
+    "path": "components\\modular\\jobs\\ChipInput.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/modular/products/productCard.tsx",
-      "components/tabs/ProductsTab.tsx"
+      "components\\modular\\jobs\\JobParamsForm.tsx"
     ]
   },
   {
-    "name": "productCard",
-    "path": "components/modular/products/productCard.tsx",
+    "name": "JobConfirmDialog",
+    "path": "components\\modular\\jobs\\JobConfirmDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/tabs/ProductsTab.tsx"
+      "components\\modular\\calendar\\CalendarItemDrawer.tsx",
+      "components\\modular\\social\\AudioLibraryDrawer.tsx",
+      "components\\modular\\social\\AudioStoragePanel.tsx",
+      "components\\modular\\social\\PublishPanel.tsx",
+      "components\\modular\\social\\ReelEditor.tsx",
+      "components\\modular\\social\\SlideReelPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
+      "components\\tabs\\ContentCalendarDialogs.tsx",
+      "components\\tabs\\JobsDialogs.tsx",
+      "components\\tabs\\SlotBoardDialogs.tsx",
+      "components\\tabs\\SocialReviewDrawer.tsx",
+      "newui\\social\\ImageStudioScreen.tsx"
+    ]
+  },
+  {
+    "name": "JobDetail",
+    "path": "components\\modular\\jobs\\JobDetail.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\content\\ContentJobDrawer.tsx",
+      "newui\\admin\\JobsScreen.tsx",
+      "newui\\notifications\\TaskWatcher.tsx",
+      "services\\contentAutomationService.ts",
+      "utils\\backgroundTasks.test.ts",
+      "utils\\backgroundTasks.ts",
+      "utils\\contentBoard.test.ts",
+      "utils\\contentBoard.ts"
+    ]
+  },
+  {
+    "name": "JobFormDrawer",
+    "path": "components\\modular\\jobs\\JobFormDrawer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\JobsDialogs.tsx"
+    ]
+  },
+  {
+    "name": "JobParamsForm",
+    "path": "components\\modular\\jobs\\JobParamsForm.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\jobs\\JobFormDrawer.tsx"
+    ]
+  },
+  {
+    "name": "JobRunsTable",
+    "path": "components\\modular\\jobs\\JobRunsTable.tsx",
+    "description": "Messaging results nest failures either at the top level or per channel (whatsapp/email).",
+    "usages": [
+      "components\\modular\\jobs\\JobDetail.tsx"
+    ]
+  },
+  {
+    "name": "JobStatusBadge",
+    "path": "components\\modular\\jobs\\JobStatusBadge.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\jobs\\JobDetail.tsx",
+      "components\\modular\\jobs\\JobRunsTable.tsx"
+    ]
+  },
+  {
+    "name": "ScheduleEditor",
+    "path": "components\\modular\\jobs\\ScheduleEditor.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\jobs\\JobFormDrawer.tsx"
+    ]
+  },
+  {
+    "name": "WhatsAppTemplateForm",
+    "path": "components\\modular\\notifications\\WhatsAppTemplateForm.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\customers\\BroadcastsDialogs.tsx",
+      "newui\\customers\\WhatsAppScreen.tsx"
+    ]
+  },
+  {
+    "name": "LineItemsEditor",
+    "path": "components\\modular\\preinvoices\\LineItemsEditor.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\preinvoices\\PreInvoiceFormDialog.tsx"
+    ]
+  },
+  {
+    "name": "PaymentLinkPanel.test",
+    "path": "components\\modular\\preinvoices\\PaymentLinkPanel.test.tsx",
+    "description": "No description provided.",
+    "usages": []
+  },
+  {
+    "name": "PaymentLinkPanel",
+    "path": "components\\modular\\preinvoices\\PaymentLinkPanel.tsx",
+    "description": "Why a new link can't be made (e.g. \"Pre-invoice is cancelled\"); null = allowed. */ blockedReason: string | null; busy: \"create\" | \"revoke\" | \"reconcile\" | \"send\" | null; confirm: Confirm; canReconcileHere: boolean; onCreate: () => void; onAskConfirm: (confirm: Exclude<Confirm, null>) => void; onCancelConfirm: () => void; onConfirm: () => void; onRefresh: () => void; onReconcile: () => void; /** \"Send to customer\": the server re-sends the active link on WhatsApp. */ onSend?: () => void; }; const Row = ({ label, children }: { label: string; children: ReactNode }) => ( <div className=\"flex items-start justify-between gap-3 py-1.5 text-sm\"> <span className=\"text-slate-500 dark:text-white/50\">{label}</span> <span className=\"text-right font-semibold text-neutral-950 dark:text-white\"> {children} </span> </div> ); /** Presentational (no requests), so every state is testable.",
+    "usages": [
+      "components\\modular\\preinvoices\\PreInvoiceDetailDialog.tsx",
+      "components\\modular\\preinvoices\\QuotationPreInvoiceSection.tsx"
+    ]
+  },
+  {
+    "name": "PaymentLinkUrlDialog",
+    "path": "components\\modular\\preinvoices\\PaymentLinkUrlDialog.tsx",
+    "description": "Whether the server sent it on WhatsApp automatically. */ customerNotification?: CustomerNotification; }; export default function PaymentLinkUrlDialog({ created, onClose, copyText = (text) => navigator.clipboard.writeText(text), openWindow = (url) => window.open(url, \"_blank\", \"noopener,noreferrer\"), }: { created: OneTimeLink; onClose: () => void; copyText?: (text: string) => Promise<void>; openWindow?: (url: string) => void; }) { const [copied, setCopied] = useState<\"idle\" | \"copied\" | \"failed\">(\"idle\"); const { url, link } = created; const share = whatsappShareUrl({ phone: created.customerPhone, customerName: created.customerName, documentNumber: link.source.number, amount: formatInr(link.amount), url, }); const copy = async () => { try { await copyText(url); setCopied(\"copied\"); } catch { setCopied(\"failed\"); } }; return ( <SidebarDialog open onClose={onClose} title=\"Payment link created\" description={`${link.source.number || \"Document\"} · ${formatInr(link.amount)}`} widthStorageKey=\"aquacrm:payment-link-url-width\" size=\"sm\" footer={ <div className=\"flex flex-wrap justify-end gap-2\"> <LiquidButton type=\"button\" variant=\"primary\" onClick={onClose}> Done </LiquidButton> </div> } > <PaymentLinkUrlBody created={created} shareUrl={share} copyState={copied} onCopy={() => void copy()} onShare={() => share && openWindow(share)} /> </SidebarDialog> ); } /** Dialog body (no portal), so the one-time display is testable.",
+    "usages": [
+      "components\\modular\\preinvoices\\PaymentLinkPanel.test.tsx",
+      "components\\modular\\preinvoices\\PaymentLinkPanel.tsx"
+    ]
+  },
+  {
+    "name": "PreInvoiceDetailDialog",
+    "path": "components\\modular\\preinvoices\\PreInvoiceDetailDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\PreInvoiceDialogs.tsx"
+    ]
+  },
+  {
+    "name": "PreInvoiceFormDialog",
+    "path": "components\\modular\\preinvoices\\PreInvoiceFormDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\PreInvoiceDialogs.tsx"
+    ]
+  },
+  {
+    "name": "QuotationPreInvoiceSection",
+    "path": "components\\modular\\preinvoices\\QuotationPreInvoiceSection.tsx",
+    "description": "Shown instead of convert/link actions on a moved quotation.",
+    "usages": [
+      "components\\modular\\preinvoices\\PaymentLinkPanel.test.tsx",
+      "components\\tabs\\QuotationDialogs.tsx"
+    ]
+  },
+  {
+    "name": "CatalogDeleteDialog",
+    "path": "components\\modular\\products\\CatalogDeleteDialog.tsx",
+    "description": "Confirmation panel for destructive catalog actions (delete product, category, draft…).",
+    "usages": [
+      "components\\modular\\products\\tabInnerContent\\BlogDeleteDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogDialogs.tsx",
+      "components\\tabs\\CatalogDialogs.tsx"
+    ]
+  },
+  {
+    "name": "PhotoUploader",
+    "path": "components\\modular\\products\\PhotoUploader.tsx",
+    "description": "Photo list for catalog forms: upload (several at once), remove, and make primary. The first photo is the primary image.",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx",
+      "services\\categoryPhotos.ts"
+    ]
+  },
+  {
+    "name": "ProductClaudeFill",
+    "path": "components\\modular\\products\\ProductClaudeFill.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx"
+    ]
+  },
+  {
+    "name": "ProductFormPanel",
+    "path": "components\\modular\\products\\ProductFormPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\CatalogDialogs.tsx"
+    ]
+  },
+  {
+    "name": "ProductImageCreator",
+    "path": "components\\modular\\products\\ProductImageCreator.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx"
+    ]
+  },
+  {
+    "name": "SelectedTaxonomyList",
+    "path": "components\\modular\\products\\SelectedTaxonomyList.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\productForm.test.ts"
+    ]
+  },
+  {
+    "name": "BlogCard",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogCard.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\tabInnerContent\\BlogPreviewDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\useBlogsScreen.ts"
     ]
   },
   {
     "name": "BlogDeleteDialog",
-    "path": "components/modular/products/tabInnerContent/BlogDeleteDialog.tsx",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogDeleteDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/modular/products/tabInnerContent/ProductInnerBlog.tsx"
+      "components\\modular\\products\\tabInnerContent\\BlogDialogs.tsx"
+    ]
+  },
+  {
+    "name": "BlogDialogs",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogDialogs.tsx",
+    "description": "Editor, preview and delete dialogs (shared with the new UI BlogsScreen).",
+    "usages": [
+      "newui\\content\\BlogsScreen.tsx"
     ]
   },
   {
     "name": "BlogFormDialog",
-    "path": "components/modular/products/tabInnerContent/BlogFormDialog.tsx",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/modular/products/tabInnerContent/ProductInnerBlog.tsx"
+      "components\\modular\\products\\tabInnerContent\\BlogDialogs.tsx"
     ]
   },
   {
-    "name": "ProductInnerBlog",
-    "path": "components/modular/products/tabInnerContent/ProductInnerBlog.tsx",
+    "name": "BlogPreviewDialog",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogPreviewDialog.tsx",
+    "description": "Read-only view of a blog with every blog action in the footer.",
+    "usages": [
+      "components\\modular\\products\\tabInnerContent\\BlogDialogs.tsx"
+    ]
+  },
+  {
+    "name": "BlogSeoPanel",
+    "path": "components\\modular\\products\\tabInnerContent\\BlogSeoPanel.tsx",
+    "description": "Names (not ids) sent to the AI as context. */ context: { category?: string; product?: string; brand?: string }; /** Published blog: a new slug breaks old links, so it starts unticked. */ slugLocked: boolean; disabled?: boolean; /** Writes the chosen fields into the form (nothing is saved). */ onApply: (patch: AutoFixProposal) => void; } /** Live on-page SEO score for the blog being edited, with \"Auto fix\": Gemini proposes better metadata, the editor ticks what to keep, and Apply writes it into the form. Saving still needs \"Update blog\".",
+    "usages": [
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx"
+    ]
+  },
+  {
+    "name": "TaxonomyFormPanel",
+    "path": "components\\modular\\products\\TaxonomyFormPanel.tsx",
+    "description": "Editor for a category or a subcategory. A subcategory passes `parentOptions` and gets a required parent-category picker.",
+    "usages": [
+      "components\\tabs\\CatalogDialogs.tsx"
+    ]
+  },
+  {
+    "name": "GSTDialogs",
+    "path": "components\\modular\\reports\\GSTDialogs.tsx",
+    "description": "The invoice review and GSTR-3B amount drawers (classic and new UI).",
+    "usages": [
+      "newui\\billing\\GstScreen.tsx"
+    ]
+  },
+  {
+    "name": "ClaudeFillDialog",
+    "path": "components\\modular\\seo\\ClaudeFillDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/tabs/ProductsTab.tsx"
+      "components\\modular\\seo\\useClaudeSeoFill.tsx",
+      "components\\tabs\\SeoControlDialogs.tsx"
+    ]
+  },
+  {
+    "name": "useClaudeSeoFill",
+    "path": "components\\modular\\seo\\useClaudeSeoFill.tsx",
+    "description": "Dialog status for a page from its readiness / record.",
+    "usages": [
+      "components\\modular\\ai\\useSeoKeywords.ts",
+      "components\\modular\\ai\\useSiteDataView.ts"
+    ]
+  },
+  {
+    "name": "EnvFirebaseDialog",
+    "path": "components\\modular\\settings\\EnvFirebaseDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\EnvironmentSettings.tsx"
+    ]
+  },
+  {
+    "name": "EnvImportDialog",
+    "path": "components\\modular\\settings\\EnvImportDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\EnvironmentSettings.tsx"
+    ]
+  },
+  {
+    "name": "AudioLibraryDrawer",
+    "path": "components\\modular\\social\\AudioLibraryDrawer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\ReelEditor.tsx"
+    ]
+  },
+  {
+    "name": "AudioPlayer",
+    "path": "components\\modular\\social\\AudioPlayer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\AudioLibraryDrawer.tsx",
+      "components\\modular\\social\\AudioWaveform.tsx",
+      "components\\modular\\social\\AureonMusicPanel.tsx",
+      "components\\modular\\social\\ReelEditor.tsx"
+    ]
+  },
+  {
+    "name": "AudioStoragePanel",
+    "path": "components\\modular\\social\\AudioStoragePanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\AudioLibraryDrawer.tsx"
+    ]
+  },
+  {
+    "name": "AudioWaveform",
+    "path": "components\\modular\\social\\AudioWaveform.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\AudioPlayer.tsx"
+    ]
+  },
+  {
+    "name": "AureonMusicPanel",
+    "path": "components\\modular\\social\\AureonMusicPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\AudioLibraryDrawer.tsx"
+    ]
+  },
+  {
+    "name": "AutoPublishPanel",
+    "path": "components\\modular\\social\\AutoPublishPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "CampaignBoard",
+    "path": "components\\modular\\social\\CampaignBoard.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\social\\ImageStudioScreen.tsx"
+    ]
+  },
+  {
+    "name": "InstagramConnectionPanel",
+    "path": "components\\modular\\social\\InstagramConnectionPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "PublishPanel",
+    "path": "components\\modular\\social\\PublishPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\SocialReviewDrawer.tsx",
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "ReelEditor",
+    "path": "components\\modular\\social\\ReelEditor.tsx",
+    "description": "A video on its way: report back when it is ready, wherever the user is.",
+    "usages": [
+      "components\\tabs\\SocialReviewDrawer.tsx"
+    ]
+  },
+  {
+    "name": "ReelVideoPlayer",
+    "path": "components\\modular\\social\\ReelVideoPlayer.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\ReelEditor.tsx"
+    ]
+  },
+  {
+    "name": "SeoPanel",
+    "path": "components\\modular\\social\\SeoPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\tabs\\SocialReviewDrawer.tsx"
+    ]
+  },
+  {
+    "name": "SlideReelPanel",
+    "path": "components\\modular\\social\\SlideReelPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\ReelEditor.tsx"
+    ]
+  },
+  {
+    "name": "ThreadsConnectionPanel",
+    "path": "components\\modular\\social\\ThreadsConnectionPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\social\\InstagramConnectionPanel.tsx",
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "YoutubeConnectionPanel",
+    "path": "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "YoutubePublishPanel",
+    "path": "components\\modular\\social\\YoutubePublishPanel.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\SocialReviewDrawer.tsx"
     ]
   },
   {
     "name": "stockDeleteDialog",
-    "path": "components/modular/stock/stockDeleteDialog.tsx",
+    "path": "components\\modular\\stock\\stockDeleteDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/tabs/StockTab.tsx"
+      "components\\tabs\\StockDialogs.tsx"
     ]
   },
   {
     "name": "stockFormDialog",
-    "path": "components/modular/stock/stockFormDialog.tsx",
+    "path": "components\\modular\\stock\\stockFormDialog.tsx",
     "description": "No description provided.",
     "usages": [
-      "components/tabs/StockTab.tsx"
+      "components\\tabs\\StockDialogs.tsx"
     ]
   },
   {
-    "name": "reLoginScreen",
-    "path": "components/reLoginScreen.tsx",
+    "name": "StockStatusSendDialog",
+    "path": "components\\modular\\stock\\StockStatusSendDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\StockDialogs.tsx",
+      "newui\\catalog\\StockStatusDialog.tsx",
+      "components\\modular\\stock\\useStockStatusSend.ts"
+    ]
+  },
+  {
+    "name": "ProtectedRoute",
+    "path": "components\\ProtectedRoute.tsx",
     "description": "No description provided.",
     "usages": [
       "App.tsx"
     ]
   },
   {
-    "name": "ActivitiesTab",
-    "path": "components/tabs/ActivitiesTab.tsx",
+    "name": "reLoginScreen",
+    "path": "components\\reLoginScreen.tsx",
     "description": "No description provided.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "App.tsx"
     ]
   },
   {
-    "name": "CustomersTab",
-    "path": "components/tabs/CustomersTab.tsx",
-    "description": "No description provided.",
+    "name": "ActivityDialogs",
+    "path": "components\\tabs\\ActivityDialogs.tsx",
+    "description": "Drawers shared by the classic tab and the new UI.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\sales\\ActivitiesScreen.tsx"
     ]
   },
   {
-    "name": "DashboardOverview",
-    "path": "components/tabs/DashboardOverview.tsx",
-    "description": "No description provided.",
+    "name": "AIAssistantTab",
+    "path": "components\\tabs\\AIAssistantTab.tsx",
+    "description": "The screen drawn for each view that works on the site data. */ export type AIAssistantViews = { seo: ComponentType<SeoViewProps>; autopilot: ComponentType<AutopilotViewProps>; links: ComponentType<{ analysis: SiteAnalysis }>; data: ComponentType<{ analysis: SiteAnalysis; data: SiteData; onSeoRecordsSaved: (records: SeoRecord[]) => void; }>; }; const VIEW_COPY: Record< AIAssistantView, { title: string; description: string } > = { seo: { title: \"SEO & keywords\", description: \"Pages and keywords ranked by on-page SEO score, why each keyword is failing, and how to fix it.\", }, autopilot: { title: \"SEO autopilot\", description: \"Plan, draft and apply SEO fixes for every page at once, ranked by predicted score gain.\", }, links: { title: \"Interlinking\", description: \"Orphan pages, broken links, taxonomy gaps and mentions that should be internal links.\", }, data: { title: \"Site data\", description: \"Every storefront page with its SEO record, content depth, keywords and internal links.\", }, chat: { title: \"AI assistant\", description: \"Ask questions about your site data, or draft customer messages and product copy.\", }, }; /** Left-aligned header with the actions beside it.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\seo\\SiteToolsScreen.tsx",
+      "components\\modular\\ai\\siteUi.ts"
     ]
   },
   {
-    "name": "DealsTab",
-    "path": "components/tabs/DealsTab.tsx",
-    "description": "No description provided.",
+    "name": "CatalogDialogs",
+    "path": "components\\tabs\\CatalogDialogs.tsx",
+    "description": "Product and taxonomy drawers, the upload progress pop-up and the delete confirm, shared by the classic tab and the new UI's catalog screens.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\catalog\\ProductsScreen.tsx",
+      "newui\\catalog\\TaxonomyScreen.tsx"
     ]
   },
   {
-    "name": "InvoicesTab",
-    "path": "components/tabs/InvoicesTab.tsx",
-    "description": "No description provided.",
+    "name": "CommerceAdminForms",
+    "path": "components\\tabs\\CommerceAdminForms.tsx",
+    "description": "The create/edit form for roles, staff, coupons, referral campaigns and page SEO. Shared by the classic tab and the new UI screens.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\admin\\CommerceAdminScreen.tsx"
     ]
   },
   {
-    "name": "LeadsTab",
-    "path": "components/tabs/LeadsTab.tsx",
-    "description": "No description provided.",
+    "name": "ContentAutomationTab",
+    "path": "components\\tabs\\ContentAutomationTab.tsx",
+    "description": "\"newui\": the /app frame (left-aligned header, section index, plain cards). */ export type ContentSettingsLayout = \"classic\" | \"newui\"; const LayoutContext = createContext<ContentSettingsLayout>(\"classic\"); const sectionId = (title: string) => \"nset-\" + title .toLowerCase() .replace(/[^a-z0-9]+/g, \"-\") .replace(/^-|-$/g, \"\"); function Section({ title, description, children, }: { title: string; description?: string; children: ReactNode; }) { const layout = useContext(LayoutContext); if (layout === \"newui\") { const id = sectionId(title); return ( <section id={id} className=\"nset-section\" aria-labelledby={`${id}-h`}> <h2 id={`${id}-h`} className=\"nset-section-title\"> {title} </h2> {description && <p className=\"nset-section-text\">{description}</p>} <div className=\"nset-section-body\">{children}</div> </section> ); } return ( <LiquidPanel className=\"mb-5 p-4 sm:p-5\"> <h3 className=\"text-lg font-bold text-neutral-950 dark:text-white\"> {title} </h3> {description && ( <p className=\"mt-1 text-sm text-neutral-600 dark:text-white/60\"> {description} </p> )} <div className=\"mt-4 min-w-0\">{children}</div> </LiquidPanel> ); } /** Classic: TabInnerContent. New UI: header, then a jump list of the sections.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\content\\AutomationSettingsScreen.tsx"
     ]
   },
   {
-    "name": "NotificationsTab",
-    "path": "components/tabs/NotificationsTab.tsx",
+    "name": "ContentCalendarDialogs",
+    "path": "components\\tabs\\ContentCalendarDialogs.tsx",
     "description": "No description provided.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\content\\ContentCalendarScreen.tsx",
+      "components\\tabs\\useContentCalendarScreen.ts"
     ]
   },
   {
-    "name": "OrdersTab",
-    "path": "components/tabs/OrdersTab.tsx",
-    "description": "No description provided.",
+    "name": "CustomerDialogs",
+    "path": "components\\tabs\\CustomerDialogs.tsx",
+    "description": "The create/edit drawer and the customer detail drawer, shared by the classic tab and the new UI.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\customers\\CustomersScreen.tsx",
+      "newui\\WorkspacePanel.tsx"
     ]
   },
   {
-    "name": "ProductsTab",
-    "path": "components/tabs/ProductsTab.tsx",
-    "description": "No description provided.",
+    "name": "DealDialogs",
+    "path": "components\\tabs\\DealDialogs.tsx",
+    "description": "Drawers shared by the classic tab and the new UI.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\sales\\DealsScreen.tsx"
     ]
   },
   {
-    "name": "ReportsTab",
-    "path": "components/tabs/ReportsTab.tsx",
+    "name": "EnvironmentSettings.test",
+    "path": "components\\tabs\\EnvironmentSettings.test.tsx",
     "description": "No description provided.",
+    "usages": []
+  },
+  {
+    "name": "EnvironmentSettings",
+    "path": "components\\tabs\\EnvironmentSettings.tsx",
+    "description": "Loading, saves and the dialogs for Settings → Environment. `View` draws the page (the classic EnvironmentView by default; the new UI passes its own), so both shells share every request and dialog.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "newui\\admin\\EnvironmentScreen.tsx"
     ]
   },
   {
-    "name": "StockTab",
-    "path": "components/tabs/StockTab.tsx",
+    "name": "ImageStudioParts",
+    "path": "components\\tabs\\ImageStudioParts.tsx",
+    "description": "Claude's creative direction for a v2 concept: style, message, why there is (or isn't) a person, the close-up and the Reel motion.",
+    "usages": [
+      "newui\\social\\ImageStudioScreen.tsx"
+    ]
+  },
+  {
+    "name": "JobsDialogs",
+    "path": "components\\tabs\\JobsDialogs.tsx",
+    "description": "The job form drawer and the run/delete confirm (shared with the new UI).",
+    "usages": [
+      "newui\\admin\\JobsScreen.tsx"
+    ]
+  },
+  {
+    "name": "LeadDialogs",
+    "path": "components\\tabs\\LeadDialogs.tsx",
+    "description": "The lead detail and lead form drawers, shared by the classic tab and the new UI.",
+    "usages": [
+      "newui\\sales\\LeadsScreen.tsx",
+      "newui\\WorkspacePanel.tsx"
+    ]
+  },
+  {
+    "name": "OrderDialogs",
+    "path": "components\\tabs\\OrderDialogs.tsx",
+    "description": "Drawers shared by the classic tab and the new UI.",
+    "usages": [
+      "newui\\sales\\OrdersScreen.tsx"
+    ]
+  },
+  {
+    "name": "PreInvoiceDialogs",
+    "path": "components\\tabs\\PreInvoiceDialogs.tsx",
+    "description": "Detail and form drawers of Pre-invoices (classic tab and new UI).",
+    "usages": [
+      "components\\modular\\preinvoices\\PaymentLinkPanel.test.tsx",
+      "newui\\billing\\PreInvoicesScreen.tsx"
+    ]
+  },
+  {
+    "name": "QuotationDialogs",
+    "path": "components\\tabs\\QuotationDialogs.tsx",
+    "description": "Create/edit drawer, view drawer and move-to-invoice dialog of Quotations (both UIs).",
+    "usages": [
+      "newui\\billing\\QuotationsScreen.tsx"
+    ]
+  },
+  {
+    "name": "SeoControlDialogs",
+    "path": "components\\tabs\\SeoControlDialogs.tsx",
+    "description": "The SEO editor drawer and the Claude fill dialog (both UIs).",
+    "usages": [
+      "newui\\seo\\SeoControlScreen.tsx"
+    ]
+  },
+  {
+    "name": "SlotBoardDialogs",
+    "path": "components\\tabs\\SlotBoardDialogs.tsx",
+    "description": "Detail drawer, banner request drawer and the skip confirm (shared with the new UI).",
+    "usages": [
+      "newui\\content\\SlotBoardScreen.tsx"
+    ]
+  },
+  {
+    "name": "SocialReviewDrawer",
+    "path": "components\\tabs\\SocialReviewDrawer.tsx",
     "description": "No description provided.",
     "usages": [
-      "pages/Dashboard.tsx"
+      "components\\modular\\social\\CampaignBoard.tsx",
+      "components\\tabs\\ContentCalendarDialogs.tsx",
+      "newui\\social\\SocialPostsScreen.tsx"
+    ]
+  },
+  {
+    "name": "StockDialogs",
+    "path": "components\\tabs\\StockDialogs.tsx",
+    "description": "The stock form, stock status send and delete dialogs, shared with the new UI. `SendDialog` replaces the stock status dialog (same props); the new UI passes its own.",
+    "usages": [
+      "newui\\catalog\\StockScreen.tsx"
+    ]
+  },
+  {
+    "name": "useCatalogScreen",
+    "path": "components\\tabs\\useCatalogScreen.tsx",
+    "description": "Catalog state, loaders, filters, drafts, saves and deletes for products, categories and subcategories, shared by the classic ProductsTab and the new UI's catalog screens.",
+    "usages": [
+      "components\\tabs\\CatalogDialogs.tsx",
+      "newui\\catalog\\ProductsScreen.tsx",
+      "newui\\catalog\\TaxonomyScreen.tsx"
+    ]
+  },
+  {
+    "name": "Toast",
+    "path": "components\\Toast.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "App.tsx",
+      "components\\modular\\ai\\KeyphrasePanel.tsx",
+      "components\\modular\\ai\\KeywordSuggestions.tsx",
+      "components\\modular\\ai\\PageFixPanel.tsx",
+      "components\\modular\\calendar\\CalendarItemDrawer.tsx",
+      "components\\modular\\content\\BannerRequestDrawer.tsx",
+      "components\\modular\\content\\ImageGenerationPanel.tsx",
+      "components\\modular\\invoices\\InvoiceBackfillPanel.tsx",
+      "components\\modular\\invoices\\QuickInvoiceTab.tsx",
+      "components\\modular\\preinvoices\\PaymentLinkPanel.tsx",
+      "components\\modular\\preinvoices\\PreInvoiceDetailDialog.tsx",
+      "components\\modular\\preinvoices\\QuotationPreInvoiceSection.tsx",
+      "components\\modular\\products\\ProductClaudeFill.tsx",
+      "components\\modular\\products\\ProductImageCreator.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogPreviewDialog.tsx",
+      "components\\modular\\seo\\useClaudeSeoFill.tsx",
+      "components\\modular\\social\\AudioLibraryDrawer.tsx",
+      "components\\modular\\social\\AudioStoragePanel.tsx",
+      "components\\modular\\social\\AutoPublishPanel.tsx",
+      "components\\modular\\social\\InstagramConnectionPanel.tsx",
+      "components\\modular\\social\\PublishPanel.tsx",
+      "components\\modular\\social\\ReelEditor.tsx",
+      "components\\modular\\social\\SeoPanel.tsx",
+      "components\\modular\\social\\SlideReelPanel.tsx",
+      "components\\modular\\social\\ThreadsConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
+      "components\\tabs\\ContentAutomationTab.tsx",
+      "components\\tabs\\EnvironmentSettings.tsx",
+      "components\\tabs\\SocialReviewDrawer.tsx",
+      "components\\tabs\\useCatalogScreen.tsx",
+      "newui\\NewApp.tsx",
+      "newui\\notifications\\Notifications.tsx",
+      "pages\\EasyInvoicePage.tsx",
+      "pages\\InvoicePage.tsx",
+      "components\\modular\\ai\\useAutopilot.ts",
+      "components\\modular\\ai\\useInterlinking.ts",
+      "components\\modular\\content\\contentHealth.ts",
+      "components\\modular\\products\\tabInnerContent\\useBlogsScreen.ts",
+      "components\\modular\\reports\\useGSTFiling.ts",
+      "components\\tabs\\useActivitiesScreen.ts",
+      "components\\tabs\\useBroadcastsScreen.ts",
+      "components\\tabs\\useCommerceAdminScreen.ts",
+      "components\\tabs\\useContentCalendarScreen.ts",
+      "components\\tabs\\useCustomersScreen.ts",
+      "components\\tabs\\useDealsScreen.ts",
+      "components\\tabs\\useImageStudio.ts",
+      "components\\tabs\\useInvoicesScreen.ts",
+      "components\\tabs\\useJobsScreen.ts",
+      "components\\tabs\\useLeadsScreen.ts",
+      "components\\tabs\\useOrdersScreen.ts",
+      "components\\tabs\\usePreInvoicesScreen.ts",
+      "components\\tabs\\useQuotationsScreen.ts",
+      "components\\tabs\\useSeoControl.ts",
+      "components\\tabs\\useSlotBoardScreen.ts",
+      "components\\tabs\\useStockScreen.ts",
+      "components\\tabs\\useWhatsAppScreen.ts",
+      "hooks\\useJobRunner.ts",
+      "utils\\backgroundTasks.test.ts",
+      "utils\\backgroundTasks.ts",
+      "utils\\socialPosts.test.ts",
+      "utils\\socialPosts.ts"
+    ]
+  },
+  {
+    "name": "FormSection",
+    "path": "components\\ui\\FormSection.tsx",
+    "description": "Titled group of fields inside a side-panel form (panels use a dark surface).",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogSeoPanel.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx",
+      "components\\tabs\\CustomerDialogs.tsx"
+    ]
+  },
+  {
+    "name": "liquid",
+    "path": "components\\ui\\liquid.tsx",
+    "description": "Menus that open downward are pinned by `top`, upward ones by `bottom`. */ top?: number; bottom?: number; left: number; width: number; listMax: number; openUp: boolean; }; export function LiquidButton({ children, className = \"\", variant = \"soft\", requestState = \"idle\", loadingLabel, errorLabel, successLabel, disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: LiquidButtonVariant; requestState?: RequestState; loadingLabel?: ReactNode; errorLabel?: ReactNode; successLabel?: ReactNode; }) { const stateContent = requestState === \"loading\" ? { icon: ( <Loader2 className=\"h-4 w-4 animate-spin text-emerald-300\" aria-hidden=\"true\" /> ), label: loadingLabel || children, } : requestState === \"error\" ? { icon: ( <Loader2 className=\"h-4 w-4 animate-spin text-rose-300\" aria-hidden=\"true\" /> ), label: errorLabel || \"Failed — retry\", } : requestState === \"success\" ? { icon: ( <CheckCircle2 className=\"h-4 w-4 text-emerald-300\" aria-hidden=\"true\" /> ), label: successLabel || children, } : null; return ( <button {...props} disabled={disabled || requestState === \"loading\"} aria-busy={requestState === \"loading\" || undefined} data-request-state={requestState} className={joinClasses( \"liquid-button\", variant === \"primary\" && \"liquid-button-primary\", variant === \"soft\" && \"liquid-button-soft\", variant === \"danger\" && \"liquid-button-danger\", variant === \"ghost\" && \"liquid-button-ghost\", requestState === \"error\" && \"ring-2 ring-rose-400/50\", requestState === \"success\" && \"ring-2 ring-emerald-400/40\", className, )} > {stateContent ? ( <span className=\"inline-flex items-center justify-center gap-2\"> {stateContent.icon} <span>{stateContent.label}</span> </span> ) : ( children )} </button> ); } export function SidebarRequestBanner({ state, message, title, onDismiss, }: { state: RequestState; message?: string | null; title?: string; onDismiss?: () => void; }) { if ((state !== \"error\" && state !== \"success\") || !message) return null; const isError = state === \"error\"; return ( <div role={isError ? \"alert\" : \"status\"} aria-live={isError ? \"assertive\" : \"polite\"} className={joinClasses( \"mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg\", isError ? \"border-rose-400/30 bg-rose-500/15 text-rose-800 dark:text-rose-100\" : \"border-emerald-400/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-100\", )} > {isError ? ( <AlertCircle className=\"mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-300\" /> ) : ( <CheckCircle2 className=\"mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300\" /> )} <div className=\"min-w-0 flex-1\"> <p className=\"text-sm font-bold\"> {title || (isError ? \"Action failed\" : \"Changes saved\")} </p> <p className=\"mt-1 break-words text-sm leading-relaxed\">{message}</p> </div> {onDismiss && ( <button type=\"button\" onClick={onDismiss} className=\"rounded-lg p-1 transition hover:bg-black/5 dark:hover:bg-white/10\" aria-label=\"Dismiss message\" > <X className=\"h-4 w-4\" /> </button> )} </div> ); } export function LiquidIconButton({ children, className = \"\", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) { return ( <button {...props} className={joinClasses(\"liquid-icon-button\", className)}> {children} </button> ); } /** An unstyled button for clickable chips, cells and rows that carry their own classes (calendar entries, day cells). Always type=\"button\" unless set.",
+    "usages": [
+      "components\\LockScreen.tsx",
+      "components\\modular\\ai\\AIChat.tsx",
+      "components\\modular\\ai\\KeyphrasePanel.tsx",
+      "components\\modular\\ai\\KeywordSuggestions.tsx",
+      "components\\modular\\ai\\PageFixPanel.tsx",
+      "components\\modular\\calendar\\CalendarItemDrawer.tsx",
+      "components\\modular\\content\\BannerRequestDrawer.tsx",
+      "components\\modular\\content\\ContentJobDrawer.tsx",
+      "components\\modular\\content\\ContentViewSwitch.tsx",
+      "components\\modular\\content\\FestivalExtras.tsx",
+      "components\\modular\\content\\ImageGenerationPanel.tsx",
+      "components\\modular\\content\\SocialSettingsPanel.tsx",
+      "components\\modular\\content\\TopicMixPanel.tsx",
+      "components\\modular\\invoices\\EasyAttachment.tsx",
+      "components\\modular\\invoices\\EasyDraftsDrawer.tsx",
+      "components\\modular\\invoices\\EasyDraftsList.tsx",
+      "components\\modular\\invoices\\InvoiceBackfillPanel.tsx",
+      "components\\modular\\invoices\\InvoiceCalendar.tsx",
+      "components\\modular\\invoices\\invoiceDialog.tsx",
+      "components\\modular\\invoices\\invoiceFormParts.tsx",
+      "components\\modular\\invoices\\InvoiceListParts.tsx",
+      "components\\modular\\invoices\\invoiceTable.tsx",
+      "components\\modular\\invoices\\QuickInvoiceTab.tsx",
+      "components\\modular\\jobs\\ChipInput.tsx",
+      "components\\modular\\jobs\\JobConfirmDialog.tsx",
+      "components\\modular\\jobs\\JobDetail.tsx",
+      "components\\modular\\jobs\\JobFormDrawer.tsx",
+      "components\\modular\\jobs\\JobParamsForm.tsx",
+      "components\\modular\\jobs\\JobRunsTable.tsx",
+      "components\\modular\\jobs\\ScheduleEditor.tsx",
+      "components\\modular\\notifications\\WhatsAppTemplateForm.tsx",
+      "components\\modular\\preinvoices\\LineItemsEditor.tsx",
+      "components\\modular\\preinvoices\\PaymentLinkPanel.tsx",
+      "components\\modular\\preinvoices\\PaymentLinkUrlDialog.tsx",
+      "components\\modular\\preinvoices\\PreInvoiceDetailDialog.tsx",
+      "components\\modular\\preinvoices\\PreInvoiceFormDialog.tsx",
+      "components\\modular\\preinvoices\\QuotationPreInvoiceSection.tsx",
+      "components\\modular\\products\\CatalogDeleteDialog.tsx",
+      "components\\modular\\products\\PhotoUploader.tsx",
+      "components\\modular\\products\\ProductClaudeFill.tsx",
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\ProductImageCreator.tsx",
+      "components\\modular\\products\\SelectedTaxonomyList.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogCard.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogPreviewDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogSeoPanel.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx",
+      "components\\modular\\reports\\GSTDialogs.tsx",
+      "components\\modular\\seo\\ClaudeFillDialog.tsx",
+      "components\\modular\\settings\\EnvFirebaseDialog.tsx",
+      "components\\modular\\settings\\EnvImportDialog.tsx",
+      "components\\modular\\social\\AudioLibraryDrawer.tsx",
+      "components\\modular\\social\\AudioPlayer.tsx",
+      "components\\modular\\social\\AudioStoragePanel.tsx",
+      "components\\modular\\social\\AureonMusicPanel.tsx",
+      "components\\modular\\social\\AutoPublishPanel.tsx",
+      "components\\modular\\social\\CampaignBoard.tsx",
+      "components\\modular\\social\\InstagramConnectionPanel.tsx",
+      "components\\modular\\social\\PublishPanel.tsx",
+      "components\\modular\\social\\ReelEditor.tsx",
+      "components\\modular\\social\\ReelVideoPlayer.tsx",
+      "components\\modular\\social\\SeoPanel.tsx",
+      "components\\modular\\social\\SlideReelPanel.tsx",
+      "components\\modular\\social\\ThreadsConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubeConnectionPanel.tsx",
+      "components\\modular\\social\\YoutubePublishPanel.tsx",
+      "components\\modular\\stock\\stockDeleteDialog.tsx",
+      "components\\modular\\stock\\stockFormDialog.tsx",
+      "components\\modular\\stock\\StockStatusSendDialog.tsx",
+      "components\\ProtectedRoute.tsx",
+      "components\\tabs\\ActivityDialogs.tsx",
+      "components\\tabs\\CommerceAdminForms.tsx",
+      "components\\tabs\\ContentAutomationTab.tsx",
+      "components\\tabs\\CustomerDialogs.tsx",
+      "components\\tabs\\DealDialogs.tsx",
+      "components\\tabs\\EnvironmentSettings.tsx",
+      "components\\tabs\\ImageStudioParts.tsx",
+      "components\\tabs\\LeadDialogs.tsx",
+      "components\\tabs\\OrderDialogs.tsx",
+      "components\\tabs\\QuotationDialogs.tsx",
+      "components\\tabs\\SeoControlDialogs.tsx",
+      "components\\tabs\\SocialReviewDrawer.tsx",
+      "components\\ui\\ResizableFloatingSidebar.tsx",
+      "components\\ui\\RichTextEditor.tsx",
+      "components\\ui\\UploadProgressPopup.tsx",
+      "main.tsx",
+      "newui\\billing\\GstScreen.tsx",
+      "newui\\billing\\InvoicesScreen.tsx",
+      "newui\\billing\\InvoiceViewDialog.tsx",
+      "newui\\catalog\\StockStatusDialog.tsx",
+      "newui\\content\\calendar\\CalendarFilterBar.tsx",
+      "newui\\customers\\BroadcastsDialogs.tsx",
+      "newui\\seo\\KeywordsScreen.tsx",
+      "newui\\seo\\SiteDataScreen.tsx",
+      "newui\\social\\ImageStudioScreen.tsx",
+      "newui\\ThemePicker.tsx",
+      "pages\\EasyInvoicePage.tsx",
+      "pages\\Login.tsx",
+      "pages\\Register.tsx",
+      "components\\tabs\\useImageStudio.ts",
+      "components\\tabs\\useOrdersScreen.ts",
+      "components\\tabs\\useQuotationsScreen.ts",
+      "components\\tabs\\useSlotBoardScreen.ts",
+      "utils\\appThemes.test.ts",
+      "utils\\appThemes.ts"
+    ]
+  },
+  {
+    "name": "ResizableFloatingSidebar",
+    "path": "components\\ui\\ResizableFloatingSidebar.tsx",
+    "description": "Length of the new-UI closing animation (newui/drawers.css).",
+    "usages": [
+      "components\\modular\\invoices\\EasyDraftsDrawer.tsx",
+      "components\\modular\\invoices\\invoiceDialog.tsx",
+      "components\\modular\\invoices\\invoiceFormParts.tsx",
+      "components\\modular\\products\\CatalogDeleteDialog.tsx",
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\TaxonomyFormPanel.tsx",
+      "components\\modular\\stock\\stockDeleteDialog.tsx",
+      "components\\modular\\stock\\stockFormDialog.tsx",
+      "components\\tabs\\ActivityDialogs.tsx",
+      "components\\tabs\\CustomerDialogs.tsx",
+      "components\\tabs\\DealDialogs.tsx",
+      "components\\tabs\\LeadDialogs.tsx",
+      "components\\tabs\\OrderDialogs.tsx",
+      "components\\tabs\\QuotationDialogs.tsx",
+      "components\\tabs\\SeoControlDialogs.tsx",
+      "components\\ui\\SidebarDialog.tsx",
+      "newui\\admin\\CommerceAdminScreen.tsx",
+      "components\\ui\\drawerTheme.ts"
+    ]
+  },
+  {
+    "name": "RichTextEditor",
+    "path": "components\\ui\\RichTextEditor.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\modular\\products\\ProductFormPanel.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx"
+    ]
+  },
+  {
+    "name": "SidebarDialog",
+    "path": "components\\ui\\SidebarDialog.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\KeyboardShortcutsDialog.tsx",
+      "components\\modular\\calendar\\CalendarItemDrawer.tsx",
+      "components\\modular\\content\\BannerRequestDrawer.tsx",
+      "components\\modular\\content\\ContentJobDrawer.tsx",
+      "components\\modular\\jobs\\JobConfirmDialog.tsx",
+      "components\\modular\\jobs\\JobFormDrawer.tsx",
+      "components\\modular\\preinvoices\\PaymentLinkUrlDialog.tsx",
+      "components\\modular\\preinvoices\\PreInvoiceDetailDialog.tsx",
+      "components\\modular\\preinvoices\\PreInvoiceFormDialog.tsx",
+      "components\\modular\\products\\ProductClaudeFill.tsx",
+      "components\\modular\\products\\ProductImageCreator.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogFormDialog.tsx",
+      "components\\modular\\products\\tabInnerContent\\BlogPreviewDialog.tsx",
+      "components\\modular\\reports\\GSTDialogs.tsx",
+      "components\\modular\\seo\\ClaudeFillDialog.tsx",
+      "components\\modular\\settings\\EnvFirebaseDialog.tsx",
+      "components\\modular\\settings\\EnvImportDialog.tsx",
+      "components\\modular\\social\\AudioLibraryDrawer.tsx",
+      "components\\tabs\\EnvironmentSettings.tsx",
+      "components\\tabs\\QuotationDialogs.tsx",
+      "components\\tabs\\SocialReviewDrawer.tsx",
+      "newui\\seo\\AutopilotScreen.tsx",
+      "newui\\seo\\KeywordsScreen.tsx",
+      "newui\\seo\\SiteDataScreen.tsx",
+      "newui\\social\\history\\HistoryDrawer.tsx",
+      "newui\\ThemePicker.tsx"
+    ]
+  },
+  {
+    "name": "UploadProgressPopup",
+    "path": "components\\ui\\UploadProgressPopup.tsx",
+    "description": "No description provided.",
+    "usages": [
+      "components\\tabs\\CatalogDialogs.tsx",
+      "utils\\uploadTasks.ts"
     ]
   }
 ]

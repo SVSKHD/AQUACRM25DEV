@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import useCardMotion from "../../components/ui/useCardMotion";
 import {
   ChevronDown,
   Copy,
@@ -14,7 +15,7 @@ import {
 import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { OrderDialogs } from "../../components/tabs/OrdersTab";
+import { OrderDialogs } from "../../components/tabs/OrderDialogs";
 import {
   formatCurrency,
   formatDate,
@@ -35,6 +36,7 @@ import { useCatalogView } from "../catalog/useCatalogView";
 import "../billing/invoicesScreen.css";
 import "../catalog/catalogScreens.css";
 import "./salesScreens.css";
+import { inr } from "../../utils/intlCache";
 
 const VIEWS: { value: OrdersView; label: string }[] = [
   { value: "today", label: "Today" },
@@ -100,6 +102,9 @@ export default function OrdersScreen() {
   } = s;
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // Cards settle in, and glide when search or filters change (useCardMotion).
+  const gridRef = useRef<HTMLUListElement>(null);
+  useCardMotion(gridRef);
   const [layout, chooseLayout] = useCatalogView("aquacrm:orders-view", "grid");
 
   const controlsFor = (order: CRMOrder) => (
@@ -238,10 +243,10 @@ export default function OrdersScreen() {
   }, [viewingOrder]);
 
   const stats = [
-    { label: "Orders", value: orders.length.toLocaleString("en-IN") },
+    { label: "Orders", value: inr(orders.length) },
     { label: "Value", value: formatCurrency(totals.value) },
-    { label: "Invoiced", value: totals.invoiced.toLocaleString("en-IN") },
-    { label: "Delivered", value: totals.delivered.toLocaleString("en-IN") },
+    { label: "Invoiced", value: inr(totals.invoiced) },
+    { label: "Delivered", value: inr(totals.delivered) },
   ];
 
   return (
@@ -409,7 +414,7 @@ export default function OrdersScreen() {
           </p>
         </div>
       ) : (
-        <ul className="no-cards" aria-busy={loading}>
+        <ul ref={gridRef} className="no-cards" aria-busy={loading}>
           {orders.map((order) => (
             <OrderCard
               key={order._id}

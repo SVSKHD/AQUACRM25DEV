@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { useDeferredList } from "../../hooks/useDeferredList";
+import useCardMotion from "../../components/ui/useCardMotion";
 import {
   ChevronDown,
   Edit2,
@@ -14,7 +16,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { CatalogDialogs } from "../../components/tabs/ProductsTab";
+import { CatalogDialogs } from "../../components/tabs/CatalogDialogs";
 import {
   ACTIVE_OPTIONS,
   PRODUCT_SORT_OPTIONS,
@@ -36,14 +38,14 @@ import CatalogViewSwitch from "./CatalogViewSwitch";
 import { useCatalogView } from "./useCatalogView";
 import "../billing/invoicesScreen.css";
 import "./catalogScreens.css";
+import { inr } from "../../utils/intlCache";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-const rupees = (value: number) =>
-  `₹${Math.round(value).toLocaleString("en-IN")}`;
+const rupees = (value: number) => `₹${inr(Math.round(value))}`;
 
 const STOCK_TONE = { in: "is-good", low: "is-warn", out: "is-bad" } as const;
 
@@ -135,6 +137,10 @@ export default function ProductsScreen() {
     openCreateProduct,
     handleResumeProductDraft,
   } = s;
+  // Cards render at background priority (in slices between frames), so
+  // opening the screen or filtering never blocks the page.
+  const { shown: shownProducts, catchingUp: cardsCatchingUp } =
+    useDeferredList(visibleProducts);
 
   const [view, chooseView] = useCatalogView(VIEW_KEY, "grid");
   const { show: showImages, lightbox } = useImageLightbox();
@@ -142,6 +148,9 @@ export default function ProductsScreen() {
     (product.photos || []).map((photo) => photo?.secure_url || "");
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // Cards settle in, and glide when search or filters change (useCardMotion).
+  const gridRef = useRef<HTMLUListElement>(null);
+  useCardMotion(gridRef);
   const anyDrawer =
     showProductModal ||
     showCategoryModal ||
@@ -378,9 +387,7 @@ export default function ProductsScreen() {
             <>
               <p className="ni-stat-label">{stat.label}</p>
               <p className={`ni-stat-value ${stat.value ? stat.tone : ""}`}>
-                {loading && !products.length
-                  ? "…"
-                  : stat.value.toLocaleString("en-IN")}
+                {loading && !products.length ? "…" : inr(stat.value)}
               </p>
               {stat.foot && <p className="ni-stat-foot">{stat.foot}</p>}
             </>
@@ -515,8 +522,8 @@ export default function ProductsScreen() {
 
           <div className="ncat-result" aria-live="polite">
             <span>
-              Showing {visibleProducts.length.toLocaleString("en-IN")} of{" "}
-              {products.length.toLocaleString("en-IN")} product
+              Showing {inr(visibleProducts.length)} of {inr(products.length)}{" "}
+              product
               {products.length === 1 ? "" : "s"}
             </span>
             {productFiltersActive && (
@@ -554,7 +561,7 @@ export default function ProductsScreen() {
               getRowId={(row) => row.id}
               pageSizeOptions={[25, 50, 100]}
             />
-          ) : loading && !products.length ? (
+          ) : (loading && !products.length) || cardsCatchingUp ? (
             <ul
               className="ncat-grid"
               aria-busy="true"
@@ -585,8 +592,8 @@ export default function ProductsScreen() {
               )}
             </div>
           ) : (
-            <ul className="ncat-grid" aria-label="Products">
-              {visibleProducts.map((product) => {
+            <ul ref={gridRef} className="ncat-grid" aria-label="Products">
+              {shownProducts.map((product) => {
                 const state = stockState(product.stock);
                 return (
                   <li

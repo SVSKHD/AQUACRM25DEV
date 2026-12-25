@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import useCardMotion from "../../components/ui/useCardMotion";
 import {
   ChevronDown,
   Edit2,
@@ -13,7 +14,7 @@ import AquaGenericTable, {
   type AquaTableAction,
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
-import { CatalogDialogs } from "../../components/tabs/ProductsTab";
+import { CatalogDialogs } from "../../components/tabs/CatalogDialogs";
 import {
   TAXONOMY_SORT_OPTIONS,
   useCatalogScreen,
@@ -27,6 +28,7 @@ import CatalogViewSwitch from "./CatalogViewSwitch";
 import { useCatalogView } from "./useCatalogView";
 import "../billing/invoicesScreen.css";
 import "./catalogScreens.css";
+import { inr } from "../../utils/intlCache";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -138,6 +140,9 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
     (row.photos || []).map((photo) => photo?.secure_url || "");
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // Cards settle in, and glide when search or filters change (useCardMotion).
+  const gridRef = useRef<HTMLUListElement>(null);
+  useCardMotion(gridRef);
   const anyDrawer =
     showProductModal ||
     showCategoryModal ||
@@ -235,7 +240,7 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
       key: "products",
       header: "Products",
       align: "right",
-      render: (row) => productCount(row).toLocaleString("en-IN"),
+      render: (row) => inr(productCount(row)),
       sortValue: (row) => productCount(row),
     },
     {
@@ -419,7 +424,7 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
         <AquaGenericTable
           cardView={false}
           heading={copy.title}
-          subHeading={`${rows.length.toLocaleString("en-IN")} ${rows.length === 1 ? copy.noun : copy.plural} · select a row to edit it`}
+          subHeading={`${inr(rows.length)} ${rows.length === 1 ? copy.noun : copy.plural} · select a row to edit it`}
           columns={columns}
           data={rows}
           isLoading={loading && !all.length}
@@ -470,7 +475,7 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
           )}
         </div>
       ) : (
-        <ul className="ncat-grid" aria-label={copy.title}>
+        <ul ref={gridRef} className="ncat-grid" aria-label={copy.title}>
           {rows.map((row) => {
             const url = row.photos?.[0]?.secure_url;
             const words = keywordList(row.keywords);
@@ -504,7 +509,7 @@ export default function TaxonomyScreen({ kind }: { kind: Kind }) {
                   )}
                   <span className="ncat-card-chips">
                     <span className={`ni-chip${count ? " is-info" : ""}`}>
-                      {count.toLocaleString("en-IN")} product
+                      {inr(count)} product
                       {count === 1 ? "" : "s"}
                     </span>
                     {words.slice(0, 3).map((word) => (

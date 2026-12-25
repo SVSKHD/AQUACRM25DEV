@@ -8,6 +8,7 @@ import {
 } from "../../services/contentAutomationService";
 import { blogService } from "../../services/apiService";
 import { ACTION_ERRORS } from "../../utils/contentBoard";
+import { watchStudioJob } from "../../utils/backgroundTasks";
 import { usd, type ImageStatus } from "../../utils/imageGeneration";
 import {
   STUDIO_ERRORS,
@@ -196,6 +197,12 @@ export function useImageStudio() {
       return;
     }
     requestIdRef.current = newRequestId();
+    watchStudioJob(
+      result.data.job,
+      source === "topic"
+        ? form.topic
+        : blogs?.find((blog) => blog.id === form.blogId)?.title || blogText,
+    );
     showToast(
       result.data.created
         ? "Queued. Claude writes the concept, then GPT Image makes the photo. It lands in Social Posts for approval."
@@ -207,6 +214,9 @@ export function useImageStudio() {
     void load(true);
     window.setTimeout(() => void load(true), 4000);
   };
+
+  const studioLabel = (job: StudioJob) =>
+    job.concept?.headline || job.studioTopic || job.blogTitle || "Picture";
 
   const requeue = async (job: StudioJob, mode: RequeueMode) => {
     setBusy(job.key);
@@ -221,6 +231,7 @@ export function useImageStudio() {
       void load(true);
       return;
     }
+    watchStudioJob(result.data.job || job, studioLabel(job));
     showToast(
       mode === "same_concept"
         ? "Queued again with the same concept: GPT Image makes a new photo."
@@ -242,6 +253,7 @@ export function useImageStudio() {
     if (result.error) {
       showError(result.code, result.error);
     } else {
+      if (name !== "skip") watchStudioJob(job, studioLabel(job));
       showToast(
         name === "skip"
           ? "Cancelled. Nothing more is made for this post."

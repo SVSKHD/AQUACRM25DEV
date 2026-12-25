@@ -18,8 +18,8 @@ export default {
   ],
   theme: {
     extend: {
-      // Pass 2 theme tokens (light values in :root, dark values under .dark in
-      // src/styles/liquidControls.css), so components can write `text-aqua-tx3`.
+      // Pass 2 theme tokens (light and dark values in
+      // src/styles/tokens.css), so components can write `text-aqua-tx3`.
       colors: {
         aqua: Object.fromEntries(
           [
@@ -51,8 +51,6 @@ export default {
             "neubg",
             "infofg",
             "infobg",
-            "tipbg",
-            "tiptx",
             "dangerbg",
             "dangerbd",
             "dangertx",
@@ -60,7 +58,6 @@ export default {
         ),
       },
       boxShadow: { "aqua-card": "var(--aqua-cardsh)" },
-      backgroundImage: { "aqua-grad": "var(--aqua-grad)" },
     },
   },
   plugins: [],

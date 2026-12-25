@@ -27,14 +27,10 @@ import {
 import "../billing/invoicesScreen.css";
 import "./adminScreens.css";
 
+import { inr } from "../../utils/intlCache";
+
 export type AdminCommerceView =
-  | "coupons"
-  | "payments"
-  | "referrals"
-  | "staff"
-  | "roles"
-  | "audit"
-  | "seo";
+  "coupons" | "payments" | "referrals" | "staff" | "roles" | "audit" | "seo";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -763,8 +759,8 @@ export default function CommerceAdminScreen({
   const table = (
     <AquaGenericTable
       heading={view === "referrals" ? "Referral campaigns" : copy.title}
-      subHeading={`${listed.length.toLocaleString("en-IN")}${
-        filtered ? ` of ${rows.length.toLocaleString("en-IN")}` : ""
+      subHeading={`${inr(listed.length)}${
+        filtered ? ` of ${inr(rows.length)}` : ""
       } records${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
       columns={columnsByView[view]}
       data={listed}
@@ -1068,9 +1064,7 @@ export default function CommerceAdminScreen({
               <li key={stat.label} className="ni-stat">
                 <p className="ni-stat-label">{stat.label}</p>
                 <p className={`ni-stat-value ${stat.tone}`}>
-                  {loading && !rows.length
-                    ? "…"
-                    : stat.value.toLocaleString("en-IN")}
+                  {loading && !rows.length ? "…" : inr(stat.value)}
                 </p>
               </li>
             ))}

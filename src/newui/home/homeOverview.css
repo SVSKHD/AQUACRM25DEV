@@ -1,10 +1,10 @@
-/* Home → Overview in the new UI. Tokens come from .nui (newui.css). */
+/* Home → Overview in the new UI. Tokens come from .nui (styles/tokens.css). */
 
 .nh {
   --series-2: #1b7f9e;
   --series-3: #c77a12;
   --series-4: #8a9aab;
-  --card-fill: rgba(255, 255, 255, 0.9);
+  --card-fill: var(--theme-card-fill);
   --track: rgba(11, 31, 51, 0.07);
   --bar-idle: rgba(11, 31, 51, 0.1);
 }
@@ -12,7 +12,7 @@ html.dark .nh {
   --series-2: #3fb8c9;
   --series-3: #f0b44c;
   --series-4: #7d8ea3;
-  --card-fill: rgba(16, 32, 56, 0.78);
+  --card-fill: var(--theme-card-fill);
   --track: rgba(255, 255, 255, 0.08);
   --bar-idle: rgba(255, 255, 255, 0.14);
 }
@@ -156,6 +156,29 @@ html.dark .nh {
   margin: 0;
   color: var(--text-2);
   font-size: var(--type-caption);
+  /* Fixed height whatever the period (the change is hidden for All):
+     one line, or two when the card has a hint (hint, then the change). */
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+.nh-kpi-foot.has-hint {
+  min-height: 2.8em;
+}
+.nh-kpi-foot > span {
+  max-width: 100%;
+}
+/* "Changes are …" / "All-time figures …": always one line's room on wide
+   screens, two on phones, so the text change never moves the cards. */
+.nh-compare {
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+@media (max-width: 640px) {
+  .nh-compare {
+    min-height: 2.8em;
+  }
 }
 .nh-delta {
   display: inline-flex;
@@ -413,7 +436,7 @@ html.dark .nh {
   white-space: nowrap;
 }
 html.dark .nh .nh-chip {
-  background: rgba(111, 177, 245, 0.16);
+  background: var(--accent-soft);
 }
 
 /* Ranked lists */
@@ -453,6 +476,19 @@ html.dark .nh .nh-chip {
   border-radius: var(--r-pill);
   background: var(--track);
   overflow: hidden;
+}
+/* Top lists keep room for 5 rows (hidden placeholder rows), so switching
+   period never changes the card's height; the empty message sits on top. */
+.nh-ranked-area {
+  position: relative;
+}
+.nh-ranked-area > .nh-empty {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+}
+.nh-ranked-slot {
+  visibility: hidden;
 }
 .nh-meter span {
   display: block;

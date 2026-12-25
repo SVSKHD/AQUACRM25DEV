@@ -6,6 +6,8 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "react-router-dom";
+import useHoldHeight from "../../components/ui/useHoldHeight";
+import useChangeMotion from "../../components/ui/useChangeMotion";
 import {
   AlertTriangle,
   Archive,
@@ -39,6 +41,7 @@ import { DELIVERY_LABELS, PAID_LABELS } from "../../utils/invoiceStatus";
 import { appPath } from "../workspaces";
 import { buildOverview, donutSegments, type TrendBar } from "./overviewModel";
 import "./homeOverview.css";
+import { inr as count, numberFormat } from "../../utils/intlCache";
 
 /*
  * Home → Overview in the new UI (prototype "General statistics"). Same data
@@ -47,7 +50,7 @@ import "./homeOverview.css";
  */
 
 const inr = (value: number) =>
-  new Intl.NumberFormat("en-IN", {
+  numberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
@@ -136,6 +139,11 @@ export default function HomeOverview() {
     [data, period],
   );
 
+  // Switching period never shrinks the page under the reader, and the
+  // figures settle in briefly so the recalculation is visible.
+  const bodyRef = useHoldHeight<HTMLDivElement>(period);
+  useChangeMotion(bodyRef, period, () => ({ opacity: 0.55 }), 180);
+
   return (
     <section className="nh" aria-labelledby="nh-title" aria-busy={refreshing}>
       <div className="nh-toolbar">
@@ -191,7 +199,10 @@ export default function HomeOverview() {
       {!view ? (
         <OverviewSkeleton />
       ) : (
-        <div className={refreshing ? "nh-body is-refreshing" : "nh-body"}>
+        <div
+          ref={bodyRef}
+          className={refreshing ? "nh-body is-refreshing" : "nh-body"}
+        >
           <p className="nh-period">{view.ranges.label}</p>
           <div className="nh-kpis">
             <Kpi
@@ -205,7 +216,7 @@ export default function HomeOverview() {
             <Kpi
               icon={FileText}
               label="Invoices"
-              value={view.kpis.invoices.toLocaleString("en-IN")}
+              value={count(view.kpis.invoices)}
               change={view.changes.invoices}
               allTime={period === "all"}
             />
@@ -236,11 +247,12 @@ export default function HomeOverview() {
               allTime={period === "all"}
             />
           </div>
-          {view.ranges.comparisonLabel && (
-            <p className="nh-note">
-              Changes are {view.ranges.comparisonLabel}.
-            </p>
-          )}
+          {/* Always shown, so switching to All doesn't move what's below. */}
+          <p className="nh-note nh-compare">
+            {view.ranges.comparisonLabel
+              ? `Changes are ${view.ranges.comparisonLabel}.`
+              : "All-time figures, so there is nothing to compare with."}
+          </p>
 
           <Counts counts={data?.counts ?? {}} />
 
@@ -368,9 +380,10 @@ function Kpi({
       <p className={`nh-kpi-value${tone ? ` is-${tone}` : ""}`} title={exact}>
         {value}
       </p>
-      <p className="nh-kpi-foot">
+      {/* Fixed height (one line, two with a hint), so cards don't change
+          size between periods (the change is hidden for All). */}
+      <p className={`nh-kpi-foot${hint ? " has-hint" : ""}`}>
         {hint && <span>{hint}</span>}
-        {hint && !allTime && <span aria-hidden="true"> · </span>}
         {!allTime && <Delta change={change} upIsGood={upIsGood} />}
       </p>
     </div>
@@ -466,7 +479,7 @@ function RevenueByMonth({
               month: "long",
               year: "numeric",
             }),
-            bar.invoices.toLocaleString("en-IN"),
+            count(bar.invoices),
             inr(bar.revenue),
           ])}
         />
@@ -525,7 +538,7 @@ function Donut({
           head={["Status", "Invoices", "Value"]}
           rows={rows.map((row) => [
             row.label,
-            row.count.toLocaleString("en-IN"),
+            count(row.count),
             inr(row.amount),
           ])}
         />
@@ -597,10 +610,11 @@ function Ranked({
         <h2 className="nh-card-title">{title}</h2>
         <p className="nh-card-sub">{subtitle}</p>
       </div>
-      {rows.length === 0 ? (
-        <p className="nh-empty">{empty}</p>
-      ) : (
-        <ol className="nh-ranked">
+      {/* Space for RANK_SLOTS rows is always kept (hidden placeholder rows),
+          so the card doesn't grow or shrink between periods. */}
+      <div className="nh-ranked-area">
+        {rows.length === 0 && <p className="nh-empty">{empty}</p>}
+        <ol className="nh-ranked" aria-hidden={rows.length === 0 || undefined}>
           {rows.map((row) => (
             <li key={row.key}>
               <div className="nh-ranked-line">
@@ -617,11 +631,29 @@ function Ranked({
               </div>
             </li>
           ))}
+          {Array.from(
+            { length: Math.max(0, RANK_SLOTS - rows.length) },
+            (_, index) => (
+              <li
+                key={`slot-${index}`}
+                className="nh-ranked-slot"
+                aria-hidden="true"
+              >
+                <div className="nh-ranked-line">
+                  <span className="nh-ranked-name">&nbsp;</span>
+                </div>
+                <div className="nh-meter" />
+              </li>
+            ),
+          )}
         </ol>
-      )}
+      </div>
     </section>
   );
 }
+
+/** Rows the Top products / Top customers lists show at most (dashboardStats). */
+const RANK_SLOTS = 5;
 
 function TableOf({
   caption,

@@ -13,11 +13,9 @@ import LockScreen from "./components/LockScreen";
 import ReLoginScreen from "./components/reLoginScreen";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
 import InvoicePage from "./pages/InvoicePage";
 import InvoiceRedirect from "./pages/invoiceRedirect";
 import EasyInvoicePage from "./pages/EasyInvoicePage";
-import QuickNav from "./components/QuickNav";
 import ComponentGallery from "./pages/ComponentGallery";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import InvoiceReportPage from "./pages/InvoiceReportPage";
@@ -25,24 +23,22 @@ import ServicePage from "./pages/ServicePage";
 import NeedsSeoPage from "./pages/NeedsSeoPage";
 import NewApp from "./newui/NewApp";
 import { legacyToNewPath } from "./newui/legacyRoutes";
-import { getUiPreference } from "./newui/uiPreference";
 
 /**
- * /dashboard: the classic UI, unless the user moved to the new UI. Then
- * classic links (?tab=…) open the same screen in the new UI.
+ * /dashboard was the classic app (removed). Old links and bookmarks
+ * (?tab=…) open the same screen in the app; without ?tab=, /app reopens the
+ * screen the user was last on.
  */
-function ClassicOrNewDashboard() {
+function LegacyDashboardRedirect() {
   const location = useLocation();
-  if (getUiPreference() === "new") {
-    return <Navigate to={legacyToNewPath(location.search)} replace />;
-  }
-  return <Dashboard />;
+  const hasTab = new URLSearchParams(location.search).has("tab");
+  return (
+    <Navigate to={hasTab ? legacyToNewPath(location.search) : "/app"} replace />
+  );
 }
 
 function AppContent() {
   const { user, isLocked, unlock, loading } = useAuth();
-  const { pathname } = useLocation();
-  const inNewUi = pathname === "/app" || pathname.startsWith("/app/");
   const { isReloginOpen } = useRelogin();
 
   if (loading) {
@@ -65,20 +61,13 @@ function AppContent() {
       <Routes>
         <Route
           path="/login"
-          element={user ? <Navigate to="/dashboard" replace /> : <Login />}
+          element={user ? <Navigate to="/app" replace /> : <Login />}
         />
         <Route
           path="/register"
-          element={user ? <Navigate to="/dashboard" replace /> : <Register />}
+          element={user ? <Navigate to="/app" replace /> : <Register />}
         />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <ClassicOrNewDashboard />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/dashboard" element={<LegacyDashboardRedirect />} />
         <Route
           path="/app/:workspace?/:subtab?"
           element={
@@ -129,11 +118,8 @@ function AppContent() {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/app" replace />} />
       </Routes>
-      {/* Quick navigation on every signed-in screen. */}
-      {/* The new UI has its own dock with Easy invoice and the same Alt keys. */}
-      {user && !inNewUi && <QuickNav />}
       {user && isReloginOpen && <ReLoginScreen userEmail={user.email || ""} />}
     </>
   );

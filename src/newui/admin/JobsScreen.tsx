@@ -17,7 +17,7 @@ import AquaGenericTable, {
   type AquaTableColumn,
 } from "../../components/modular/invoices/invoiceTable";
 import JobDetail from "../../components/modular/jobs/JobDetail";
-import { JobsDialogs } from "../../components/tabs/JobsTab";
+import { JobsDialogs } from "../../components/tabs/JobsDialogs";
 import {
   EMPTY_FILTERS,
   useJobsScreen,
@@ -34,6 +34,8 @@ import {
 import "../billing/invoicesScreen.css";
 import "../sales/salesScreens.css";
 import "./adminScreens.css";
+
+import { inr } from "../../utils/intlCache";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -501,7 +503,7 @@ function JobsWorkspace({ canManage }: { canManage: boolean }) {
         heading="Jobs"
         subHeading={
           pagination
-            ? `${pagination.total.toLocaleString("en-IN")} jobs${pages > 1 ? ` · page ${page} of ${pages}` : ""}`
+            ? `${inr(pagination.total)} jobs${pages > 1 ? ` · page ${page} of ${pages}` : ""}`
             : undefined
         }
         columns={columns}

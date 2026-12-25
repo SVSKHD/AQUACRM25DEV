@@ -215,6 +215,12 @@
   background: var(--info-bg);
   color: var(--info);
 }
+.nenv-note.is-reveal {
+  align-items: center;
+}
+.nenv-note.is-reveal > svg {
+  margin-top: 0;
+}
 .nenv-note-title {
   margin: 0;
   font-weight: 600;
@@ -241,6 +247,64 @@
 }
 .nenv-value.is-bad {
   color: var(--bad);
+}
+.nenv-value-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.nenv-value.is-shown {
+  min-width: 0;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.nenv-value.is-withheld {
+  color: var(--text-2);
+}
+.nenv-server-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.nenv-copy {
+  flex: none;
+}
+.nenv-reveal {
+  display: grid;
+  gap: 8px;
+}
+.nenv-reveal-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.nenv-reveal-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field-fill, var(--surface));
+  color: var(--text);
+  font: inherit;
+}
+.nenv-reveal-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.nenv-reveal-input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.nenv-reveal-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: 13px;
+  font-weight: 500;
+}
+.nenv-reveal-note {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
 }
 .nenv-chips {
   display: inline-flex;

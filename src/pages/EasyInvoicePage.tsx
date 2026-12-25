@@ -827,7 +827,7 @@ export default function EasyInvoicePage() {
       }
     >
       <header className="easy-header">
-        <Link to="/dashboard" className="easy-back">
+        <Link to="/app" className="easy-back">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Dashboard
         </Link>

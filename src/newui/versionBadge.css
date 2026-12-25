@@ -1,0 +1,138 @@
+/* Version badge in the app header (VersionBadge.tsx). */
+.nvb {
+  position: relative;
+  flex: none;
+}
+.nvb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--control-fill, transparent);
+  color: var(--text-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-base, 160ms) ease;
+}
+.nvb-btn:hover,
+.nvb-btn[aria-expanded="true"] {
+  background: var(--control-fill-hover, var(--accent-soft));
+  color: var(--text);
+}
+.nvb-btn:focus-visible,
+.nvb-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nvb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--info);
+}
+.nvb-btn.is-production .nvb-dot {
+  background: var(--good);
+}
+.nvb-btn.is-local .nvb-dot {
+  background: var(--warn);
+}
+.nvb-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 70;
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: var(--r-card, 16px);
+  /* Solid enough to read over the sub-tab row and cards. */
+  border: 1px solid var(--line);
+  background: var(--pop-fill, var(--surface));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--shadow-3);
+  transform-origin: top left;
+  animation: nui-pop var(--dur-base, 160ms) var(--ease-out, ease-out);
+}
+.nvb-title {
+  margin: 0 0 8px;
+  font-weight: 650;
+}
+.nvb-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.nvb-facts dt {
+  color: var(--text-2);
+}
+.nvb-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.nvb-note {
+  color: var(--warn);
+  font-family: var(--font-sans, inherit);
+}
+.nvb-api {
+  font-weight: 600;
+}
+.nvb-api.is-production {
+  color: var(--good);
+}
+.nvb-api.is-local {
+  color: var(--warn);
+}
+.nvb-api.is-custom {
+  color: var(--info);
+}
+.nvb-origin {
+  color: var(--text-2);
+}
+.nvb-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nvb-copy svg {
+  width: 14px;
+  height: 14px;
+}
+/* Phones: the dot alone, so the bar keeps its room. */
+@media (max-width: 640px) {
+  .nvb-btn {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+  }
+  .nvb-panel {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nvb-panel {
+    animation: none;
+  }
+}

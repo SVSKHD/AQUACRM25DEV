@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AnimatePresence,
@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Wand2,
 } from "lucide-react";
-import { ReviewDrawer } from "../../components/tabs/SocialPostsTab";
+import { ReviewDrawer } from "../../components/tabs/SocialReviewDrawer";
 import {
   SOCIAL_FILTERS,
   useSocialPostsScreen,
@@ -40,6 +40,10 @@ import { cardEnter, glide } from "./socialMotion";
 import "../billing/invoicesScreen.css";
 import "../catalog/catalogScreens.css";
 import "./socialScreens.css";
+import { socialPostsService } from "../../services/socialPostsService";
+import { useDeepLinkParam } from "../notifications/useDeepLink";
+
+import { inr } from "../../utils/intlCache";
 
 const STATUS_TONE: Record<string, CardTone> = {
   draft: "warn",
@@ -184,6 +188,19 @@ export default function SocialPostsScreen() {
   const reduceMotion = useReducedMotion();
   const firstLoad = s.loading && s.posts.length === 0 && !s.error;
 
+  // From a notification (a Reel finished): open that post's review drawer.
+  const [postParam, clearPost] = useDeepLinkParam("post");
+  const { setOpen } = s;
+  useEffect(() => {
+    if (!postParam) return;
+    // Clearing the parameter re-runs this effect, so the reply isn't
+    // tied to it; opening a drawer after leaving the screen is harmless.
+    void socialPostsService.get(postParam).then((result) => {
+      if (result.data) setOpen(result.data);
+    });
+    clearPost();
+  }, [postParam, clearPost, setOpen]);
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="ni nsoc" aria-labelledby="nsoc-posts-title">
@@ -248,7 +265,7 @@ export default function SocialPostsScreen() {
           <span className="ni-muted nsoc-count" aria-live="polite">
             {firstLoad
               ? "Loading…"
-              : `${s.total.toLocaleString("en-IN")} post${s.total === 1 ? "" : "s"}`}
+              : `${inr(s.total)} post${s.total === 1 ? "" : "s"}`}
           </span>
           <button
             type="button"
