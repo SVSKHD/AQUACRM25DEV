@@ -21,7 +21,19 @@ import {
   type InvoiceLine,
 } from "./invoiceFormat";
 import {
+  INDIA,
+  changeCountry,
+  countryOptions,
+  dialCode,
+  isForeignPhone,
+  isPhoneComplete,
+  shownPhone,
+  typePhone,
+  type PhoneValue,
+} from "../../../utils/customerPhone";
+import {
   LiquidButton,
+  LiquidDropdown,
   LiquidIconButton,
   LiquidInput,
   LiquidTextarea,
@@ -156,6 +168,73 @@ export function PhoneInput({
       />
       {invalid && (
         <p className="mt-1 text-xs text-amber-300">{digits.length}/10 digits</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Customer mobile from any country: country code picker (India by default)
+ * and the number. A typed or pasted "+44 7911…" picks its country itself.
+ */
+export function CustomerPhoneInput({
+  value,
+  onChange,
+  required,
+}: {
+  value: PhoneValue;
+  onChange: (value: PhoneValue) => void;
+  required?: boolean;
+}) {
+  const id = React.useId();
+  const country = value.customer_phone_country || INDIA;
+  // A "+" number whose country isn't known yet.
+  const typing =
+    !value.customer_phone_country && isForeignPhone(value.customer_phone);
+  const shown = shownPhone(value);
+  const invalid = shown.length > 0 && !isPhoneComplete(value);
+  return (
+    <div>
+      <label className="liquid-label" htmlFor={id}>
+        Phone
+      </label>
+      <div className="inv-phone">
+        <LiquidDropdown
+          ariaLabel="Country code"
+          searchPlaceholder="Country or code"
+          options={countryOptions()}
+          value={typing ? "" : country}
+          triggerText={typing ? "+" : dialCode(country)}
+          minMenuWidth={280}
+          onChange={(next) => onChange(changeCountry(value, next))}
+        />
+        <LiquidInput
+          id={id}
+          type="tel"
+          inputMode="tel"
+          autoComplete={country === INDIA ? "tel-national" : "tel"}
+          placeholder={
+            country === INDIA && !typing ? "10-digit mobile" : "Mobile number"
+          }
+          value={shown}
+          required={required}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `${id}-hint` : undefined}
+          onChange={(event) =>
+            onChange(
+              typePhone(event.target.value, value.customer_phone_country),
+            )
+          }
+        />
+      </div>
+      {invalid && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-amber-300">
+          {typing
+            ? "Finish the number, or pick the country"
+            : country === INDIA
+              ? `${shown.length}/10 digits`
+              : `Not a full ${dialCode(country)} number yet`}
+        </p>
       )}
     </div>
   );
@@ -360,7 +439,8 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
 
 type CustomerShape = {
   customer_name: string;
-  customer_phone: number;
+  customer_phone: number | string;
+  customer_phone_country: string;
   customer_email: string;
   customer_address: string;
 };
@@ -391,10 +471,10 @@ export function CustomerFields({
           if (next !== e.target.value) update({ customer_name: next });
         }}
       />
-      <PhoneInput
-        value={formData.customer_phone}
+      <CustomerPhoneInput
+        value={formData}
         required={required}
-        onChange={(digits) => update({ customer_phone: Number(digits) || 0 })}
+        onChange={update}
       />
       {showEmail && (
         <LiquidInput

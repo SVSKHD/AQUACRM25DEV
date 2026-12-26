@@ -100,7 +100,13 @@ export function mapInvoiceFromApi(inv: any): Invoice {
       inv.createdAt ||
       new Date().toISOString(),
     customer_name: customer.name ?? inv.customer_name ?? "",
-    customer_phone: (customer.phone ?? inv.customer_phone ?? "").toString(),
+    customer_phone: (
+      customer.phone ||
+      customer.phoneInternational ||
+      inv.customer_phone ||
+      ""
+    ).toString(),
+    customer_phone_country: customer.phoneCountry ?? "",
     customer_email: customer.email ?? inv.customer_email ?? "",
     customer_address: customer.address ?? inv.customer_address ?? "",
     gst: Boolean(inv.gst),

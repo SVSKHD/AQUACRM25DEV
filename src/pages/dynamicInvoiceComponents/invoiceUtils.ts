@@ -89,7 +89,12 @@ export const mapInvoiceFromApi = (inv: any): Invoice => {
     invoice_no: inv.invoice_no ?? inv.invoiceNo ?? inv.invoice_number ?? "",
     date: invoiceDate,
     customer_name: customer.name ?? inv.customer_name ?? "",
-    customer_phone: (customer.phone ?? inv.customer_phone ?? "").toString(),
+    customer_phone: (
+      customer.phone ||
+      customer.phoneInternational ||
+      inv.customer_phone ||
+      ""
+    ).toString(),
     customer_email: customer.email ?? inv.customer_email ?? "",
     customer_address: customer.address ?? inv.customer_address ?? "",
     gst: Boolean(inv.gst),

@@ -123,7 +123,9 @@ export default function InvoiceViewDialog({
           <span className="nui-dlg-status-note">
             {invoice.invoice_login_linked
               ? "Linked to a verified customer account"
-              : "Daily reminders will continue until linked"}
+              : String(invoice.customer_phone).startsWith("+")
+                ? "Daily reminders go to Indian numbers only"
+                : "Daily reminders will continue until linked"}
           </span>
         </div>
       </div>

@@ -17,6 +17,11 @@ import {
   invoiceTotal,
   normalizeCatalogProducts,
 } from "../../utils/invoicePayload";
+import {
+  isForeignPhone,
+  isPhoneComplete,
+  toPhoneValue,
+} from "../../utils/customerPhone";
 import { downloadPublicInvoicePdf } from "../../utils/invoicePdf";
 import {
   getAdminInvoicePath,
@@ -617,6 +622,14 @@ export function useInvoicesScreen() {
   const handleSubmit = async (event?: React.FormEvent) => {
     event?.preventDefault();
     if (invoiceRequestState === "loading") return;
+    if (isForeignPhone(formData.customer_phone) && !isPhoneComplete(formData)) {
+      const message =
+        "The customer's phone number isn't complete for its country. Check the country code and the number.";
+      setInvoiceRequestState("error");
+      setInvoiceRequestError(message);
+      showToast(message, "error");
+      return;
+    }
     setInvoiceRequestState("loading");
     setInvoiceRequestError("");
     const total = calculateTotal(formData.products);
@@ -804,7 +817,7 @@ export function useInvoicesScreen() {
       invoice_no: invoice.invoice_no || "",
       date: invoice.date || new Date().toISOString().split("T")[0],
       customer_name: invoice.customer_name || "",
-      customer_phone: Number(invoice.customer_phone) || 0,
+      ...toPhoneValue(invoice.customer_phone, invoice.customer_phone_country),
       customer_email: invoice.customer_email || "",
       customer_address: invoice.customer_address || "",
       gst: Boolean(invoice.gst),
@@ -835,7 +848,7 @@ export function useInvoicesScreen() {
       invoice_no: `${invoice.invoice_no.split("|")[0]}|${suffix}`,
       date: today,
       customer_name: invoice.customer_name,
-      customer_phone: Number(invoice.customer_phone) || 0,
+      ...toPhoneValue(invoice.customer_phone, invoice.customer_phone_country),
       customer_email: invoice.customer_email,
       customer_address: invoice.customer_address,
       gst: invoice.gst,
