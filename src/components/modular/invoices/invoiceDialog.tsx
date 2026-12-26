@@ -1,4 +1,5 @@
 import React from "react";
+import { isPhoneComplete } from "../../../utils/customerPhone";
 import {
   AlertCircle,
   Building2,
@@ -131,7 +132,8 @@ type InvoiceFormData = {
   invoice_no: string;
   date: string;
   customer_name: string;
-  customer_phone: number;
+  customer_phone: number | string;
+  customer_phone_country: string;
   customer_email: string;
   customer_address: string;
   gst: boolean;
@@ -489,8 +491,7 @@ function AquaInvoiceFormDialog<
       id: sectionId("customer"),
       label: "Customer",
       done:
-        Boolean(formData.customer_name?.trim()) &&
-        String(formData.customer_phone || "").length === 10,
+        Boolean(formData.customer_name?.trim()) && isPhoneComplete(formData),
     },
     ...(isStandard
       ? [

@@ -3,7 +3,9 @@ interface Invoice {
   invoice_no: string;
   date: string;
   customer_name: string;
-  customer_phone: number;
+  /** India: ten digits. Other countries: "+<code><number>". */
+  customer_phone: number | string;
+  customer_phone_country?: string;
   customer_email: string;
   customer_address: string;
   gst: boolean;
