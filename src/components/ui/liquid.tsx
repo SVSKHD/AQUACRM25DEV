@@ -931,6 +931,8 @@ export function LiquidDropdown({
   ariaLabel,
   searchable,
   searchPlaceholder = "Search…",
+  triggerText,
+  minMenuWidth,
 }: {
   label?: string;
   value: string;
@@ -944,6 +946,10 @@ export function LiquidDropdown({
   /** Show a search box in the menu. Defaults to on for 7 or more options. */
   searchable?: boolean;
   searchPlaceholder?: string;
+  /** Short text for a narrow trigger instead of the chosen option's label. */
+  triggerText?: string;
+  /** Menu width in px when the trigger is narrower. */
+  minMenuWidth?: number;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -991,7 +997,7 @@ export function LiquidDropdown({
             !activeOption && "liquid-dropdown-placeholder",
           )}
         >
-          {activeOption?.label || placeholder}
+          {triggerText || activeOption?.label || placeholder}
         </span>
         <ChevronDown className="liquid-dropdown-icon" aria-hidden="true" />
       </button>
@@ -1003,6 +1009,7 @@ export function LiquidDropdown({
           options={options}
           searchable={searchable ?? options.length >= DROPDOWN_SEARCH_THRESHOLD}
           searchPlaceholder={searchPlaceholder}
+          minMenuWidth={minMenuWidth}
           isSelected={(optionValue) => optionValue === value}
           onPick={(option) => {
             onChange(option.value);

@@ -77,6 +77,7 @@ Each screen is `src/newui/<workspace>/*Screen.tsx`. Its state and requests live 
 | Toasts                                                                                         | `useToast` from `components/Toast.tsx`                                                                          |
 | AI text help                                                                                   | `components/ai/AIAssist.tsx`, `AICatalogSuggestions.tsx`, `AIFieldAnimation.tsx`; `services/aiService.ts`       |
 | Invoice → CRM shape                                                                            | `modular/invoices/mapInvoice.ts` `mapInvoiceFromApi`, `parseInvoiceDate`                                        |
+| Customer phone from any country (parse, check, country list)                                   | `utils/customerPhone.ts`; field: `CustomerPhoneInput` in `modular/invoices/invoiceFormParts.tsx`                |
 | Invoice statuses                                                                               | `utils/invoiceStatus.ts`                                                                                        |
 | Customer invoice PDF                                                                           | `utils/invoicePdf.ts` `downloadPublicInvoicePdf` (+ `pdfDownload.ts`, `invoicePdfPriceUtils.ts`)                |
 

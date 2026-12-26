@@ -52,10 +52,12 @@ import {
   type CatalogProduct,
   type InvoiceLine,
 } from "./invoiceFormat";
+import { findForeignPhone, toPhoneValue } from "../../../utils/customerPhone";
 
 type FormDataLike = {
   customer_name: string;
-  customer_phone: number;
+  customer_phone: number | string;
+  customer_phone_country: string;
   customer_email: string;
   customer_address: string;
   products: InvoiceLine[];
@@ -176,7 +178,8 @@ export default function QuickInvoiceTab<F extends FormDataLike>({
     }
     const found: Partial<FormDataLike> = {};
     if (parsed.name) found.customer_name = parsed.name;
-    if (parsed.phone) found.customer_phone = Number(parsed.phone);
+    const phone = findForeignPhone(text) || parsed.phone;
+    if (phone) found.customer_phone = toPhoneValue(phone).customer_phone;
     if (parsed.email) found.customer_email = parsed.email;
     if (address) found.customer_address = tidyAddress(address);
 
@@ -186,6 +189,8 @@ export default function QuickInvoiceTab<F extends FormDataLike>({
       ),
     );
     const filled = Object.keys(patch).map((key) => FIELD_LABELS[key]);
+    if (patch.customer_phone)
+      patch.customer_phone_country = toPhoneValue(phone).customer_phone_country;
 
     if (!filled.length) {
       setNotice(
@@ -251,7 +256,13 @@ export default function QuickInvoiceTab<F extends FormDataLike>({
       return;
     }
     const review = toReviewLines(data);
-    setDraft(data);
+    // The AI reads Indian numbers only; a "+44…" in the text comes from here.
+    const foreign = findForeignPhone(sourceText);
+    setDraft(
+      foreign
+        ? { ...data, customer: { ...data.customer, phone: foreign } }
+        : data,
+    );
     setLines(review);
     setGstReview(findGst(sourceText, hint));
     const missing = review.filter((line) => !line.price);
@@ -367,9 +378,7 @@ export default function QuickInvoiceTab<F extends FormDataLike>({
     setFormData((prev) => ({
       ...prev,
       customer_name: draft.customer.name || prev.customer_name,
-      customer_phone: draft.customer.phone
-        ? Number(draft.customer.phone)
-        : prev.customer_phone,
+      ...(draft.customer.phone ? toPhoneValue(draft.customer.phone) : {}),
       customer_email: draft.customer.email || prev.customer_email,
       customer_address: draft.customer.address
         ? tidyAddress(draft.customer.address)

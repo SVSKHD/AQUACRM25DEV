@@ -312,10 +312,13 @@ export const topProducts = (invoices: Invoice[], limit = 5): RankedRow[] => {
     .slice(0, limit);
 };
 
-const phoneKey = (value: unknown) =>
-  String(value ?? "")
-    .replace(/\D/g, "")
-    .replace(/^(?:91(?=\d{10}$)|0(?=\d{10}$))/, "");
+const phoneKey = (value: unknown) => {
+  const text = String(value ?? "").trim();
+  const digits = text.replace(/\D/g, "");
+  // Another country's number can have ten digits too; keep its "+".
+  if (/^\+(?!91)/.test(text)) return `+${digits}`;
+  return digits.replace(/^(?:91(?=\d{10}$)|0(?=\d{10}$))/, "");
+};
 
 /** Customers by invoiced value, matched by phone number (falling back to name). */
 export const topCustomers = (invoices: Invoice[], limit = 5): RankedRow[] => {

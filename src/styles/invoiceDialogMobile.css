@@ -582,6 +582,19 @@
   min-width: 0;
 }
 
+/* Country code and number, side by side; the code never changes the width. */
+.inv-phone {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+/* Room for the longest codes (+971) at the phone font size. */
+.inv-phone .liquid-dropdown-trigger {
+  padding-inline: 0.75rem;
+}
+
 /* Product composer: name on its own row, then quantity stepper and amount. */
 .inv-composer {
   display: grid;

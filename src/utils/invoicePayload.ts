@@ -13,7 +13,9 @@ export const initialInvoiceForm = {
   invoice_no: "",
   date: new Date().toISOString().split("T")[0],
   customer_name: "",
-  customer_phone: 0,
+  /** India: ten digits. Other countries: "+<code><number>" (customerPhone.ts). */
+  customer_phone: 0 as number | string,
+  customer_phone_country: "",
   customer_email: "",
   customer_address: "",
   gst: false,
@@ -48,6 +50,7 @@ export const buildInvoicePayload = (
   customerDetails: {
     name: base.customer_name,
     phone: base.customer_phone,
+    phoneCountry: base.customer_phone_country || undefined,
     email: base.customer_email,
     address: base.customer_address,
   },

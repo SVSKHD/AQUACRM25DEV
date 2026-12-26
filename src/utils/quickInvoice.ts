@@ -1,3 +1,4 @@
+import { isForeignPhone, isPhoneComplete, toPhoneValue } from "./customerPhone";
 import type {
   QuickDraft,
   QuickDraftItem,
@@ -77,9 +78,17 @@ export const blockingProblems = (
   const problems: QuickCheck[] = [];
   if (!customer.name.trim())
     problems.push({ message: "Customer name is missing." });
-  if (!/^[6-9]\d{9}$/.test(customer.phone))
+  if (
+    !/^[6-9]\d{9}$/.test(customer.phone) &&
+    !(
+      isForeignPhone(customer.phone) &&
+      isPhoneComplete(toPhoneValue(customer.phone))
+    )
+  )
     problems.push({
-      message: "A 10-digit mobile number is needed to send it.",
+      message: isForeignPhone(customer.phone)
+        ? "The mobile number isn't complete for its country."
+        : "A 10-digit mobile number is needed to send it.",
     });
   if (!lines.length) problems.push({ message: "No products were found." });
 

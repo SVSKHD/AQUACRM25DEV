@@ -1,7 +1,7 @@
 {
   "name": "AquakartCrm",
   "private": true,
-  "version": "1.0.162",
+  "version": "1.0.163",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -36,6 +36,7 @@
     "framer-motion": "^12.43.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
+    "libphonenumber-js": "^1.13.19",
     "lucide-react": "^1.46.0",
     "pdfjs-dist": "^6.3.289",
     "react": "^19.3.0",
