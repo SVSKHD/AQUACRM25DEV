@@ -56,6 +56,14 @@ import { numberFormat } from "../../utils/intlCache";
 
 export const initialFormData = initialInvoiceForm;
 
+/** Invoice whose copyable customer message is open; `failure` = why it opened. */
+export type InvoiceMessage = { invoice: Invoice; failure?: string };
+
+const SMS_INSTEAD =
+  "WhatsApp failed, so an SMS was sent. You can also send this message yourself.";
+const whatsappFailure = (reason?: string) =>
+  `WhatsApp failed${reason ? `: ${reason.replace(/[.\s]+$/, "")}` : ""}. Copy this message and send it yourself.`;
+
 export const initialProductForm = {
   productName: "",
   productQuantity: 1,
@@ -131,6 +139,9 @@ export function useInvoicesScreen() {
   const [invoiceRequestError, setInvoiceRequestError] = useState("");
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
+  const [customerMessage, setCustomerMessage] = useState<InvoiceMessage | null>(
+    null,
+  );
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -671,13 +682,24 @@ export function useInvoicesScreen() {
           createdInvoice,
           ...current.filter((invoice) => invoice.id !== id),
         ]);
-        setViewingInvoice(createdInvoice);
-        setShowViewModal(true);
-
         const whatsappDelivery = (created as any)?.whatsappDelivery;
-        if (whatsappDelivery?.sent || whatsappDelivery?.duplicate) {
+        const delivered = whatsappDelivery?.sent || whatsappDelivery?.duplicate;
+        const bySms = delivered && whatsappDelivery?.channel === "sms";
+        if (bySms || (!delivered && whatsappDelivery?.attempted)) {
+          setCustomerMessage({
+            invoice: createdInvoice,
+            failure: bySms
+              ? SMS_INSTEAD
+              : whatsappFailure(whatsappDelivery?.message),
+          });
+        } else {
+          setViewingInvoice(createdInvoice);
+          setShowViewModal(true);
+        }
+
+        if (delivered) {
           showToast(
-            whatsappDelivery?.channel === "sms"
+            bySms
               ? `Invoice created. WhatsApp failed, so SMS was sent to ${createdInvoice.customer_phone}`
               : `Invoice created and sent on WhatsApp to ${createdInvoice.customer_phone}`,
             "success",
@@ -707,6 +729,17 @@ export function useInvoicesScreen() {
     }
   };
 
+  const openCustomerMessage = (invoice: Invoice, failure?: string) => {
+    if (!resolvePersistedInvoiceId(invoice)) {
+      showToast("Invoice ID is missing", "error");
+      return;
+    }
+    // A send can fail while staff are already working in another dialog; the
+    // toast still tells them, and the Message action opens this later.
+    if (failure && document.querySelector('[aria-modal="true"]')) return;
+    setCustomerMessage({ invoice, failure });
+  };
+
   const handleWhatsAppSend = async (invoice: Invoice) => {
     const id = resolvePersistedInvoiceId(invoice);
     if (!id) {
@@ -719,19 +752,18 @@ export function useInvoicesScreen() {
     try {
       const response = await invoicesService.sendWhatsApp(id);
       if (response.error) throw new Error(response.error);
+      const bySms = (response.data as any)?.delivery?.channel === "sms";
+      if (bySms) openCustomerMessage(invoice, SMS_INSTEAD);
       showToast(
-        (response.data as any)?.delivery?.channel === "sms"
+        bySms
           ? `WhatsApp failed. Invoice sent by SMS to ${invoice.customer_phone}`
           : `Invoice sent on WhatsApp to ${invoice.customer_phone}`,
         "success",
       );
     } catch (error) {
-      showToast(
-        error instanceof Error
-          ? error.message
-          : "Failed to send invoice on WhatsApp",
-        "error",
-      );
+      const reason = error instanceof Error ? error.message : "";
+      openCustomerMessage(invoice, whatsappFailure(reason));
+      showToast(reason || "Failed to send invoice on WhatsApp", "error");
     } finally {
       deliveryInFlight.current.delete(deliveryKey);
     }
@@ -1150,6 +1182,9 @@ export function useInvoicesScreen() {
     setEditingInvoice,
     viewingInvoice,
     setViewingInvoice,
+    customerMessage,
+    setCustomerMessage,
+    openCustomerMessage,
     deleteTarget,
     setDeleteTarget,
     loading,
