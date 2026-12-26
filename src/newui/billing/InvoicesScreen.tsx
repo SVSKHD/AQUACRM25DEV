@@ -14,6 +14,7 @@ import {
   ListChecks,
   Mail,
   MessageCircle,
+  MessageSquareText,
   Plus,
   RefreshCw,
   Search,
@@ -48,6 +49,7 @@ import AquaGenericTable, {
 } from "../../components/modular/invoices/invoiceTable";
 import AquaInvoiceFormDialog from "../../components/modular/invoices/invoiceDialog";
 import InvoiceViewDialog from "./InvoiceViewDialog";
+import InvoiceMessageDialog from "./InvoiceMessageDialog";
 import InvoiceBackfillPanel from "../../components/modular/invoices/InvoiceBackfillPanel";
 import InvoiceCalendar from "../../components/modular/invoices/InvoiceCalendar";
 import {
@@ -178,6 +180,9 @@ export default function InvoicesScreen() {
     isDraftDirty,
     handleSubmit,
     handleWhatsAppSend,
+    customerMessage,
+    setCustomerMessage,
+    openCustomerMessage,
     handleEmailSend,
     handleInvoiceDownload,
     openAdminView,
@@ -302,6 +307,11 @@ export default function InvoicesScreen() {
       label: "WhatsApp",
       icon: MessageCircle,
       run: () => handleWhatsAppSend(invoice),
+    },
+    {
+      label: "Message",
+      icon: MessageSquareText,
+      run: () => openCustomerMessage(invoice),
     },
     { label: "Email", icon: Mail, run: () => handleEmailSend(invoice) },
     { label: "Edit", icon: Edit2, run: () => handleEdit(invoice) },
@@ -878,6 +888,7 @@ export default function InvoicesScreen() {
                 onView={() => openView(invoice)}
                 onDownload={() => handleInvoiceDownload(invoice)}
                 onSendWhatsApp={() => handleWhatsAppSend(invoice)}
+                onCopyMessage={() => openCustomerMessage(invoice)}
                 onSendEmail={() => handleEmailSend(invoice)}
                 onEdit={() => handleEdit(invoice)}
                 onDelete={() => setDeleteTarget(invoice)}
@@ -935,6 +946,12 @@ export default function InvoicesScreen() {
           viewingInvoice && openCustomerView(viewingInvoice)
         }
       />
+      {customerMessage && (
+        <InvoiceMessageDialog
+          message={customerMessage}
+          onClose={() => setCustomerMessage(null)}
+        />
+      )}
 
       <AnimatePresence>
         {deleteTarget && (

@@ -10,6 +10,7 @@ import {
   FileText,
   Mail,
   MessageCircle,
+  MessageSquareText,
   PackageCheck,
   PackageX,
   ShieldCheck,
@@ -168,6 +169,7 @@ export function InvoiceMobileCard({
   onView,
   onDownload,
   onSendWhatsApp,
+  onCopyMessage,
   onSendEmail,
   onEdit,
   onDelete,
@@ -182,6 +184,7 @@ export function InvoiceMobileCard({
   onView: () => void;
   onDownload: () => void;
   onSendWhatsApp: () => void;
+  onCopyMessage: () => void;
   onSendEmail: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -323,7 +326,7 @@ export function InvoiceMobileCard({
 
       {/* Hidden while selecting so a tap can't edit or delete by accident. */}
       {!selectMode && (
-        <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+        <div className="mt-2.5 grid grid-cols-5 gap-1.5">
           <LiquidIconButton
             className="aqua-ctl !h-11 !w-full"
             onClick={onOpenAdmin}
@@ -358,6 +361,14 @@ export function InvoiceMobileCard({
             title="Send WhatsApp"
           >
             <MessageCircle className="h-4 w-4 text-green-500" />
+          </LiquidIconButton>
+          <LiquidIconButton
+            className="aqua-ctl !h-11 !w-full"
+            onClick={onCopyMessage}
+            title="Message to copy"
+            aria-label="Message to copy"
+          >
+            <MessageSquareText className="h-4 w-4" />
           </LiquidIconButton>
           <LiquidIconButton
             className="aqua-ctl !h-11 !w-full"

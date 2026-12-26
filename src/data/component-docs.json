@@ -1179,6 +1179,7 @@
       "components\\ui\\UploadProgressPopup.tsx",
       "main.tsx",
       "newui\\billing\\GstScreen.tsx",
+      "newui\\billing\\InvoiceMessageDialog.tsx",
       "newui\\billing\\InvoicesScreen.tsx",
       "newui\\billing\\InvoiceViewDialog.tsx",
       "newui\\catalog\\StockStatusDialog.tsx",

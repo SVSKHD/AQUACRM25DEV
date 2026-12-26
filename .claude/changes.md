@@ -1,5 +1,13 @@
 # Change log (newest first, max 25 entries — older ones move to changes-archive.md)
 
+### 2026-12-26 — Invoices: copyable customer message when WhatsApp fails
+
+- What: each invoice has a "Message" action (table row and phone card) with the customer's name, invoice number, products and invoice link. Copy it, or open the customer's WhatsApp chat with it filled in. It can be edited first; nothing is saved.
+- It opens by itself when WhatsApp fails, on Send and on Create (there instead of the invoice view), with the reason; also when an SMS was sent instead. It doesn't open over another open dialog.
+- Files: new src/utils/invoiceMessage.ts + test, src/newui/billing/InvoiceMessageDialog.tsx; useInvoicesScreen (`customerMessage`, `openCustomerMessage`), InvoicesScreen, InvoiceListParts (phone card buttons now 5 per row), invoicesScreen.css.
+- Why: user sends the message by hand when WhatsApp fails.
+- Watch: the wording is in `invoiceCustomerMessage`; it is separate from the approved Fast2SMS template. PO invoices link to `/po/<id>`, like the server. Checked in a browser with fixtures (1440, 1280, 1024, 390, 320 px); no message was sent.
+
 ### 2026-12-26 — Invoice dialog: customer phone from any country, WhatsApp to it
 
 - What: the Phone field in the invoice dialog (Easy, Standard, Quick) has a country code picker with every country (India by default; search by name or code). Typing or pasting "+44 7911…" picks the country itself. The number's length is checked for its country. Quick mode reads a "+…" number from the pasted text or file.
@@ -258,10 +266,3 @@
   - Everyone who never picked a UI moves to the new UI; anyone who chose "Classic UI" stays on classic.
   - Social posts / studio / settings still show the classic layout inside the new shell.
   - Checked in a browser with fixture data: `/`, `/dashboard`, `/dashboard?tab=products`, the Classic UI switch and a later `/dashboard` visit. No DOM tests.
-
-### 2026-12-20 — Social Posts: cinematic layout setting, new slide transitions, "Needs review" banner
-
-- What: (1) Blog Automation → Settings → Social media → Picture design: "Layout" select (Cinematic: photo card, small text, logo watermark / Editorial: navy band; `social.creative.layout`, shown only when the server sends it) with a short explanation; the Editorial-layout tick text now mentions the topic's subjects. (2) Slide transitions "Rounded reveal" (`mask_reveal`, the server's new default) and "Soft wipe up" (`wipe_up`) in the Reel editor's slide panel and Settings. (3) Review drawer: draft notes starting with "NEEDS REVIEW:" show as an amber "Needs review: the slide Reel wasn't made" panel with the reason (`needsReviewReason`) instead of small grey text. The new composite check rows (text share, watermark, domain, corners) show through the existing checks list.
-- Files: src/utils/{reelSlides,socialV2,socialPosts}.ts, src/utils/socialPosts.test.ts (+1), src/components/modular/content/SocialSettingsPanel.tsx, src/components/tabs/SocialPostsTab.tsx
-- Why: user's "Premium Cinematic Social Creatives V3" spec (backend AQUAKARTBACKEND claude/upbeat-feynman-7zma69: `src/content/creative/{topics,cinematic}.js`, docs/SOCIAL_CREATIVE.md, docs/SOCIAL_SLIDES.md). The server no longer swaps a failed slide Reel for a single picture; it flags the draft.
-- Watch: needs the backend branch deployed (older servers: no `layout`, so the select hides; old transitions only). Not checked in a browser; no DOM tests.
