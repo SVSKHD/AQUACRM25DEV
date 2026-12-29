@@ -10,6 +10,7 @@ import ActivitiesScreen from "./sales/ActivitiesScreen";
 import ProductsScreen from "./catalog/ProductsScreen";
 import TaxonomyScreen from "./catalog/TaxonomyScreen";
 import StockScreen from "./catalog/StockScreen";
+import ArModelsScreen from "./catalog/ArModelsScreen";
 import OrdersScreen from "./sales/OrdersScreen";
 import { type CustomerSourceTab } from "../components/tabs/CustomerDialogs";
 import CustomersScreen from "./customers/CustomersScreen";
@@ -221,6 +222,9 @@ export default function WorkspacePanel({
       break;
     case "catalog/stock":
       panel = <StockScreen />;
+      break;
+    case "catalog/ar-models":
+      panel = <ArModelsScreen />;
       break;
     case "admin/overview":
       panel = <AdminIndex />;
