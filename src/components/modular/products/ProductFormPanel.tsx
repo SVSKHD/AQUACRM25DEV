@@ -21,6 +21,7 @@ import PhotoUploader from "./PhotoUploader";
 import SelectedTaxonomyList from "./SelectedTaxonomyList";
 import ProductClaudeFill from "./ProductClaudeFill";
 import ProductImageCreator from "./ProductImageCreator";
+import ProductArEditor from "./ar/ProductArEditor";
 import { discountPercent } from "../../../utils/productList";
 import { stripHtml } from "../../../utils/blogList";
 import {
@@ -48,6 +49,7 @@ const toNumber = (
 export default function ProductFormPanel({
   open,
   editing,
+  productId,
   form,
   savedAt,
   categoryOptions,
@@ -61,6 +63,8 @@ export default function ProductFormPanel({
 }: {
   open: boolean;
   editing: boolean;
+  /** Saved product being edited; its AR settings appear under the form. */
+  productId?: string;
   form: ProductForm;
   savedAt: string | null;
   categoryOptions: LiquidDropdownOption[];
@@ -76,6 +80,7 @@ export default function ProductFormPanel({
 }) {
   const [requestState, setRequestState] = useState<RequestState>("idle");
   const [requestError, setRequestError] = useState("");
+  const [showAr, setShowAr] = useState(false);
   const discount = discountPercent(form);
   const categoryIds = formCategoryIds(form);
   const subcategoryIds = formSubcategoryIds(form);
@@ -570,6 +575,22 @@ export default function ProductFormPanel({
           </FormSection>
         </form>
       </AIFieldAnimationScope>
+      {editing && productId && (
+        <div className="mt-5">
+          {showAr ? (
+            <ProductArEditor productId={productId} />
+          ) : (
+            <FormSection
+              title="AR and 3D model"
+              description="Lets customers see this product at its real size in their home. Saved separately from the form above."
+            >
+              <LiquidButton type="button" onClick={() => setShowAr(true)}>
+                Open AR settings
+              </LiquidButton>
+            </FormSection>
+          )}
+        </div>
+      )}
     </ResizableFloatingSidebar>
   );
 }

@@ -53,6 +53,7 @@ export function CatalogDialogs({ s }: { s: CatalogScreenState }) {
           <ProductFormPanel
             open={showProductModal}
             editing={Boolean(editingProduct)}
+            productId={editingProduct?._id || editingProduct?.id}
             form={productForm}
             savedAt={productDraft.savedAt}
             categoryOptions={categoryOptions}
