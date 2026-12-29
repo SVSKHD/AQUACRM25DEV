@@ -267,6 +267,16 @@ The separate **SEO** tab (`SeoControlDialogs.tsx`) uses `seoMappingService.ts` o
 | `components/ui/FormSection.tsx`                         | Titled field group inside side-panel forms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `utils/productList.ts`, `blogList.ts`, `catalogRefs.ts` | Pure filter/sort/count helpers (tested). Category filters store _excluded_ keys so new categories show by default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+### AR & 3D Models — `src/newui/catalog/ArModelsScreen.tsx`
+
+Catalog → **AR & 3D Models** (`/app/catalog/ar-models`, new UI only). Data: `services/productArService.ts` (`/v1/product-ar`); labels, filters and rules: `utils/productAr.ts`.
+
+- Eight counters, a table with search, category and readiness filters, and **Request models** for the selected rows. Only visible rows with a verified size are sent. There is no bulk approval on purpose.
+- Filters keep their width and the results area keeps its height (`useHoldHeight`).
+- `components/modular/products/ar/ProductArEditor.tsx` is the editor for one product: size and placement, model files, 3D preview, review, public switch, history. The same component opens in the screen's side panel and under the form in `ProductFormPanel` (**Open AR settings**). Each action saves on its own with the product's `revision`; it is not part of the product form or its draft.
+- `ModelPreview.tsx` loads `@google/model-viewer` and three.js. Import it with `lazy()` only.
+- Order of work: verify size → upload GLB and USDZ → approve → turn on. Changing size, placement or a file withdraws the approval and turns AR off (enforced by the backend).
+
 ## Hooks and utilities
 
 | Module                                      | Purpose                                                                                                                                                                                                                                                                         |
